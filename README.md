@@ -10,25 +10,44 @@
 
 ## 快速开始
 
-打开 `docs/index.html` 浏览全部组件、示例代码与 API。
+在源码仓库中打开 `docs/index.html` 浏览全部组件、示例代码与 API。[查看 npm 包](https://www.npmjs.com/package/domsprig-ui)
 
-**方式一：全量引入**
+### 全量安装
+
+```bash
+npm install domsprig-ui
+# 或 pnpm add domsprig-ui
+```
+
+在 Vite 等构建工具的浏览器端入口中引入全量样式和运行时。使用 SSR 时，在客户端入口或组件挂载后加载 JavaScript。
+
+```js
+import 'domsprig-ui/domsprig-ui.css';
+import 'domsprig-ui';
+
+window.DomSprig.toast.success('已保存');
+```
+
+纯 HTML 项目可将 npm 包或源码仓库的 `dist/` 文件复制到项目的 `dist/` 目录，然后在页面中引入。
 
 ```html
 <link rel="stylesheet" href="dist/domsprig-ui.css">
 <script src="dist/domsprig-ui.js"></script>
 ```
 
-**方式二：按需复制源码**
+### 按需复制源码
 
 ```bash
-node scripts/add.mjs --list                          # 查看全部组件
-node scripts/add.mjs select datepicker toast --out ../my-app/src/ui/domsprig-ui
+npx domsprig-ui --list
+npx domsprig-ui select datepicker toast --out ./src/ui/domsprig-ui
+# 或 pnpm dlx domsprig-ui select datepicker toast --out ./src/ui/domsprig-ui
 ```
 
 命令会复制 `tokens.css`、`base.css`、`core.js` 与所选组件（含依赖），生成样式入口 `domsprig-ui.css`，并打印需要按顺序引入的 `<script>`。加 `--bundle` 额外生成单文件 `domsprig-ui.bundle.css` / `domsprig-ui.bundle.js`；已存在的文件默认跳过，`--force` 覆盖。
 
-**使用**
+使用源码仓库时，可运行 `node scripts/add.mjs` 并传入相同参数。
+
+### 在页面中使用组件
 
 浏览器中的 JavaScript API 通过 `window.DomSprig` 提供。
 
