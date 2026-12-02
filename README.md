@@ -10,7 +10,9 @@
 
 ## 快速开始
 
-在源码仓库中打开 `docs/index.html` 浏览全部组件、示例代码与 API。[查看 npm 包](https://www.npmjs.com/package/domsprig-ui)
+[在线演示](https://xinghenwink.github.io/DomSprig-UI/docs/) · [查看 npm 包](https://www.npmjs.com/package/domsprig-ui)
+
+在源码仓库中打开 `docs/index.html`，也可以浏览全部组件、示例代码与 API。
 
 ### 全量安装
 
