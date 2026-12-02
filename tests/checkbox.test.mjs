@@ -30,8 +30,8 @@ export default async ({ page, assert }) => {
   assert.equal(dis, false, '禁用卡片不可选中');
 
   // 卡片选中边框高亮
-  const card = await page.$eval('[name=addon][value=backup]', (el) => getComputedStyle(el.closest('.nv-check-card')).borderColor);
-  const plain = await page.$eval('[name=addon][value=sso]', (el) => getComputedStyle(el.closest('.nv-check-card')).borderColor);
+  const card = await page.$eval('[name=addon][value=backup]', (el) => getComputedStyle(el.closest('.ds-check-card')).borderColor);
+  const plain = await page.$eval('[name=addon][value=sso]', (el) => getComputedStyle(el.closest('.ds-check-card')).borderColor);
   assert(card !== plain, '选中卡片边框颜色不同');
 
   // Radio：方向键切换并同步表单值

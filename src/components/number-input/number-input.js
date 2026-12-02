@@ -1,13 +1,13 @@
 /* DomSprig-UI · Number Input
- * <input type="number" class="nv-number" min="0" max="100" step="1">
- * - 独立的 input 会被包进 .nv-control.nv-number-box；已在 .nv-control 里（带前后缀）则直接增强。
+ * <input type="number" class="ds-number" min="0" max="100" step="1">
+ * - 独立的 input 会被包进 .ds-control.ds-number-box；已在 .ds-control 里（带前后缀）则直接增强。
  * - data-controls  stacked（默认，右侧上下箭头）| sides（左减右加）| none
  * - data-precision 固定小数位（失焦时补齐，如 1 → 1.00）；不写时按 step / min 的小数位四舍五入，消除浮点误差。
  * - 键盘（WAI-ARIA spinbutton）：↑ ↓ 步进，Shift 或 PageUp / PageDown ×10，Home / End 到 min / max。
  * - 按住按钮连续步进；到边界时对应按钮禁用。
  * - 用户输入越界的值，在原生 change 派发前就被夹回范围内，监听者拿到的是修正后的值。
- * 事件：按钮和键盘修改时派发原生 input、change，并在 input 上派发 nv:change { value }。
- * 实例：Nova.get(input, 'number-input') → { value, stepUp(n), stepDown(n), refresh(), destroy() }
+ * 事件：按钮和键盘修改时派发原生 input、change，并在 input 上派发 ds:change { value }。
+ * 实例：DomSprig.get(input, 'number-input') → { value, stepUp(n), stepDown(n), refresh(), destroy() }
  */
 (() => {
   const decimals = (n) => {
@@ -18,8 +18,8 @@
   };
   const fire = (el, type) => el.dispatchEvent(new Event(type, { bubbles: true }));
 
-  Nova.define('number-input', 'input.nv-number', (input) => {
-    const o = Nova.opts(input, { controls: 'stacked', precision: -1, incLabel: '增加', decLabel: '减少' });
+  DomSprig.define('number-input', 'input.ds-number', (input) => {
+    const o = DomSprig.opts(input, { controls: 'stacked', precision: -1, incLabel: '增加', decLabel: '减少' });
 
     const attr = (name) => {
       const v = input.getAttribute(name);
@@ -48,24 +48,24 @@
     /* —— 外框 —— */
     let box = input.parentElement;
     let wrapped = false;
-    if (!box || !box.classList.contains('nv-control')) {
-      box = Nova.h('div', { class: 'nv-control' });
+    if (!box || !box.classList.contains('ds-control')) {
+      box = DomSprig.h('div', { class: 'ds-control' });
       for (const k of ['size', 'variant']) if (input.dataset[k]) box.dataset[k] = input.dataset[k];
       input.before(box);
       box.append(input);
       wrapped = true;
     }
-    box.classList.add('nv-number-box');
+    box.classList.add('ds-number-box');
     box.dataset.controls = o.controls;
 
     const stacked = o.controls !== 'sides';
-    const mkBtn = (dir) => Nova.h('button', {
+    const mkBtn = (dir) => DomSprig.h('button', {
       type: 'button',
-      class: 'nv-number-btn',
+      class: 'ds-number-btn',
       'data-dir': dir > 0 ? 'up' : 'down',
       tabindex: '-1',
       'aria-label': dir > 0 ? o.incLabel : o.decLabel,
-      html: Nova.icon(stacked ? (dir > 0 ? 'chevron-up' : 'chevron-down') : (dir > 0 ? 'plus' : 'minus'), { size: stacked ? 12 : 15, stroke: stacked ? 2.4 : 2 }),
+      html: DomSprig.icon(stacked ? (dir > 0 ? 'chevron-up' : 'chevron-down') : (dir > 0 ? 'plus' : 'minus'), { size: stacked ? 12 : 15, stroke: stacked ? 2.4 : 2 }),
     });
     const up = mkBtn(1);
     const down = mkBtn(-1);
@@ -74,7 +74,7 @@
       box.prepend(down);
       box.append(up);
     } else if (o.controls !== 'none') {
-      steppers = Nova.h('span', { class: 'nv-number-steppers' }, up, down);
+      steppers = DomSprig.h('span', { class: 'ds-number-steppers' }, up, down);
       box.append(steppers);
     }
 
@@ -96,7 +96,7 @@
       if (emit) {
         fire(input, 'input');
         fire(input, 'change');
-        Nova.emit(input, 'nv:change', { value: read() });
+        DomSprig.emit(input, 'ds:change', { value: read() });
       }
     };
 
@@ -159,7 +159,7 @@
         if (next !== input.value) input.value = next;
       }
       sync();
-      Nova.emit(input, 'nv:change', { value: read() });
+      DomSprig.emit(input, 'ds:change', { value: read() });
     };
     // 某些浏览器在输入框获得焦点时滚轮会改值；只在聚焦且指针在框内时拦截
     const onWheel = (e) => {
@@ -197,7 +197,7 @@
         up.remove();
         down.remove();
         steppers?.remove();
-        box.classList.remove('nv-number-box');
+        box.classList.remove('ds-number-box');
         delete box.dataset.controls;
         if (wrapped) { box.before(input); box.remove(); }
       },

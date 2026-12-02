@@ -1,6 +1,6 @@
 /* DomSprig-UI · Upload 文件上传
- * <div class="nv-upload" data-multiple data-accept="image/*" data-max-size="5MB" data-max-count="3"></div>
- * 容器里没有触发器时自动生成拖拽区；放一个 <button> 则点按钮选择文件，同时放 .nv-upload-dragger 则两者都可用。
+ * <div class="ds-upload" data-multiple data-accept="image/*" data-max-size="5MB" data-max-count="3"></div>
+ * 容器里没有触发器时自动生成拖拽区；放一个 <button> 则点按钮选择文件，同时放 .ds-upload-dragger 则两者都可用。
  * 支持点击选择、拖拽、在拖拽区获得焦点时粘贴（Ctrl+V 截图）。
  * 内部有一个隐藏的原生 input[type=file]，选中的文件会同步回它（DataTransfer），表单提交照常带上文件。
  *   data-name        input 的 name
@@ -12,14 +12,14 @@
  *   data-title / data-hint  拖拽区文案，hint 默认按 accept 与 max-size 生成
  *   data-action      设了就自动用 XHR 上传到该地址（POST，字段名 data-field，默认 file）
  *   data-disabled    禁用
- * 事件：nv:add { file }（可取消）、nv:remove { file }（可取消）、nv:change { files }、
- *       nv:reject { file, reason }，reason 取 type | size | count；
- *       有 data-action 时另有 nv:success { file, response }、nv:error { file, status }
- * 实例：Nova.get(el, 'upload') → { files, add(files), remove(file), clear(), open(),
+ * 事件：ds:add { file }（可取消）、ds:remove { file }（可取消）、ds:change { files }、
+ *       ds:reject { file, reason }，reason 取 type | size | count；
+ *       有 data-action 时另有 ds:success { file, response }、ds:error { file, status }
+ * 实例：DomSprig.get(el, 'upload') → { files, add(files), remove(file), clear(), open(),
  *       setProgress(file, percent), setStatus(file, 'ready'|'uploading'|'done'|'error', message?), destroy() }
  */
 (() => {
-  const { h } = Nova;
+  const { h } = DomSprig;
   const UNITS = { b: 1, kb: 1024, mb: 1024 ** 2, gb: 1024 ** 3 };
 
   const parseSize = (v) => {
@@ -46,8 +46,8 @@
   };
   const isImage = (file) => /^image\//.test(file.type || '');
 
-  Nova.define('upload', '.nv-upload', (el) => {
-    const o = Nova.opts(el, {
+  DomSprig.define('upload', '.ds-upload', (el) => {
+    const o = DomSprig.opts(el, {
       name: '', multiple: false, accept: '', maxSize: '', maxCount: 0, list: 'text',
       title: '', hint: '', action: '', field: 'file',
     });
@@ -57,7 +57,7 @@
 
     const input = h('input', {
       type: 'file',
-      class: 'nv-upload-input',
+      class: 'ds-upload-input',
       name: o.name || null,
       accept: o.accept || null,
       multiple: o.multiple || null,
@@ -67,11 +67,11 @@
     el.append(input);
 
     // 触发器：已有按钮 / 已有拖拽区；都没有就生成拖拽区
-    const buttons = [...el.querySelectorAll(':scope > button, :scope > .nv-btn, [data-upload-trigger]')];
-    let dragger = el.querySelector(':scope > .nv-upload-dragger');
+    const buttons = [...el.querySelectorAll(':scope > button, :scope > .ds-btn, [data-upload-trigger]')];
+    let dragger = el.querySelector(':scope > .ds-upload-dragger');
     const createdDragger = !dragger && !buttons.length;
     if (createdDragger) {
-      dragger = h('div', { class: 'nv-upload-dragger' });
+      dragger = h('div', { class: 'ds-upload-dragger' });
       el.prepend(dragger);
     }
     if (dragger) {
@@ -83,20 +83,20 @@
         if (o.accept) tips.push(`支持 ${o.accept.replace(/\s*,\s*/g, ' / ')}`);
         if (maxSize) tips.push(`单个不超过 ${formatSize(maxSize)}`);
         if (o.multiple && maxCount) tips.push(`最多 ${maxCount} 个`);
-        const title = h('div', { class: 'nv-upload-title' });
+        const title = h('div', { class: 'ds-upload-title' });
         if (o.title) title.textContent = o.title;
         else title.append('拖拽文件到这里，或 ', h('em', {}, '点击选择'));
         const hint = o.hint || tips.join('，');
         dragger.append(
-          h('div', { class: 'nv-upload-icon', 'aria-hidden': 'true', html: Nova.icon('cloud-upload', { size: 22 }) }),
+          h('div', { class: 'ds-upload-icon', 'aria-hidden': 'true', html: DomSprig.icon('cloud-upload', { size: 22 }) }),
           title,
         );
-        if (hint) dragger.append(h('div', { class: 'nv-upload-hint' }, hint));
+        if (hint) dragger.append(h('div', { class: 'ds-upload-hint' }, hint));
       }
     }
 
     const list = o.list === 'none' ? null : h('ul', {
-      class: 'nv-upload-list',
+      class: 'ds-upload-list',
       'data-variant': o.list === 'picture' ? 'picture' : null,
       'aria-live': 'polite',
     });
@@ -127,30 +127,30 @@
       if (!it.li) return;
       it.li.dataset.status = it.status;
       it.li.style.setProperty('--value', { ready: 0, uploading: it.progress }[it.status] ?? 100);
-      it.li.querySelector('.nv-upload-meta').textContent = metaText(it);
+      it.li.querySelector('.ds-upload-meta').textContent = metaText(it);
     };
 
     const renderItem = (it) => {
       if (!list) return;
-      const thumb = h('span', { class: 'nv-upload-thumb', 'aria-hidden': 'true' });
+      const thumb = h('span', { class: 'ds-upload-thumb', 'aria-hidden': 'true' });
       if (isImage(it.file)) {
         it.url = URL.createObjectURL(it.file);
         thumb.append(h('img', { src: it.url, alt: '' }));
       } else {
-        thumb.innerHTML = Nova.icon('file', { size: 18 });
+        thumb.innerHTML = DomSprig.icon('file', { size: 18 });
       }
       const rm = h('button', {
         type: 'button',
-        class: 'nv-upload-remove',
+        class: 'ds-upload-remove',
         'aria-label': `移除 ${it.file.name}`,
-        html: Nova.icon(o.list === 'picture' ? 'x' : 'trash', { size: 15 }),
+        html: DomSprig.icon(o.list === 'picture' ? 'x' : 'trash', { size: 15 }),
       });
       rm.addEventListener('click', () => removeItem(it));
-      it.li = h('li', { class: 'nv-upload-item' },
+      it.li = h('li', { class: 'ds-upload-item' },
         thumb,
-        h('span', { class: 'nv-upload-main' },
-          h('span', { class: 'nv-upload-name', title: it.file.name }, it.file.name),
-          h('span', { class: 'nv-upload-meta' })),
+        h('span', { class: 'ds-upload-main' },
+          h('span', { class: 'ds-upload-name', title: it.file.name }, it.file.name),
+          h('span', { class: 'ds-upload-meta' })),
         rm);
       list.append(it.li);
       paint(it);
@@ -161,18 +161,18 @@
       if (it.url) URL.revokeObjectURL(it.url);
       if (it.li) {
         const li = it.li;
-        Nova.animateOut(li, () => li.remove());
+        DomSprig.animateOut(li, () => li.remove());
       }
     };
 
     function removeItem(it, emit = true) {
       const i = items.indexOf(it);
       if (i < 0) return false;
-      if (emit && !Nova.emit(el, 'nv:remove', { file: it.file })) return false;
+      if (emit && !DomSprig.emit(el, 'ds:remove', { file: it.file })) return false;
       items.splice(i, 1);
       dropItem(it);
       syncInput();
-      if (emit) Nova.emit(el, 'nv:change', { files: files() });
+      if (emit) DomSprig.emit(el, 'ds:change', { files: files() });
       return true;
     }
 
@@ -190,16 +190,16 @@
         it.xhr = null;
         if (xhr.status >= 200 && xhr.status < 300) {
           setStatus(it.file, 'done');
-          Nova.emit(el, 'nv:success', { file: it.file, response: xhr.response });
+          DomSprig.emit(el, 'ds:success', { file: it.file, response: xhr.response });
         } else {
           setStatus(it.file, 'error', `上传失败（${xhr.status}）`);
-          Nova.emit(el, 'nv:error', { file: it.file, status: xhr.status });
+          DomSprig.emit(el, 'ds:error', { file: it.file, status: xhr.status });
         }
       });
       xhr.addEventListener('error', () => {
         it.xhr = null;
         setStatus(it.file, 'error', '网络错误');
-        Nova.emit(el, 'nv:error', { file: it.file, status: 0 });
+        DomSprig.emit(el, 'ds:error', { file: it.file, status: 0 });
       });
       xhr.open('POST', o.action);
       xhr.send(fd);
@@ -209,17 +209,17 @@
       if (disabled()) return [];
       const incoming = [...(input_ || [])].filter((f) => f instanceof File);
       const added = [];
-      const reject = (file, reason) => Nova.emit(el, 'nv:reject', { file, reason });
+      const reject = (file, reason) => DomSprig.emit(el, 'ds:reject', { file, reason });
       for (const file of incoming) {
         if (!accepts(file, o.accept)) { reject(file, 'type'); continue; }
         if (maxSize && file.size > maxSize) { reject(file, 'size'); continue; }
         // 单选模式：新文件替换旧文件
         if (!o.multiple && items.length) {
-          if (!Nova.emit(el, 'nv:add', { file })) continue;
+          if (!DomSprig.emit(el, 'ds:add', { file })) continue;
           items.splice(0).forEach(dropItem);
         } else {
           if (maxCount && items.length >= maxCount) { reject(file, 'count'); continue; }
-          if (!Nova.emit(el, 'nv:add', { file })) continue;
+          if (!DomSprig.emit(el, 'ds:add', { file })) continue;
         }
         const it = { file, status: 'ready', progress: 0, message: '', li: null, url: null, xhr: null };
         items.push(it);
@@ -229,7 +229,7 @@
       }
       if (added.length) {
         syncInput();
-        Nova.emit(el, 'nv:change', { files: files() });
+        DomSprig.emit(el, 'ds:change', { files: files() });
         if (o.action) added.forEach((f) => send(find(f)));
       }
       return added;
@@ -238,7 +238,7 @@
     function setProgress(file, pct) {
       const it = find(file);
       if (!it) return;
-      it.progress = Nova.clamp(Number(pct) || 0, 0, 100);
+      it.progress = DomSprig.clamp(Number(pct) || 0, 0, 100);
       if (it.progress >= 100) { it.status = 'done'; it.message = ''; }
       else it.status = 'uploading';
       paint(it);
@@ -296,7 +296,7 @@
       add(pasted);
     };
     const form = el.closest('form');
-    const onReset = () => { items.splice(0).forEach(dropItem); Nova.emit(el, 'nv:change', { files: [] }); };
+    const onReset = () => { items.splice(0).forEach(dropItem); DomSprig.emit(el, 'ds:change', { files: [] }); };
 
     input.addEventListener('change', onInputChange);
     buttons.forEach((b) => b.addEventListener('click', onTrigger));
@@ -317,7 +317,7 @@
         if (!items.length) return;
         items.splice(0).forEach(dropItem);
         syncInput();
-        Nova.emit(el, 'nv:change', { files: [] });
+        DomSprig.emit(el, 'ds:change', { files: [] });
       },
       open,
       setProgress,

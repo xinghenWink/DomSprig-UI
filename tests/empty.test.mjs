@@ -5,43 +5,43 @@ export default async ({ page, assert, sleep }) => {
   const r = await page.evaluate(async () => {
     const box = document.createElement('div');
     box.innerHTML = `
-      <div class="nv-empty" id="t-def"></div>
-      <div class="nv-empty" id="t-search" data-image="search"><div class="nv-empty-title">自定义标题</div></div>
-      <div class="nv-empty" id="t-custom" data-image="error"><div class="nv-empty-image"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></div></div>
-      <div class="nv-empty" id="t-icon"><span class="nv-empty-icon"><i data-nv-icon="file"></i></span></div>
-      <div class="nv-empty" id="t-none" data-image="none" data-title="" data-description="只有描述"></div>
-      <div class="nv-empty" id="t-unknown" data-image="nope"></div>
-      <div class="nv-empty" id="t-xss" data-title="<img src=x onerror=window.__xss=1>"></div>
-      <div class="nv-empty" id="t-n1" data-image="network"></div><div class="nv-empty" id="t-n2" data-image="network"></div>`;
+      <div class="ds-empty" id="t-def"></div>
+      <div class="ds-empty" id="t-search" data-image="search"><div class="ds-empty-title">自定义标题</div></div>
+      <div class="ds-empty" id="t-custom" data-image="error"><div class="ds-empty-image"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></div></div>
+      <div class="ds-empty" id="t-icon"><span class="ds-empty-icon"><i data-ds-icon="file"></i></span></div>
+      <div class="ds-empty" id="t-none" data-image="none" data-title="" data-description="只有描述"></div>
+      <div class="ds-empty" id="t-unknown" data-image="nope"></div>
+      <div class="ds-empty" id="t-xss" data-title="<img src=x onerror=window.__xss=1>"></div>
+      <div class="ds-empty" id="t-n1" data-image="network"></div><div class="ds-empty" id="t-n2" data-image="network"></div>`;
     document.body.append(box);
     await new Promise((res) => setTimeout(res, 30));
     const $ = (id) => document.getElementById(id);
-    const imgs = (id) => $(id).querySelectorAll('.nv-empty-image, .nv-empty-icon').length;
+    const imgs = (id) => $(id).querySelectorAll('.ds-empty-image, .ds-empty-icon').length;
     const text = (id, sel) => $(id).querySelector(sel)?.textContent ?? null;
     const masks = [...document.querySelectorAll('#t-n1 mask, #t-n2 mask')].map((m) => m.id);
     return {
-      def: { svg: !!$('t-def').querySelector('.nv-empty-image svg'), aria: $('t-def').querySelector('.nv-empty-image').getAttribute('aria-hidden'),
-        title: text('t-def', '.nv-empty-title'), desc: text('t-def', '.nv-empty-desc'), first: $('t-def').firstElementChild.className },
-      search: { titles: $('t-search').querySelectorAll('.nv-empty-title').length, title: text('t-search', '.nv-empty-title'),
-        desc: text('t-search', '.nv-empty-desc'), order: [...$('t-search').children].map((c) => c.className).join(' ') },
-      custom: { imgs: imgs('t-custom'), img: !!$('t-custom').querySelector('img'), svg: !!$('t-custom').querySelector('svg'), title: text('t-custom', '.nv-empty-title') },
+      def: { svg: !!$('t-def').querySelector('.ds-empty-image svg'), aria: $('t-def').querySelector('.ds-empty-image').getAttribute('aria-hidden'),
+        title: text('t-def', '.ds-empty-title'), desc: text('t-def', '.ds-empty-desc'), first: $('t-def').firstElementChild.className },
+      search: { titles: $('t-search').querySelectorAll('.ds-empty-title').length, title: text('t-search', '.ds-empty-title'),
+        desc: text('t-search', '.ds-empty-desc'), order: [...$('t-search').children].map((c) => c.className).join(' ') },
+      custom: { imgs: imgs('t-custom'), img: !!$('t-custom').querySelector('img'), svg: !!$('t-custom').querySelector('svg'), title: text('t-custom', '.ds-empty-title') },
       icon: imgs('t-icon'),
-      none: { imgs: imgs('t-none'), title: text('t-none', '.nv-empty-title'), desc: text('t-none', '.nv-empty-desc') },
-      unknown: { svg: !!$('t-unknown').querySelector('svg'), title: text('t-unknown', '.nv-empty-title') },
-      xss: { title: text('t-xss', '.nv-empty-title'), img: !!$('t-xss').querySelector('.nv-empty-title img') },
+      none: { imgs: imgs('t-none'), title: text('t-none', '.ds-empty-title'), desc: text('t-none', '.ds-empty-desc') },
+      unknown: { svg: !!$('t-unknown').querySelector('svg'), title: text('t-unknown', '.ds-empty-title') },
+      xss: { title: text('t-xss', '.ds-empty-title'), img: !!$('t-xss').querySelector('.ds-empty-title img') },
       masks,
       accent: getComputedStyle($('t-custom')).getPropertyValue('--_accent').trim() !== getComputedStyle($('t-def')).getPropertyValue('--_accent').trim(),
     };
   });
   assert.equal(r.def.svg, true, '默认注入插画');
   assert.equal(r.def.aria, 'true', '插画 aria-hidden');
-  assert.equal(r.def.first, 'nv-empty-image', '插画在最前');
+  assert.equal(r.def.first, 'ds-empty-image', '插画在最前');
   assert.equal(r.def.title, '暂无数据', '默认标题');
   assert.equal(r.def.desc, '这里还没有任何内容。', '默认描述');
   assert.equal(r.search.titles, 1, '已有标题不重复注入');
   assert.equal(r.search.title, '自定义标题', '保留作者标题');
   assert.equal(r.search.desc, null, '手写标题时不补默认描述');
-  assert.equal(r.search.order, 'nv-empty-image nv-empty-title', '插画插在标题前');
+  assert.equal(r.search.order, 'ds-empty-image ds-empty-title', '插画插在标题前');
   assert.equal(r.custom.imgs, 1, '自定义插画不再注入');
   assert.equal(r.custom.img && !r.custom.svg, true, '保留作者 img');
   assert.equal(r.custom.title, '加载失败', 'error 默认标题');
@@ -61,21 +61,21 @@ export default async ({ page, assert, sleep }) => {
     const el = document.getElementById('t-def');
     el.dataset.image = 'inbox';
     await new Promise((res) => setTimeout(res, 20));
-    const a = { imgs: el.querySelectorAll('.nv-empty-image').length, title: el.querySelector('.nv-empty-title').textContent };
+    const a = { imgs: el.querySelectorAll('.ds-empty-image').length, title: el.querySelector('.ds-empty-title').textContent };
     el.dataset.title = '没有新消息';
     await new Promise((res) => setTimeout(res, 20));
-    const b = { titles: el.querySelectorAll('.nv-empty-title').length, title: el.querySelector('.nv-empty-title').textContent, desc: el.querySelector('.nv-empty-desc').textContent };
-    Nova.empty.refresh(el);
-    Nova.empty.refresh();
-    const c = el.querySelectorAll('.nv-empty-image, .nv-empty-title, .nv-empty-desc').length;
+    const b = { titles: el.querySelectorAll('.ds-empty-title').length, title: el.querySelector('.ds-empty-title').textContent, desc: el.querySelector('.ds-empty-desc').textContent };
+    DomSprig.empty.refresh(el);
+    DomSprig.empty.refresh();
+    const c = el.querySelectorAll('.ds-empty-image, .ds-empty-title, .ds-empty-desc').length;
     // 动态注册新插画
-    Nova.empty.images.box = '<svg viewBox="0 0 10 10" id="t-box-svg"></svg>';
-    Nova.empty.texts.box = { title: '盒子', description: '' };
+    DomSprig.empty.images.box = '<svg viewBox="0 0 10 10" id="t-box-svg"></svg>';
+    DomSprig.empty.texts.box = { title: '盒子', description: '' };
     delete el.dataset.title;
     el.dataset.image = 'box';
     await new Promise((res) => setTimeout(res, 20));
-    const d = { svg: !!el.querySelector('#t-box-svg'), title: el.querySelector('.nv-empty-title').textContent };
-    Nova.get(el, 'empty').destroy();
+    const d = { svg: !!el.querySelector('#t-box-svg'), title: el.querySelector('.ds-empty-title').textContent };
+    DomSprig.get(el, 'empty').destroy();
     return { a, b, c, d, after: el.children.length };
   });
   assert.equal(re.a.imgs, 1, '切换类型只有一幅插画');
@@ -89,8 +89,8 @@ export default async ({ page, assert, sleep }) => {
 
   // 文档示例：自定义 cart 插画在定义前注册也能生效（示例脚本先于初始化执行）
   const cart = await page.evaluate(() => {
-    const el = document.querySelector('.nv-empty[data-image="cart"]');
-    return { title: el.querySelector('.nv-empty-title')?.textContent, svg: !!el.querySelector('.nv-empty-image svg'), firstIsImage: el.firstElementChild.classList.contains('nv-empty-image') };
+    const el = document.querySelector('.ds-empty[data-image="cart"]');
+    return { title: el.querySelector('.ds-empty-title')?.textContent, svg: !!el.querySelector('.ds-empty-image svg'), firstIsImage: el.firstElementChild.classList.contains('ds-empty-image') };
   });
   assert.equal(cart.title, '购物车是空的', 'cart 默认标题');
   assert.equal(cart.svg && cart.firstIsImage, true, 'cart 插画');

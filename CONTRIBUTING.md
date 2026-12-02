@@ -6,8 +6,8 @@
 
 ```
 src/tokens.css              设计变量（唯一的颜色/圆角/阴影/动效来源）
-src/base.css                共享原语：.nv-control .nv-panel .nv-item .nv-spinner .nv-scroll .nv-sr-only + 动画
-src/core.js                 运行时：Nova.define / position / floating / layer / trapFocus / lockScroll / roving / icon / theme
+src/base.css                共享原语：.ds-control .ds-panel .ds-item .ds-spinner .ds-scroll .ds-sr-only + 动画
+src/core.js                 运行时：DomSprig.define / position / floating / layer / trapFocus / lockScroll / roving / icon / theme
 src/components/<name>/
   <name>.css                样式（必需）
   <name>.js                 行为（纯 CSS 组件可省略）
@@ -20,47 +20,47 @@ tests/<name>.test.mjs       交互测试（有 JS 行为的组件必需）
 
 ## 2. 命名
 
-- 类名前缀 `nv-`：根 `nv-<comp>`，部件 `nv-<comp>-<part>`（`nv-select-trigger`）。
+- 类名前缀 `ds-`：根 `ds-<comp>`，部件 `ds-<comp>-<part>`（`ds-select-trigger`）。
 - 修饰用 `data-*`：`data-variant` `data-color` `data-size="sm|md|lg"` `data-block` 等，与 Button 保持一致的取值。
 - 状态优先用 ARIA / 原生：`aria-expanded` `aria-selected` `aria-checked` `aria-invalid` `aria-disabled` `:disabled`；
   其它状态用 `data-state="open|closed"`、`data-active`。避免 `is-xxx` 类。
-- 组件私有 CSS 变量用 `--_x`；对外可定制的变量用 `--nv-<comp>-x`，并在文档 API 中列出。
+- 组件私有 CSS 变量用 `--_x`；对外可定制的变量用 `--ds-<comp>-x`，并在文档 API 中列出。
 
 ## 3. 视觉规则
 
 - **只用 tokens.css 中的变量**。不写死颜色（`#fff`/`black` 只允许出现在 `color-mix()` 里或实心彩色底上的白字）。亮/暗两套主题都必须好看：变量已用 `light-dark()` 处理，不要自己写 `[data-theme=dark]` 分支，除非确有必要。
-- 表面：页面 `--nv-bg`，卡片 `--nv-surface`，浮层（菜单/面板/对话框）`--nv-surface-raised`，弱底 `--nv-surface-2/3`。
-- 边框：一般 `--nv-border`；输入类 `--nv-border-input`；hover `--nv-border-strong`。
+- 表面：页面 `--ds-bg`，卡片 `--ds-surface`，浮层（菜单/面板/对话框）`--ds-surface-raised`，弱底 `--ds-surface-2/3`。
+- 边框：一般 `--ds-border`；输入类 `--ds-border-input`；hover `--ds-border-strong`。
 - 字重只用 **400 / 500 / 600 / 700**（Windows 中文字体只有常规和粗体，550/650 会渲染成粗体）。
-- 字号：12 / 13 / 14 / 16 / 18 / 22（`--nv-text-*`）。控件高度：32 / 38 / 44（`--nv-h-sm/md/lg`）。
-- 焦点：输入类 → 边框 `--nv-primary` + `0 0 0 3px var(--nv-ring)`；其它可点击元素 → `outline: 2px solid var(--nv-primary); outline-offset: 2px`，只在 `:focus-visible` 显示。
-- 选中/激活用主色；hover 用 `--nv-surface-2`；禁用 `opacity: .5` + `cursor: not-allowed`。
-- 动效：时长 `--nv-dur-1..4`，入场 `--nv-ease-out`，弹性 `--nv-ease-spring`。浮层统一用 `.nv-panel` 的 `nv-pop-in`（从锚点方向缩放弹出）。`base.css` 已全局处理 `prefers-reduced-motion`；**JS 驱动的动画必须检查 `Nova.reducedMotion()`**。
-- 图标：`Nova.icon(name, { size })` 或 `<i data-nv-icon="name">`，控件内 16px。新图标加到组件 JS 里：`Nova.icons.foo = '<path …/>'`（24×24、描边 2、圆角端点）。
+- 字号：12 / 13 / 14 / 16 / 18 / 22（`--ds-text-*`）。控件高度：32 / 38 / 44（`--ds-h-sm/md/lg`）。
+- 焦点：输入类 → 边框 `--ds-primary` + `0 0 0 3px var(--ds-ring)`；其它可点击元素 → `outline: 2px solid var(--ds-primary); outline-offset: 2px`，只在 `:focus-visible` 显示。
+- 选中/激活用主色；hover 用 `--ds-surface-2`；禁用 `opacity: .5` + `cursor: not-allowed`。
+- 动效：时长 `--ds-dur-1..4`，入场 `--ds-ease-out`，弹性 `--ds-ease-spring`。浮层统一用 `.ds-panel` 的 `ds-pop-in`（从锚点方向缩放弹出）。`base.css` 已全局处理 `prefers-reduced-motion`；**JS 驱动的动画必须检查 `DomSprig.reducedMotion()`**。
+- 图标：`DomSprig.icon(name, { size })` 或 `<i data-ds-icon="name">`，控件内 16px。新图标加到组件 JS 里：`DomSprig.icons.foo = '<path …/>'`（24×24、描边 2、圆角端点）。
 - 界面文案用中文；所有内置文案（占位、无结果、按钮文字…）都要能通过 `data-*` 或 JS 选项覆盖。
 
 ## 4. JS 规则
 
 ```js
 (() => {
-  const { Nova } = window;
-  Nova.define('select', 'select[data-nv-select]', (el) => {
+  const { DomSprig } = window;
+  DomSprig.define('select', 'select[data-ds-select]', (el) => {
     // …增强 el…
-    return { open, close, refresh, destroy };   // 实例 API，Nova.get(el, 'select') 可取
+    return { open, close, refresh, destroy };   // 实例 API，DomSprig.get(el, 'select') 可取
   });
-  Nova.select = { refresh: (el) => Nova.get(el, 'select')?.refresh() };   // 需要时提供命令式 API
+  DomSprig.select = { refresh: (el) => DomSprig.get(el, 'select')?.refresh() };   // 需要时提供命令式 API
 })();
 ```
 
 - 无依赖，现代浏览器（ES2020+，Chrome/Edge 120+、Safari 17+、Firefox 120+）。不用构建工具。
 - **渐进增强**：能包装原生元素就包装（`select` `input` `checkbox`），原生元素保留并同步值，表单提交、`change`/`input` 事件照常。
-- 事件：包装原生控件的派发原生 `change`/`input`；其它组件在宿主元素上派发 `nv:*` 自定义事件（`Nova.emit(el, 'nv:change', detail)`）。
-- **安全**：用户数据一律走 `textContent` / `Nova.h()` / `Nova.esc()`，禁止把未转义数据拼进 `innerHTML`。
+- 事件：包装原生控件的派发原生 `change`/`input`；其它组件在宿主元素上派发 `ds:*` 自定义事件（`DomSprig.emit(el, 'ds:change', detail)`）。
+- **安全**：用户数据一律走 `textContent` / `DomSprig.h()` / `DomSprig.esc()`，禁止把未转义数据拼进 `innerHTML`。
 - 必须复用 core：
-  - 锚定浮层 → `Nova.floating(panel, anchor, { placement, offset, onDismiss })`（挂载、翻转、夹紧、跟随滚动、Esc/点外部关闭、动画全包）；
-  - 模态 → `Nova.layer.push` + `Nova.trapFocus` + `Nova.lockScroll`；
-  - 列表键盘导航 → `Nova.roving`；
-  - 配置读取 → `Nova.opts(el, defaults)`。
+  - 锚定浮层 → `DomSprig.floating(panel, anchor, { placement, offset, onDismiss })`（挂载、翻转、夹紧、跟随滚动、Esc/点外部关闭、动画全包）；
+  - 模态 → `DomSprig.layer.push` + `DomSprig.trapFocus` + `DomSprig.lockScroll`；
+  - 列表键盘导航 → `DomSprig.roving`；
+  - 配置读取 → `DomSprig.opts(el, defaults)`。
 - 组件可能在 `display:none` 的容器里初始化（文档站隐藏页、Tabs 隐藏面板）。**不要在 setup 里依赖尺寸测量**；需要尺寸时在交互时测量或用 `ResizeObserver`。
 - 同一页面多个实例互不干扰；动态插入的元素自动初始化（core 的 MutationObserver 已处理）。
 
@@ -85,7 +85,7 @@ tests/<name>.test.mjs       交互测试（有 JS 行为的组件必需）
 
 <!-- @demo 示例标题 | 一句话说明，可用 `代码` | block -->
 <label class="doc-label" for="select-basic">模型</label>
-<select id="select-basic" data-nv-select>…</select>
+<select id="select-basic" data-ds-select>…</select>
 <script>
   { // 必须包在块或函数里：整个文档站共享一个全局作用域
     const el = document.getElementById('select-basic');
@@ -105,7 +105,7 @@ tests/<name>.test.mjs       交互测试（有 JS 行为的组件必需）
 - `@demo` 用「空格|空格」分隔：标题 | 说明 | 标记。标记（空格分隔，可多个）：
   `block` 普通块布局（表单/表格等） · `left` 左对齐 · `col` 纵向排列 · `tall` 最小高 380px · `full` 无内边距 · `plain` 无点阵底。
 - 示例 HTML 原样显示为代码，所以要写得像真实用法：简洁、有意义的中文文案，不写内联样式（布局用 `doc-row` `doc-stack` `doc-narrow`(360px) `doc-mid`(520px) `doc-label` `doc-hint` `doc-log`）。
-- 元素 id 全站唯一，以组件名开头（`select-basic`）。脚本放在 `{ }` 块里；需要实例时用 `Nova.ready(() => …)`。
+- 元素 id 全站唯一，以组件名开头（`select-basic`）。脚本放在 `{ }` 块里；需要实例时用 `DomSprig.ready(() => …)`。
 - 每个组件 4–8 个示例，覆盖：基础、变体/尺寸、状态（禁用/错误/加载）、真实业务场景、键盘/无障碍说明。最后写完整 API（属性、事件、方法、CSS 变量）。
 
 ## 7. 自检流程（交付前必须全部通过）
@@ -113,7 +113,7 @@ tests/<name>.test.mjs       交互测试（有 JS 行为的组件必需）
 ```bash
 node scripts/shot.mjs <name> --theme both              # 整页截图（亮+暗）→ .shots/
 node scripts/shot.mjs <name> --width 390               # 手机宽度
-node scripts/shot.mjs <name> --demo 2 --eval "document.querySelector('#select-basic + .nv-select-trigger, .nv-select-trigger').click()" --wait 400
+node scripts/shot.mjs <name> --demo 2 --eval "document.querySelector('#select-basic + .ds-select-trigger, .ds-select-trigger').click()" --wait 400
                                                        # 截某个示例，并在截图前执行代码（打开浮层等）
 node scripts/test.mjs <name>                           # 交互测试
 ```

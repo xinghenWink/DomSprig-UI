@@ -1,14 +1,14 @@
 /* DomSprig-UI · Progress
- * 增强 .nv-progress（线性）与 .nv-progress-circle（环形）：
+ * 增强 .ds-progress（线性）与 .ds-progress-circle（环形）：
  * - 写入 role="progressbar"、aria-valuemin/max/now（不确定态移除 valuenow）与 --value；
- * - 同一 .nv-progress-field 内的 .nv-progress-label 自动关联为 aria-labelledby，.nv-progress-value 自动显示数值（数字滚动过渡）；
+ * - 同一 .ds-progress-field 内的 .ds-progress-label 自动关联为 aria-labelledby，.ds-progress-value 自动显示数值（数字滚动过渡）；
  * - data-segments="5" 生成分段；环形生成 SVG（ResizeObserver 测量尺寸，按像素计算粗细）；
  * - 监听 data-value / data-max / data-indeterminate 属性变化（框架直接改属性也会更新）。
- * Nova.progress.set(el, value, { text })   value 为 null 时进入不确定态
- * Nova.progress.get(el) → 当前值
+ * DomSprig.progress.set(el, value, { text })   value 为 null 时进入不确定态
+ * DomSprig.progress.get(el) → 当前值
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const svg = (tag, attrs) => {
     const n = document.createElementNS(SVG_NS, tag);
@@ -18,10 +18,10 @@
   const round = (n, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
   const fmt = (pct) => `${Math.round(pct)}%`;
 
-  Nova.define('progress', '.nv-progress, .nv-progress-circle', (el) => {
-    const circle = el.classList.contains('nv-progress-circle');
-    const o = Nova.opts(el, { segments: 0, label: '进度', showValue: true, thickness: 0 });
-    const field = circle ? null : el.closest('.nv-progress-field');
+  DomSprig.define('progress', '.ds-progress, .ds-progress-circle', (el) => {
+    const circle = el.classList.contains('ds-progress-circle');
+    const o = DomSprig.opts(el, { segments: 0, label: '进度', showValue: true, thickness: 0 });
+    const field = circle ? null : el.closest('.ds-progress-field');
 
     const readValue = () => {
       if (el.hasAttribute('data-indeterminate')) return null;
@@ -43,18 +43,18 @@
     // —— ARIA ——
     el.setAttribute('role', 'progressbar');
     el.setAttribute('aria-valuemin', '0');
-    const label = field && field.querySelector('.nv-progress-label');
+    const label = field && field.querySelector('.ds-progress-label');
     if (!el.hasAttribute('aria-label') && !el.hasAttribute('aria-labelledby')) {
       if (label) {
-        if (!label.id) label.id = Nova.uid('nv-progress-label');
+        if (!label.id) label.id = DomSprig.uid('ds-progress-label');
         el.setAttribute('aria-labelledby', label.id);
       } else el.setAttribute('aria-label', o.label);
     }
 
     // —— 数值文字 ——
-    let valueEl = circle ? el.querySelector('.nv-progress-circle-value') : field && field.querySelector('.nv-progress-value');
+    let valueEl = circle ? el.querySelector('.ds-progress-circle-value') : field && field.querySelector('.ds-progress-value');
     if (circle && !valueEl && !el.children.length && o.showValue && el.dataset.size !== 'xs') {
-      valueEl = Nova.h('span', { class: 'nv-progress-circle-value', 'aria-hidden': 'true' });
+      valueEl = DomSprig.h('span', { class: 'ds-progress-circle-value', 'aria-hidden': 'true' });
       el.append(valueEl);
     }
     // 只有为空或写着 {value} 占位的数值元素才由组件接管
@@ -67,7 +67,7 @@
       const n = Math.min(Math.round(o.segments), 50);
       el.style.setProperty('--_n', n);
       segs = Array.from({ length: n }, (_, i) => {
-        const s = Nova.h('span', { class: 'nv-progress-segment', 'aria-hidden': 'true' });
+        const s = DomSprig.h('span', { class: 'ds-progress-segment', 'aria-hidden': 'true' });
         s.style.setProperty('--_i', i);
         return s;
       });
@@ -78,13 +78,13 @@
     let ro = null;
     let geo = '';
     if (circle) {
-      const s = svg('svg', { class: 'nv-progress-circle-svg', 'aria-hidden': 'true', focusable: 'false' });
-      const track = svg('circle', { class: 'nv-progress-circle-track' });
-      const bar = svg('circle', { class: 'nv-progress-circle-bar' });
+      const s = svg('svg', { class: 'ds-progress-circle-svg', 'aria-hidden': 'true', focusable: 'false' });
+      const track = svg('circle', { class: 'ds-progress-circle-track' });
+      const bar = svg('circle', { class: 'ds-progress-circle-bar' });
       if (el.dataset.variant === 'gradient') {
-        const id = Nova.uid('nv-progress-grad');
+        const id = DomSprig.uid('ds-progress-grad');
         const grad = svg('linearGradient', { id, x1: '0', y1: '0', x2: '1', y2: '1' });
-        grad.append(svg('stop', { offset: '0', class: 'nv-progress-circle-stop-1' }), svg('stop', { offset: '1', class: 'nv-progress-circle-stop-2' }));
+        grad.append(svg('stop', { offset: '0', class: 'ds-progress-circle-stop-1' }), svg('stop', { offset: '1', class: 'ds-progress-circle-stop-2' }));
         const defs = svg('defs', {});
         defs.append(grad);
         s.append(defs);
@@ -95,7 +95,7 @@
       const layout = (size) => {
         if (!size) return;
         const cssThick = parseFloat(getComputedStyle(el).getPropertyValue('--_thick'));
-        const t = Nova.clamp(o.thickness || cssThick || size * 0.085, 1, size / 2);
+        const t = DomSprig.clamp(o.thickness || cssThick || size * 0.085, 1, size / 2);
         const key = `${size}|${t}`;
         if (key === geo) return;
         geo = key;
@@ -129,7 +129,7 @@
     };
     const animateText = (from, to) => {
       cancelAnimationFrame(raf);
-      if (from == null || to == null || text != null || Nova.reducedMotion() || Math.abs(to - from) < 1 || !el.getClientRects().length) {
+      if (from == null || to == null || text != null || DomSprig.reducedMotion() || Math.abs(to - from) < 1 || !el.getClientRects().length) {
         shown = to;
         paintText(to);
         return;
@@ -148,14 +148,14 @@
 
     function render({ animate = true } = {}) {
       const indeterminate = value == null;
-      const pct = indeterminate ? null : Nova.clamp((value / max) * 100, 0, 100);
+      const pct = indeterminate ? null : DomSprig.clamp((value / max) * 100, 0, 100);
       el.toggleAttribute('data-indeterminate', indeterminate);
       el.setAttribute('aria-valuemax', String(max));
       if (indeterminate) {
         el.removeAttribute('aria-valuenow');
         el.style.removeProperty('--value');
       } else {
-        el.setAttribute('aria-valuenow', String(round(Nova.clamp(value, 0, max))));
+        el.setAttribute('aria-valuenow', String(round(DomSprig.clamp(value, 0, max))));
         el.style.setProperty('--value', round(pct));
       }
       if (text != null) el.setAttribute('aria-valuetext', text);
@@ -164,7 +164,7 @@
       if (segs.length) {
         const n = segs.length;
         const prev = segs.map((s) => parseFloat(s.style.getPropertyValue('--_fill')) || 0);
-        const fills = segs.map((_, i) => (pct == null ? 0 : Nova.clamp((pct / 100) * n - i, 0, 1)));
+        const fills = segs.map((_, i) => (pct == null ? 0 : DomSprig.clamp((pct / 100) * n - i, 0, 1)));
         // 依次填充：增长时从左到右，回退时从右到左
         const growing = fills.reduce((a, b) => a + b, 0) >= prev.reduce((a, b) => a + b, 0);
         const order = segs.map((_, i) => (growing ? i : n - 1 - i));
@@ -230,17 +230,17 @@
   });
 
   const resolveEl = (el) => (typeof el === 'string' ? document.querySelector(el) : el);
-  Nova.progress = {
+  DomSprig.progress = {
     set(el, value, opts) {
       el = resolveEl(el);
       if (!el) return;
-      const inst = Nova.get(el, 'progress');
+      const inst = DomSprig.get(el, 'progress');
       if (inst) inst.set(value, opts);
       else if (value == null) el.setAttribute('data-indeterminate', '');
       else { el.removeAttribute('data-indeterminate'); el.dataset.value = String(value); }
     },
     get(el) {
-      const inst = Nova.get(resolveEl(el), 'progress');
+      const inst = DomSprig.get(resolveEl(el), 'progress');
       return inst ? inst.value : null;
     },
   };

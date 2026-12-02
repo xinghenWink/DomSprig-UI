@@ -1,13 +1,13 @@
 // Rating：整星点击（整颗星都能点）、半星左右半边、悬停预览、方向键、可清空、只读、显示分数、实例
 export default async ({ page, assert, sleep }) => {
   const star = (sel, i) => page.$eval(sel, (el, i) => {
-    const it = el.querySelectorAll('.nv-rating-item')[i];
+    const it = el.querySelectorAll('.ds-rating-item')[i];
     it.scrollIntoView({ block: 'center' });
     const r = it.getBoundingClientRect();
     return { x: r.x, y: r.y, w: r.width, h: r.height };
   }, i);
-  const fills = (sel) => page.$eval(sel, (el) => [...el.querySelectorAll('.nv-rating-item')].map((it) => getComputedStyle(it, '::after').clipPath));
-  const val = (sel) => page.$eval(sel, (el) => Nova.get(el, 'rating').value);
+  const fills = (sel) => page.$eval(sel, (el) => [...el.querySelectorAll('.ds-rating-item')].map((it) => getComputedStyle(it, '::after').clipPath));
+  const val = (sel) => page.$eval(sel, (el) => DomSprig.get(el, 'rating').value);
 
   // —— 结构 —— //
   const init = await page.$eval('#rt-basic', (el) => ({
@@ -26,7 +26,7 @@ export default async ({ page, assert, sleep }) => {
   await page.mouse.click(s.x + s.w * 0.85, s.y + s.h / 2);
   await sleep(50);
   assert.equal(await val('#rt-basic'), 3, '点第 3 颗星右侧 = 3');
-  assert.equal(await page.$eval('#rt-log', (el) => el.textContent), 'value = 3', '派发 nv:change');
+  assert.equal(await page.$eval('#rt-log', (el) => el.textContent), 'value = 3', '派发 ds:change');
   s = await star('#rt-basic', 3);
   await page.mouse.click(s.x + s.w * 0.15, s.y + s.h / 2);
   await sleep(50);
@@ -45,7 +45,7 @@ export default async ({ page, assert, sleep }) => {
   s = await star('#rt-basic', 1);
   await page.mouse.move(s.x + s.w / 2, s.y + s.h / 2);
   await sleep(50);
-  const prev = await page.$eval('#rt-basic', (el) => ({ cls: el.classList.contains('is-preview'), hover: [...el.querySelectorAll('.nv-rating-item')].findIndex((x) => x.hasAttribute('data-hover')) }));
+  const prev = await page.$eval('#rt-basic', (el) => ({ cls: el.classList.contains('is-preview'), hover: [...el.querySelectorAll('.ds-rating-item')].findIndex((x) => x.hasAttribute('data-hover')) }));
   assert(prev.cls && prev.hover === 1, '悬停第 2 颗时预览');
   await page.mouse.move(5, 5);
   await sleep(50);
@@ -65,7 +65,7 @@ export default async ({ page, assert, sleep }) => {
   const half = '[aria-label="半星评分"]';
   assert.equal(await val(half), 3.5, '初始 3.5');
   assert.equal(await page.$eval(half, (el) => el.querySelectorAll('input').length), 10, '半星模式每颗两个 radio');
-  assert.equal(await page.$eval(half, (el) => el.querySelector('.nv-rating-value')?.textContent), '3.5', '显示分数');
+  assert.equal(await page.$eval(half, (el) => el.querySelector('.ds-rating-value')?.textContent), '3.5', '显示分数');
   s = await star(half, 1);
   await page.mouse.click(s.x + s.w * 0.25, s.y + s.h / 2);
   await sleep(50);
@@ -73,7 +73,7 @@ export default async ({ page, assert, sleep }) => {
   await page.mouse.click(s.x + s.w * 0.75, s.y + s.h / 2);
   await sleep(50);
   assert.equal(await val(half), 2, '点右半边 = 整数');
-  assert.equal(await page.$eval(half, (el) => el.querySelector('.nv-rating-value').textContent), '2', '分数同步');
+  assert.equal(await page.$eval(half, (el) => el.querySelector('.ds-rating-value').textContent), '2', '分数同步');
 
   // —— 可清空 —— //
   const cl = '[aria-label="可清空"]';
@@ -91,7 +91,7 @@ export default async ({ page, assert, sleep }) => {
   assert.equal(await val(ro), 4.5, '只读不可改');
 
   // —— 十分制 —— //
-  assert.equal(await page.$eval('[aria-label="十分制"]', (el) => el.querySelectorAll('.nv-rating-item').length), 10, 'data-max=10');
+  assert.equal(await page.$eval('[aria-label="十分制"]', (el) => el.querySelectorAll('.ds-rating-item').length), 10, 'data-max=10');
 
   // —— 表单提交 —— //
   const fd = await page.evaluate(() => {

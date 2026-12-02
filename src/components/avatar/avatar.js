@@ -2,8 +2,8 @@
  * - data-name：生成文字头像。中文取最后两个字（xs 尺寸取一个），英文取前两个单词的首字母；
  *   色相由名字哈希得出，同名同色。写了 data-color 则不自动配色。
  * - 图片加载失败：回退为文字头像（名字取 data-name 或 img 的 alt），都没有时显示 user 图标。
- * - .nv-avatar-group[data-max]：最多显示 max 个，其余隐藏并在末尾追加 +N（title 列出被隐藏的名字）。
- * Nova.avatar.initials(name, max?) / Nova.avatar.hue(name)
+ * - .ds-avatar-group[data-max]：最多显示 max 个，其余隐藏并在末尾追加 +N（title 列出被隐藏的名字）。
+ * DomSprig.avatar.initials(name, max?) / DomSprig.avatar.hue(name)
  */
 (() => {
   const CJK = /[㐀-鿿豈-﫿]/;
@@ -27,7 +27,7 @@
       el.append(text);
       el.dataset.chars = String([...text].length);
     } else {
-      el.insertAdjacentHTML('beforeend', Nova.icon('user'));
+      el.insertAdjacentHTML('beforeend', DomSprig.icon('user'));
     }
     if (!el.matches('a, button') && !el.hasAttribute('aria-label')) {
       el.setAttribute('role', 'img');
@@ -35,8 +35,8 @@
     }
   }
 
-  Nova.define('avatar', '.nv-avatar', (el) => {
-    if (el.classList.contains('nv-avatar-more')) return {};
+  DomSprig.define('avatar', '.ds-avatar', (el) => {
+    if (el.classList.contains('ds-avatar-more')) return {};
     const img = el.querySelector(':scope > img');
     const name = el.dataset.name || img?.alt || '';
     if (name && !el.dataset.color) el.style.setProperty('--_hue', String(hue(name)));
@@ -45,16 +45,16 @@
       const fallback = () => paint(el, name);
       if (img.complete && img.getAttribute('src') && img.naturalWidth === 0) fallback();
       else img.addEventListener('error', fallback, { once: true });
-    } else if (!el.textContent.trim() && !el.querySelector('svg, [data-nv-icon]')) {
+    } else if (!el.textContent.trim() && !el.querySelector('svg, [data-ds-icon]')) {
       paint(el, name);
     }
     return {};
   });
 
-  Nova.define('avatar-group', '.nv-avatar-group', (el) => {
-    const avatars = () => [...el.querySelectorAll(':scope > .nv-avatar:not(.nv-avatar-more)')];
+  DomSprig.define('avatar-group', '.ds-avatar-group', (el) => {
+    const avatars = () => [...el.querySelectorAll(':scope > .ds-avatar:not(.ds-avatar-more)')];
     const refresh = () => {
-      el.querySelectorAll(':scope > .nv-avatar-more').forEach((m) => m.remove());
+      el.querySelectorAll(':scope > .ds-avatar-more').forEach((m) => m.remove());
       const items = avatars();
       if (el.dataset.size) items.forEach((a) => { a.dataset.size = el.dataset.size; });
       items.forEach((a) => { a.hidden = false; });
@@ -63,8 +63,8 @@
       const rest = items.slice(max);
       rest.forEach((a) => { a.hidden = true; });
       const names = rest.map((a) => a.dataset.name || a.querySelector('img')?.alt || '').filter(Boolean);
-      el.append(Nova.h('span', {
-        class: 'nv-avatar nv-avatar-more',
+      el.append(DomSprig.h('span', {
+        class: 'ds-avatar ds-avatar-more',
         role: 'img',
         'aria-label': `另有 ${rest.length} 人`,
         title: names.join('、') || null,
@@ -75,12 +75,12 @@
     refresh();
     const mo = new MutationObserver((records) => {
       const changed = records.some((r) => [...r.addedNodes, ...r.removedNodes]
-        .some((n) => n.nodeType === 1 && !n.classList.contains('nv-avatar-more')));
+        .some((n) => n.nodeType === 1 && !n.classList.contains('ds-avatar-more')));
       if (changed) refresh();
     });
     mo.observe(el, { childList: true });
     return { refresh, destroy() { mo.disconnect(); } };
   });
 
-  Nova.avatar = { initials, hue };
+  DomSprig.avatar = { initials, hue };
 })();

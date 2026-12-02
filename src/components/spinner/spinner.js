@@ -1,20 +1,20 @@
 /* DomSprig-UI · Spinner / Loader
- * 1. .nv-loader：自动补齐动画所需的子元素；没有名称时补 role="status" 与 aria-label（data-label 覆盖，默认「加载中」）。
- * 2. Nova.loading(container, { text, desc, fullscreen }) → { update(text), hide() }
+ * 1. .ds-loader：自动补齐动画所需的子元素；没有名称时补 role="status" 与 aria-label（data-label 覆盖，默认「加载中」）。
+ * 2. DomSprig.loading(container, { text, desc, fullscreen }) → { update(text), hide() }
  *    在容器上盖加载遮罩（容器会被设为 position:relative 与 aria-busy="true"），返回控制对象。
- *    Nova.loading.hide(container) 关闭容器上的遮罩。
+ *    DomSprig.loading.hide(container) 关闭容器上的遮罩。
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
   const COUNT = { dots: 3, bars: 4, pulse: 1, ring: 0 };
 
-  Nova.define('loader', '.nv-loader', (el) => {
-    const o = Nova.opts(el, { variant: 'dots', label: '加载中' });
+  DomSprig.define('loader', '.ds-loader', (el) => {
+    const o = DomSprig.opts(el, { variant: 'dots', label: '加载中' });
     const need = COUNT[o.variant] ?? 3;
     const have = el.querySelectorAll(':scope > i').length;
     for (let i = have; i < need; i++) el.append(document.createElement('i'));
     // 在已有名称的状态区域（如加载遮罩）内时只作装饰
-    const inLabelledStatus = el.parentElement && el.parentElement.closest('[role="status"], [role="progressbar"], .nv-loading-overlay');
+    const inLabelledStatus = el.parentElement && el.parentElement.closest('[role="status"], [role="progressbar"], .ds-loading-overlay');
     if (inLabelledStatus) el.setAttribute('aria-hidden', 'true');
     else if (el.getAttribute('aria-hidden') !== 'true') {
       if (!el.hasAttribute('role')) el.setAttribute('role', 'status');
@@ -24,7 +24,7 @@
   });
 
   // 声明式遮罩：补 role / aria-live，并把宿主标记为忙碌
-  Nova.define('loading-overlay', '.nv-loading-overlay', (el) => {
+  DomSprig.define('loading-overlay', '.ds-loading-overlay', (el) => {
     if (!el.hasAttribute('role')) el.setAttribute('role', 'status');
     if (!el.hasAttribute('aria-live')) el.setAttribute('aria-live', 'polite');
     const host = el.parentElement;
@@ -46,13 +46,13 @@
     if (prev) { prev.update(opts.text, opts.desc); return prev; }
 
     const variant = opts.variant || 'ring';
-    const text = Nova.h('div', { class: 'nv-loading-overlay-text', text: opts.text ?? '加载中…' });
-    const desc = Nova.h('div', { class: 'nv-loading-overlay-desc', text: opts.desc || '' });
+    const text = DomSprig.h('div', { class: 'ds-loading-overlay-text', text: opts.text ?? '加载中…' });
+    const desc = DomSprig.h('div', { class: 'ds-loading-overlay-desc', text: opts.desc || '' });
     desc.hidden = !opts.desc;
-    const loader = Nova.h('span', { class: 'nv-loader', 'data-variant': variant, 'data-size': opts.size || 'lg', 'aria-hidden': 'true' });
+    const loader = DomSprig.h('span', { class: 'ds-loader', 'data-variant': variant, 'data-size': opts.size || 'lg', 'aria-hidden': 'true' });
     for (let i = 0; i < (COUNT[variant] ?? 3); i++) loader.append(document.createElement('i'));
-    const overlay = Nova.h('div', {
-      class: 'nv-loading-overlay', role: 'status', 'aria-live': 'polite', 'data-fullscreen': fullscreen || null,
+    const overlay = DomSprig.h('div', {
+      class: 'ds-loading-overlay', role: 'status', 'aria-live': 'polite', 'data-fullscreen': fullscreen || null,
     }, loader, text, desc);
 
     let restorePos = null;
@@ -62,7 +62,7 @@
     }
     const busyBefore = host.getAttribute('aria-busy');
     if (!fullscreen) host.setAttribute('aria-busy', 'true');
-    const release = fullscreen ? Nova.lockScroll() : null;
+    const release = fullscreen ? DomSprig.lockScroll() : null;
     host.append(overlay);
 
     let closed = false;
@@ -84,9 +84,9 @@
             if (busyBefore == null) host.removeAttribute('aria-busy');
             else host.setAttribute('aria-busy', busyBefore);
           }
-          Nova.emit(host, 'nv:loaded');
+          DomSprig.emit(host, 'ds:loaded');
         };
-        Nova.animateOut(overlay, done);
+        DomSprig.animateOut(overlay, done);
       },
     };
     overlays.set(host, ctl);
@@ -97,5 +97,5 @@
     const ctl = overlays.get(container || document.body);
     ctl && ctl.hide();
   };
-  Nova.loading = loading;
+  DomSprig.loading = loading;
 })();

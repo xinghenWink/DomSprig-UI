@@ -1,10 +1,10 @@
 /* DomSprig-UI · Textarea
  * data-autosize                 随内容自动增高；data-min-rows（默认取 rows 或 2）/ data-max-rows（超过后出现滚动条）
  * maxlength + data-count         右下角字数统计
- * 实例：Nova.get(el, 'textarea') → { resize, refresh, destroy }；Nova.textarea.resize(el) 脚本改值后调用
+ * 实例：DomSprig.get(el, 'textarea') → { resize, refresh, destroy }；DomSprig.textarea.resize(el) 脚本改值后调用
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
   const COPY = ['boxSizing', 'width', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
     'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'borderStyle',
     'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'lineHeight', 'letterSpacing', 'wordSpacing',
@@ -13,7 +13,7 @@
   // 共用一个隐藏的测量 textarea：不改动真实元素高度，避免页面跳动
   const measure = (ta, rows) => {
     if (!shadow) {
-      shadow = Nova.h('textarea', { 'aria-hidden': 'true', tabindex: '-1', class: 'nv-textarea-shadow' });
+      shadow = DomSprig.h('textarea', { 'aria-hidden': 'true', tabindex: '-1', class: 'ds-textarea-shadow' });
       Object.assign(shadow.style, { position: 'absolute', top: '0', left: '-9999px', height: '0', minHeight: '0', overflow: 'hidden', visibility: 'hidden', pointerEvents: 'none', resize: 'none' });
     }
     if (!shadow.isConnected) document.body.append(shadow);
@@ -29,8 +29,8 @@
     return { content, line, extra: pad + bord, rows };
   };
 
-  Nova.define('textarea', 'textarea:is([data-autosize], [data-count])', (ta) => {
-    const o = Nova.opts(ta, { autosize: false, count: false, minRows: Number(ta.getAttribute('rows')) || 2, maxRows: 0 });
+  DomSprig.define('textarea', 'textarea:is([data-autosize], [data-count])', (ta) => {
+    const o = DomSprig.opts(ta, { autosize: false, count: false, minRows: Number(ta.getAttribute('rows')) || 2, maxRows: 0 });
     const cleanups = [];
     const on = (t, type, fn) => { t.addEventListener(type, fn); cleanups.push(() => t.removeEventListener(type, fn)); };
     let box = null;
@@ -38,10 +38,10 @@
     const max = Number(ta.getAttribute('maxlength')) || 0;
 
     if (o.count) {
-      box = Nova.h('div', { class: 'nv-textarea-box' });
+      box = DomSprig.h('div', { class: 'ds-textarea-box' });
       ta.before(box);
       box.append(ta);
-      countEl = box.appendChild(Nova.h('span', { class: 'nv-textarea-count', 'aria-hidden': 'true' }));
+      countEl = box.appendChild(DomSprig.h('span', { class: 'ds-textarea-count', 'aria-hidden': 'true' }));
     }
 
     let lastWidth = 0;
@@ -90,7 +90,7 @@
     };
   });
 
-  Nova.textarea = {
-    resize: (el) => Nova.get(el, 'textarea')?.refresh(),
+  DomSprig.textarea = {
+    resize: (el) => DomSprig.get(el, 'textarea')?.refresh(),
   };
 })();

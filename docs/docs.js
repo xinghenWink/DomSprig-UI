@@ -19,7 +19,7 @@
       const text = copy.closest('.doc-code').querySelector('code').textContent;
       try {
         await navigator.clipboard.writeText(text);
-        if (window.Nova && Nova.toast) Nova.toast.success('已复制到剪贴板');
+        if (window.DomSprig && DomSprig.toast) DomSprig.toast.success('已复制到剪贴板');
         copy.textContent = '已复制';
       } catch (_) {
         copy.textContent = '复制失败';
@@ -79,7 +79,7 @@
     else if (changed) window.scrollTo(0, 0);
     const current = $('[aria-current="page"]', $('.doc-sidebar'));
     current && current.scrollIntoView({ block: 'nearest' });
-    if (window.Nova) Nova.emit(document, 'doc:route', { page: page.dataset.page });
+    if (window.DomSprig) DomSprig.emit(document, 'doc:route', { page: page.dataset.page });
   }
   addEventListener('hashchange', route);
   route();
@@ -97,18 +97,18 @@
   /* —— 主题与主色 —— */
   const themeBtn = $('[data-doc-theme]');
   const paintThemeBtn = () => {
-    const dark = Nova.theme.resolved() === 'dark';
-    themeBtn.innerHTML = Nova.icon(dark ? 'moon' : 'sun', { size: 17 });
+    const dark = DomSprig.theme.resolved() === 'dark';
+    themeBtn.innerHTML = DomSprig.icon(dark ? 'moon' : 'sun', { size: 17 });
     themeBtn.setAttribute('aria-label', dark ? '切换到亮色' : '切换到暗色');
   };
-  themeBtn.addEventListener('click', (e) => Nova.theme.toggle(e));
-  document.addEventListener('nv:themechange', paintThemeBtn);
+  themeBtn.addEventListener('click', (e) => DomSprig.theme.toggle(e));
+  document.addEventListener('ds:themechange', paintThemeBtn);
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintThemeBtn);
   paintThemeBtn();
 
   const HUES = [[278, "紫罗兰"], [252, '靛蓝'], [222, '天蓝'], [165, '翡翠'], [45, '琥珀'], [12, '珊瑚'], [338, '玫红']];
   const hueBox = $('.doc-hues');
-  const currentHue = () => Number(getComputedStyle(document.documentElement).getPropertyValue('--nv-hue')) || 278;
+  const currentHue = () => Number(getComputedStyle(document.documentElement).getPropertyValue('--ds-hue')) || 278;
   for (const [h, label] of HUES) {
     const b = document.createElement('button');
     b.type = 'button';
@@ -118,8 +118,8 @@
     b.setAttribute('aria-label', label);
     b.setAttribute('aria-checked', String(h === currentHue()));
     b.addEventListener('click', () => {
-      Nova.theme.setHue(h);
-      try { localStorage.setItem('nova-hue', h); } catch (_) { /* ignore */ }
+      DomSprig.theme.setHue(h);
+      try { localStorage.setItem('domsprig-ui-hue', h); } catch (_) { /* ignore */ }
       $$('.doc-hue', hueBox).forEach((x) => x.setAttribute('aria-checked', String(x === b)));
     });
     hueBox.append(b);
@@ -131,12 +131,12 @@
     return { id: a.dataset.nav, label: a.textContent, group: a.closest('.doc-nav-group').querySelector('.doc-nav-title').firstChild.textContent, keywords: a.dataset.nav, page };
   });
   function openSearch() {
-    if (Nova.command && Nova.command.open) {
-      Nova.command.open({
+    if (DomSprig.command && DomSprig.command.open) {
+      DomSprig.command.open({
         placeholder: '搜索组件…',
         items: [
           ...items.map((it) => ({ id: it.id, label: it.label, group: it.group, keywords: it.keywords, icon: 'grid', onSelect: () => { location.hash = `#/${it.id}`; } })),
-          { id: 'theme', label: '切换明暗主题', group: '操作', icon: 'moon', keywords: 'theme dark light', onSelect: () => Nova.theme.toggle() },
+          { id: 'theme', label: '切换明暗主题', group: '操作', icon: 'moon', keywords: 'theme dark light', onSelect: () => DomSprig.theme.toggle() },
         ],
       });
     } else {

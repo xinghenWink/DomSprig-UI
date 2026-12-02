@@ -1,16 +1,16 @@
 /* DomSprig-UI · Stat 迷你走势图
- * <svg class="nv-stat-spark" data-values="3 5 4 8 7 9" data-type="area" data-animate></svg>
+ * <svg class="ds-stat-spark" data-values="3 5 4 8 7 9" data-type="area" data-animate></svg>
  * data-values  数字，空格或逗号分隔
  * data-type    line | area（默认）
  * data-dot     末端画一个圆点        data-animate  进入视口时描线
  * data-min / data-max  固定纵轴范围（默认取数据最小、最大值）
- * 尺寸随容器变化自动重绘；Nova.get(svg, 'stat-spark').set([…]) 更新数据。
+ * 尺寸随容器变化自动重绘；DomSprig.get(svg, 'stat-spark').set([…]) 更新数据。
  */
 (() => {
   const NS = 'http://www.w3.org/2000/svg';
   const parse = (s) => String(s || '').split(/[\s,]+/).filter(Boolean).map(Number).filter((n) => Number.isFinite(n));
 
-  Nova.define('stat-spark', 'svg.nv-stat-spark', (svg) => {
+  DomSprig.define('stat-spark', 'svg.ds-stat-spark', (svg) => {
     let values = parse(svg.dataset.values);
     svg.setAttribute('aria-hidden', 'true');
     svg.setAttribute('focusable', 'false');
@@ -45,13 +45,13 @@
         d += ` C${mx},${y0} ${mx},${y1} ${x1},${y1}`;
       }
       if ((svg.dataset.type || 'area') === 'area') {
-        svg.append(make('path', { class: 'nv-stat-spark-area', d: `${d} L${w},${h} L0,${h} Z` }));
+        svg.append(make('path', { class: 'ds-stat-spark-area', d: `${d} L${w},${h} L0,${h} Z` }));
       }
-      const line = make('path', { class: 'nv-stat-spark-line', d });
+      const line = make('path', { class: 'ds-stat-spark-line', d });
       svg.append(line);
       if ('dot' in svg.dataset) {
         const [x, y] = pts[pts.length - 1];
-        svg.append(make('circle', { class: 'nv-stat-spark-dot', cx: x, cy: y, r: 3 }));
+        svg.append(make('circle', { class: 'ds-stat-spark-dot', cx: x, cy: y, r: 3 }));
       }
       if ('animate' in svg.dataset) {
         const len = line.getTotalLength ? line.getTotalLength() : w * 2;
@@ -70,7 +70,7 @@
     });
     ro.observe(svg);
     const stopView = 'animate' in svg.dataset
-      ? Nova.inView(svg, () => requestAnimationFrame(() => svg.classList.add('is-in')))
+      ? DomSprig.inView(svg, () => requestAnimationFrame(() => svg.classList.add('is-in')))
       : () => {};
 
     return {

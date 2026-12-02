@@ -2,48 +2,48 @@
  * 基于原生 <details>/<summary>：没有脚本也能展开收起。本文件增强：
  * - 平滑高度动画（Web Animations；减少动态时直接切换）
  * - 默认单开（data-multiple 允许多开）、禁用项、↑ ↓ Home End 在标题间移动焦点
- * - 事件 nv:toggle { open, item, index, value }（可取消：preventDefault 阻止这次展开/收起）
- * 实例：Nova.get(el, 'accordion') → { open(t), close(t), toggle(t), openAll(), closeAll(), items }
+ * - 事件 ds:toggle { open, item, index, value }（可取消：preventDefault 阻止这次展开/收起）
+ * 实例：DomSprig.get(el, 'accordion') → { open(t), close(t), toggle(t), openAll(), closeAll(), items }
  *       t 可以是序号、data-value 或 item 元素
  */
 (() => {
-  const { Nova } = window;
-  const ICON_SEL = ':scope > svg, :scope > .nv-icon, :scope > i[data-nv-icon], :scope > .nv-accordion-extra, :scope > .nv-accordion-chevron';
+  const { DomSprig } = window;
+  const ICON_SEL = ':scope > svg, :scope > .ds-icon, :scope > i[data-ds-icon], :scope > .ds-accordion-extra, :scope > .ds-accordion-chevron';
 
-  Nova.define('accordion', '.nv-accordion', (root) => {
-    const o = Nova.opts(root, { multiple: false });
+  DomSprig.define('accordion', '.ds-accordion', (root) => {
+    const o = DomSprig.opts(root, { multiple: false });
     const ac = new AbortController();
     const on = (el, type, fn, opt) => el.addEventListener(type, fn, { signal: ac.signal, ...opt });
     const running = new WeakMap(); // item → { anim, target }
     const ours = new WeakMap(); // 最近一次由本组件写入的 open，用来区分原生 toggle 事件的来源
 
-    const items = () => [...root.querySelectorAll(':scope > .nv-accordion-item')];
+    const items = () => [...root.querySelectorAll(':scope > .ds-accordion-item')];
     const summaryOf = (item) => item.querySelector(':scope > summary');
-    const contentOf = (item) => item.querySelector(':scope > .nv-accordion-content');
+    const contentOf = (item) => item.querySelector(':scope > .ds-accordion-content');
     const disabled = (item) => item.hasAttribute('data-disabled');
     const isOpen = (item) => (running.has(item) ? running.get(item).target : item.open);
 
     function wire(item) {
       const summary = summaryOf(item);
-      if (!summary || summary.dataset.nvWired) return;
-      summary.dataset.nvWired = '';
-      // 标题文字包进 .nv-accordion-label，图标/附加信息/箭头留在外面
-      if (!summary.querySelector(':scope > .nv-accordion-label')) {
-        const label = Nova.h('span', { class: 'nv-accordion-label' });
+      if (!summary || summary.dataset.dsWired) return;
+      summary.dataset.dsWired = '';
+      // 标题文字包进 .ds-accordion-label，图标/附加信息/箭头留在外面
+      if (!summary.querySelector(':scope > .ds-accordion-label')) {
+        const label = DomSprig.h('span', { class: 'ds-accordion-label' });
         const keep = new Set(summary.querySelectorAll(ICON_SEL));
-        const extra = summary.querySelector(':scope > .nv-accordion-extra');
+        const extra = summary.querySelector(':scope > .ds-accordion-extra');
         [...summary.childNodes].forEach((n) => { if (!keep.has(n)) label.append(n); });
         summary.insertBefore(label, extra || null);
       }
-      if (!summary.querySelector('.nv-accordion-chevron')) {
-        summary.insertAdjacentHTML('beforeend', Nova.icon('chevron-down', { cls: 'nv-accordion-chevron' }));
+      if (!summary.querySelector('.ds-accordion-chevron')) {
+        summary.insertAdjacentHTML('beforeend', DomSprig.icon('chevron-down', { cls: 'ds-accordion-chevron' }));
       }
       const content = contentOf(item);
       if (content) {
-        if (!content.id) content.id = Nova.uid('nv-acc');
+        if (!content.id) content.id = DomSprig.uid('ds-acc');
         summary.setAttribute('aria-controls', content.id);
         content.setAttribute('role', 'region');
-        if (!summary.id) summary.id = Nova.uid('nv-acc-h');
+        if (!summary.id) summary.id = DomSprig.uid('ds-acc-h');
         content.setAttribute('aria-labelledby', summary.id);
       }
       syncDisabled(item);
@@ -65,7 +65,7 @@
       const startH = item.offsetHeight;
       if (prev) { prev.anim.cancel(); prev.fade && prev.fade.cancel(); }
       item.dataset.state = open ? 'open' : 'closed';
-      const reduce = Nova.reducedMotion() || !item.animate || !item.getClientRects().length;
+      const reduce = DomSprig.reducedMotion() || !item.animate || !item.getClientRects().length;
       if (reduce) {
         running.delete(item);
         setOpen(item, open);
@@ -80,8 +80,8 @@
       const endH = open ? openH : closedH;
       item.style.overflow = 'hidden';
       const dist = Math.abs(endH - startH);
-      const dur = Math.round(Nova.clamp(parseFloat(cssVar('--nv-accordion-duration', '')) || 180 + dist * 0.35, 160, 420));
-      const easing = cssVar('--nv-ease-out', 'ease-out');
+      const dur = Math.round(DomSprig.clamp(parseFloat(cssVar('--ds-accordion-duration', '')) || 180 + dist * 0.35, 160, 420));
+      const easing = cssVar('--ds-ease-out', 'ease-out');
       const anim = item.animate({ height: [`${startH}px`, `${endH}px`] }, { duration: dur, easing });
       const content = contentOf(item);
       const fade = open && content
@@ -112,7 +112,7 @@
       const item = resolve(target);
       if (!item || (!force && disabled(item)) || isOpen(item) === open) return false;
       const list = items();
-      const ev = Nova.emit(root, 'nv:toggle', { open, item, index: list.indexOf(item), value: item.dataset.value ?? null });
+      const ev = DomSprig.emit(root, 'ds:toggle', { open, item, index: list.indexOf(item), value: item.dataset.value ?? null });
       if (!ev) return false;
       if (anim) animate(item, open);
       else { item.dataset.state = open ? 'open' : 'closed'; setOpen(item, open); }
@@ -127,7 +127,7 @@
       const summary = e.target.closest('summary');
       if (!summary || summary.parentElement?.parentElement !== root) return;
       const item = summary.parentElement;
-      if (!item.classList.contains('nv-accordion-item')) return;
+      if (!item.classList.contains('ds-accordion-item')) return;
       // summary 内的链接/按钮等交互元素照常工作
       if (e.target !== summary && e.target.closest('a, button, input, select, textarea, label') && summary.contains(e.target.closest('a, button, input, select, textarea, label'))) return;
       e.preventDefault();
@@ -152,19 +152,19 @@
     // 外部直接改 open（页内查找自动展开、作者脚本）：同步状态并维持单开
     on(root, 'toggle', (e) => {
       const item = e.target;
-      if (!item.classList || !item.classList.contains('nv-accordion-item') || item.parentElement !== root) return;
+      if (!item.classList || !item.classList.contains('ds-accordion-item') || item.parentElement !== root) return;
       if (running.has(item) || (ours.has(item) && ours.get(item) === item.open)) return;
       ours.set(item, item.open);
       item.dataset.state = item.open ? 'open' : 'closed';
       const list = items();
-      Nova.emit(root, 'nv:toggle', { open: item.open, item, index: list.indexOf(item), value: item.dataset.value ?? null });
+      DomSprig.emit(root, 'ds:toggle', { open: item.open, item, index: list.indexOf(item), value: item.dataset.value ?? null });
       if (item.open && !o.multiple) for (const other of list) if (other !== item && isOpen(other)) set(other, false, { force: true });
     }, { capture: true }); // toggle 不冒泡，用捕获
 
     const mo = new MutationObserver((records) => {
       for (const r of records) {
         if (r.type === 'attributes') syncDisabled(r.target);
-        else r.addedNodes.forEach((n) => n.nodeType === 1 && n.classList.contains('nv-accordion-item') && wire(n));
+        else r.addedNodes.forEach((n) => n.nodeType === 1 && n.classList.contains('ds-accordion-item') && wire(n));
       }
     });
     mo.observe(root, { childList: true });
@@ -190,8 +190,8 @@
     };
   });
 
-  const call = (m) => (el, ...args) => { const inst = Nova.get(el, 'accordion'); return inst ? inst[m](...args) : false; };
-  Nova.accordion = {
+  const call = (m) => (el, ...args) => { const inst = DomSprig.get(el, 'accordion'); return inst ? inst[m](...args) : false; };
+  DomSprig.accordion = {
     open: call('open'),
     close: call('close'),
     toggle: call('toggle'),

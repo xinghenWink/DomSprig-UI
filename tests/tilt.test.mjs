@@ -1,6 +1,6 @@
 // Tilt / Magnetic：悬停倾斜、离开复位并清空 transform、glare、磁吸位移与复位
 export default async ({ page, assert, sleep }) => {
-  const card = await page.$('[data-nv-tilt]');
+  const card = await page.$('[data-ds-tilt]');
   await card.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   const box = await card.boundingBox();
   const orig = await card.evaluate((el) => el.style.transform);
@@ -13,7 +13,7 @@ export default async ({ page, assert, sleep }) => {
   await sleep(1500);
   assert.equal(await card.evaluate((el) => el.style.transform), orig, '离开后弹回并清空 transform');
 
-  const g = await page.$('[data-nv-tilt][data-glare]');
+  const g = await page.$('[data-ds-tilt][data-glare]');
   await g.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   const gb = await g.boundingBox();
   await page.mouse.move(gb.x + gb.width * 0.2, gb.y + gb.height * 0.2);
@@ -23,7 +23,7 @@ export default async ({ page, assert, sleep }) => {
   await page.mouse.move(5, 5);
   await sleep(1200);
 
-  const m = await page.$('[data-nv-magnetic]');
+  const m = await page.$('[data-ds-magnetic]');
   await m.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   const mb = await m.boundingBox();
   await page.mouse.move(mb.x + mb.width / 2, mb.y + mb.height / 2);

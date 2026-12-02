@@ -1,26 +1,26 @@
 // Descriptions：列数、跨列、容器查询自适应（≤720 两列、≤460 单列）、bordered 最后一行补齐
 export default async ({ page, assert }) => {
   const cols = (el) => el.evaluate((d) => {
-    const items = [...d.querySelectorAll('.nv-desc-item')];
+    const items = [...d.querySelectorAll('.ds-desc-item')];
     const tops = new Map();
     items.forEach((i) => { const t = Math.round(i.getBoundingClientRect().top); tops.set(t, (tops.get(t) || 0) + 1); });
     return Math.max(...tops.values());
   });
-  const first = await page.$('.nv-desc');
+  const first = await page.$('.ds-desc');
   assert.equal(await cols(first), 3, '默认 3 列');
   const span = await first.evaluate((d) => {
-    const full = d.querySelector('.nv-desc-item[data-span="full"]');
-    return full ? Math.round(full.getBoundingClientRect().width) >= Math.round(d.querySelector('.nv-desc-item').parentElement.getBoundingClientRect().width) - 40 : true;
+    const full = d.querySelector('.ds-desc-item[data-span="full"]');
+    return full ? Math.round(full.getBoundingClientRect().width) >= Math.round(d.querySelector('.ds-desc-item').parentElement.getBoundingClientRect().width) - 40 : true;
   });
   assert(span, 'data-span=full 占满一行');
 
   // 自适应：把最后一个示例的容器改窄
   const resp = await page.evaluate(async () => {
-    const list = [...document.querySelectorAll('.nv-desc')];
+    const list = [...document.querySelectorAll('.ds-desc')];
     const d = list[list.length - 1];
     const box = d.parentElement;
     const count = () => {
-      const items = [...d.querySelectorAll('.nv-desc-item')];
+      const items = [...d.querySelectorAll('.ds-desc-item')];
       const tops = new Map();
       items.forEach((i) => { const t = Math.round(i.getBoundingClientRect().top); tops.set(t, (tops.get(t) || 0) + 1); });
       return Math.max(...tops.values());

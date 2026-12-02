@@ -1,19 +1,19 @@
 // Pin Input：格子生成、输入/退格、过滤非法字符、粘贴、填满事件、分组、占位、掩码、字母、禁用、实例
 export default async ({ page, assert, sleep }) => {
   const cells = (sel) => page.$eval(sel, (input) => {
-    const box = input.closest('.nv-pin-box') || input.parentElement;
-    return [...box.querySelectorAll('.nv-pin-slot')].map((c) => c.textContent);
+    const box = input.closest('.ds-pin-box') || input.parentElement;
+    return [...box.querySelectorAll('.ds-pin-slot')].map((c) => c.textContent);
   });
 
   // —— 结构 —— //
   const init = await page.$eval('#pin-basic', (el) => {
-    const box = el.closest('.nv-pin-box') || el.parentElement;
+    const box = el.closest('.ds-pin-box') || el.parentElement;
     return {
-      n: box.querySelectorAll('.nv-pin-slot').length,
+      n: box.querySelectorAll('.ds-pin-slot').length,
       max: el.maxLength,
       mode: el.inputMode,
       auto: el.autocomplete,
-      seps: box.querySelectorAll('.nv-pin-sep').length,
+      seps: box.querySelectorAll('.ds-pin-sep').length,
     };
   });
   assert.equal(init.n, 6, '6 个格子');
@@ -25,8 +25,8 @@ export default async ({ page, assert, sleep }) => {
   await page.evaluate(() => {
     window.__ev = [];
     const el = document.getElementById('pin-basic');
-    el.addEventListener('nv:change', (e) => window.__ev.push(`change:${e.detail.value}:${e.detail.complete}`));
-    el.addEventListener('nv:complete', (e) => window.__ev.push(`complete:${e.detail.value}`));
+    el.addEventListener('ds:change', (e) => window.__ev.push(`change:${e.detail.value}:${e.detail.complete}`));
+    el.addEventListener('ds:complete', (e) => window.__ev.push(`complete:${e.detail.value}`));
   });
   await page.click('#pin-basic');
   await page.keyboard.type('1a2-3');
@@ -34,8 +34,8 @@ export default async ({ page, assert, sleep }) => {
   assert.equal(await page.$eval('#pin-basic', (el) => el.value), '123', '非数字被丢弃');
   assert.equal((await cells('#pin-basic')).join(''), '123', '格子显示');
   const act = await page.$eval('#pin-basic', (el) => {
-    const box = el.closest('.nv-pin-box') || el.parentElement;
-    return [...box.querySelectorAll('.nv-pin-slot')].findIndex((c) => c.hasAttribute('data-active'));
+    const box = el.closest('.ds-pin-box') || el.parentElement;
+    return [...box.querySelectorAll('.ds-pin-slot')].findIndex((c) => c.hasAttribute('data-active'));
   });
   assert.equal(act, 3, '下一个空格子高亮');
   await page.keyboard.press('Backspace');
@@ -62,7 +62,7 @@ export default async ({ page, assert, sleep }) => {
   }
   assert.equal(v, '456789', '粘贴去掉空格横线');
   const ev = await page.evaluate(() => window.__ev);
-  assert(ev.includes('complete:456789'), `填满派发 nv:complete（${ev.slice(-3)}）`);
+  assert(ev.includes('complete:456789'), `填满派发 ds:complete（${ev.slice(-3)}）`);
   assert.equal(await page.$eval('#pin-log', (el) => el.textContent.includes('456789')), true, '示例日志');
   await page.keyboard.type('0');
   assert.equal(await page.$eval('#pin-basic', (el) => el.value), '456789', '满了不能再输入');
@@ -74,13 +74,13 @@ export default async ({ page, assert, sleep }) => {
 
   // —— 分组与占位 —— //
   const group = await page.$eval('[aria-label="分组验证码"]', (el) => {
-    const box = el.closest('.nv-pin-box') || el.parentElement;
-    return box.querySelectorAll('.nv-pin-sep').length;
+    const box = el.closest('.ds-pin-box') || el.parentElement;
+    return box.querySelectorAll('.ds-pin-sep').length;
   });
   assert.equal(group, 1, '6 位每 3 格一个分隔符');
   const ph = await page.$eval('[aria-label="带占位的验证码"]', (el) => {
-    const box = el.closest('.nv-pin-box') || el.parentElement;
-    return [...box.querySelectorAll('.nv-pin-slot')].map((c) => c.textContent).join('');
+    const box = el.closest('.ds-pin-box') || el.parentElement;
+    return [...box.querySelectorAll('.ds-pin-slot')].map((c) => c.textContent).join('');
   });
   assert.equal(ph, '1234', '占位逐格显示');
 
@@ -97,11 +97,11 @@ export default async ({ page, assert, sleep }) => {
 
   // —— 实例 —— //
   const api = await page.$eval('#pin-basic', (el) => {
-    const p = Nova.get(el, 'pin-input');
+    const p = DomSprig.get(el, 'pin-input');
     p.value = '12ab34';
     const a = el.value;
     p.clear();
-    return { a, b: el.value, cells: (el.closest('.nv-pin-box') || el.parentElement).querySelectorAll('.nv-pin-slot[data-filled]').length };
+    return { a, b: el.value, cells: (el.closest('.ds-pin-box') || el.parentElement).querySelectorAll('.ds-pin-slot[data-filled]').length };
   });
   assert.equal(api.a, '1234', 'value 写入也会过滤');
   assert.equal(api.b, '', 'clear()');

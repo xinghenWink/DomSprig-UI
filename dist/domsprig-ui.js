@@ -1,31 +1,31 @@
 /*! DomSprig-UI v1.0.0 · MIT · 由 scripts/build.mjs 生成，请勿直接修改 */
 /* src/core.js */
 /*!
- * DomSprig-UI · Core runtime（无依赖，挂到 window.Nova）
+ * DomSprig-UI · Core runtime（无依赖，挂到 window.DomSprig）
  * 所有组件共享：注册与自动初始化、浮层定位、浮层栈（Esc / 点击外部）、焦点陷阱、滚动锁定、
  * 列表键盘导航、图标、主题。组件文件只依赖这里的 API。
  */
 (function (global) {
   'use strict';
-  if (global.Nova && global.Nova.version) return;
-  const Nova = (global.Nova = global.Nova || {});
-  Nova.version = '1.0.0';
+  if (global.DomSprig && global.DomSprig.version) return;
+  const DomSprig = (global.DomSprig = global.DomSprig || {});
+  DomSprig.version = '1.0.0';
 
   /* ————————————————— 通用工具 ————————————————— */
   let uidSeed = 0;
-  Nova.uid = (prefix = 'nv') => `${prefix}-${(++uidSeed).toString(36)}`;
-  Nova.clamp = (v, min, max) => Math.max(min, Math.min(v, max));
-  Nova.reducedMotion = () => global.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  DomSprig.uid = (prefix = 'ds') => `${prefix}-${(++uidSeed).toString(36)}`;
+  DomSprig.clamp = (v, min, max) => Math.max(min, Math.min(v, max));
+  DomSprig.reducedMotion = () => global.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   /** 转义后再拼进 innerHTML，杜绝 XSS */
-  Nova.esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ESC_MAP[c]);
+  DomSprig.esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ESC_MAP[c]);
 
   /**
-   * 轻量 DOM 构造：Nova.h('button', { class: 'x', onClick: fn, 'aria-label': '关闭' }, '文字', childNode)
+   * 轻量 DOM 构造：DomSprig.h('button', { class: 'x', onClick: fn, 'aria-label': '关闭' }, '文字', childNode)
    * 文本一律走 textContent；只有 html 属性会写 innerHTML（仅用于可信的图标字符串）。
    */
-  Nova.h = (tag, props, ...children) => {
+  DomSprig.h = (tag, props, ...children) => {
     const el = document.createElement(tag);
     if (props) {
       for (const k in props) {
@@ -47,16 +47,16 @@
     return el;
   };
 
-  /** 派发冒泡的自定义事件；组件事件统一以 nv: 开头，如 nv:change / nv:open / nv:close */
-  Nova.emit = (el, type, detail) =>
+  /** 派发冒泡的自定义事件；组件事件统一以 ds: 开头，如 ds:change / ds:open / ds:close */
+  DomSprig.emit = (el, type, detail) =>
     el.dispatchEvent(new CustomEvent(type, { bubbles: true, cancelable: true, detail }));
 
   /**
    * 从 data-* 读取配置，按默认值的类型转换：
-   * Nova.opts(el, { search: false, minuteStep: 1, placement: 'bottom' })
+   * DomSprig.opts(el, { search: false, minuteStep: 1, placement: 'bottom' })
    * 布尔：出现即 true（data-search），写 "false" 为 false；数字：Number()；其它：字符串。
    */
-  Nova.opts = (el, defaults) => {
+  DomSprig.opts = (el, defaults) => {
     const o = { ...defaults };
     for (const k in defaults) {
       if (!(k in el.dataset)) continue;
@@ -67,8 +67,8 @@
     return o;
   };
 
-  /** 事件委托：Nova.on(document, 'click', '[data-x]', (e, matched) => {}) */
-  Nova.on = (root, type, selector, handler, options) => {
+  /** 事件委托：DomSprig.on(document, 'click', '[data-x]', (e, matched) => {}) */
+  DomSprig.on = (root, type, selector, handler, options) => {
     const fn = (e) => {
       const t = e.target.closest && e.target.closest(selector);
       if (t && root.contains(t)) handler(e, t);
@@ -78,7 +78,7 @@
   };
 
   /** 进入视口时回调（动效组件用），默认只触发一次 */
-  Nova.inView = (el, cb, { once = true, threshold = 0.2, rootMargin = '0px' } = {}) => {
+  DomSprig.inView = (el, cb, { once = true, threshold = 0.2, rootMargin = '0px' } = {}) => {
     if (!('IntersectionObserver' in global)) { cb(true); return () => {}; }
     const io = new IntersectionObserver((entries) => {
       for (const en of entries) {
@@ -91,9 +91,9 @@
   };
 
   /* ————————————————— 注册与自动初始化 —————————————————
-   * Nova.define('select', 'select[data-nv-select]', (el) => instance)
+   * DomSprig.define('select', 'select[data-ds-select]', (el) => instance)
    * - 页面就绪时扫描一次；之后通过 MutationObserver 自动初始化新插入的元素（框架渲染也生效）。
-   * - 同一元素同一组件只初始化一次；Nova.get(el, 'select') 取实例。
+   * - 同一元素同一组件只初始化一次；DomSprig.get(el, 'select') 取实例。
    */
   const registry = new Map();
   const instances = new WeakMap();
@@ -115,18 +115,18 @@
         try {
           map.set(name, def.setup(el) || {});
         } catch (err) {
-          console.error(`[Nova] ${name} 初始化失败`, err, el);
+          console.error(`[DomSprig] ${name} 初始化失败`, err, el);
         }
       }
     }
   }
 
-  Nova.define = (name, selector, setup) => {
+  DomSprig.define = (name, selector, setup) => {
     registry.set(name, { selector, setup });
     if (booted) upgrade(document, [name]);
   };
-  Nova.init = (root = document) => upgrade(root);
-  Nova.get = (el, name) => {
+  DomSprig.init = (root = document) => upgrade(root);
+  DomSprig.get = (el, name) => {
     if (typeof el === 'string') el = document.querySelector(el);
     const map = el && instances.get(el);
     if (!map) return null;
@@ -134,13 +134,13 @@
     for (const v of map.values()) if (v) return v;
     return null;
   };
-  Nova.destroy = (el) => {
+  DomSprig.destroy = (el) => {
     const map = el && instances.get(el);
     if (!map) return;
     for (const inst of map.values()) inst && inst.destroy && inst.destroy();
     instances.delete(el);
   };
-  Nova.ready = (fn) => (booted ? fn() : readyQueue.push(fn));
+  DomSprig.ready = (fn) => (booted ? fn() : readyQueue.push(fn));
 
   function boot() {
     if (booted) return;
@@ -165,15 +165,15 @@
   else setTimeout(boot);
 
   /* ————————————————— 浮层定位 —————————————————
-   * Nova.position(panel, anchor, { placement: 'bottom-start', offset: 6, padding: 8, flip: true, arrow: false })
+   * DomSprig.position(panel, anchor, { placement: 'bottom-start', offset: 6, padding: 8, flip: true, arrow: false })
    * - placement：top|bottom|left|right + -start|-end（可省略，居中）
    * - 空间不足时翻转到对侧；沿交叉轴夹紧在视口内（距边缘 padding）。
-   * - 写入 data-side、--nv-origin（动画原点）、--nv-anchor-width、--nv-available-height、--nv-arrow-x/y。
+   * - 写入 data-side、--ds-origin（动画原点）、--ds-anchor-width、--ds-available-height、--ds-arrow-x/y。
    * - anchor 可以是元素，也可以是 {left, top, right, bottom, width, height} 虚拟矩形（右键菜单用）。
    */
   const OPPOSITE = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
-  Nova.position = (panel, anchor, o = {}) => {
-    const { clamp } = Nova;
+  DomSprig.position = (panel, anchor, o = {}) => {
+    const { clamp } = DomSprig;
     let [side, align = 'center'] = (o.placement || 'bottom-start').split('-');
     const gap = o.offset ?? 6;
     const pad = o.padding ?? 8;
@@ -185,8 +185,8 @@
     // 先移到左上角再测量：否则随内容宽度的面板会按上次的 left 被挤窄、提前换行
     panel.style.left = '0px';
     panel.style.top = '0px';
-    panel.style.setProperty('--nv-anchor-width', `${r.width}px`);
-    panel.style.setProperty('--nv-available-height', `${vh - pad * 2}px`);
+    panel.style.setProperty('--ds-anchor-width', `${r.width}px`);
+    panel.style.setProperty('--ds-available-height', `${vh - pad * 2}px`);
     const w = panel.offsetWidth;
     let h = panel.offsetHeight;
 
@@ -199,7 +199,7 @@
     const need = vertical ? h : w;
     if (o.flip !== false && space[side] < need && space[OPPOSITE[side]] > space[side]) side = OPPOSITE[side];
     if (vertical) {
-      panel.style.setProperty('--nv-available-height', `${Math.max(80, space[side])}px`);
+      panel.style.setProperty('--ds-available-height', `${Math.max(80, space[side])}px`);
       h = panel.offsetHeight;
     }
 
@@ -220,11 +220,11 @@
 
     const cx = clamp(r.left + r.width / 2 - x, 0, w);
     const cy = clamp(r.top + r.height / 2 - y, 0, h);
-    panel.style.setProperty('--nv-origin',
+    panel.style.setProperty('--ds-origin',
       side === 'top' ? `${cx}px 100%` : side === 'bottom' ? `${cx}px 0` : side === 'left' ? `100% ${cy}px` : `0 ${cy}px`);
     if (o.arrow) {
-      panel.style.setProperty('--nv-arrow-x', `${clamp(cx, 14, w - 14)}px`);
-      panel.style.setProperty('--nv-arrow-y', `${clamp(cy, 12, h - 12)}px`);
+      panel.style.setProperty('--ds-arrow-x', `${clamp(cx, 14, w - 14)}px`);
+      panel.style.setProperty('--ds-arrow-y', `${clamp(cy, 12, h - 12)}px`);
     }
     // 锚点完全滚出视口时隐藏面板，避免“悬空”
     const detached = r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw;
@@ -233,7 +233,7 @@
   };
 
   /** 跟随滚动 / 缩放 / 锚点尺寸变化重新定位，返回取消函数 */
-  Nova.autoUpdate = (anchor, update) => {
+  DomSprig.autoUpdate = (anchor, update) => {
     let raf = 0;
     const run = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(update); };
     global.addEventListener('scroll', run, true);
@@ -248,9 +248,9 @@
     };
   };
 
-  /** 浮层挂载点：在原生 <dialog open> 或 [data-nv-portal] 内时挂到该容器，否则挂到 body */
-  Nova.portal = (node, anchor) => {
-    const host = (anchor && anchor.closest && anchor.closest('dialog[open], [data-nv-portal]')) || document.body;
+  /** 浮层挂载点：在原生 <dialog open> 或 [data-ds-portal] 内时挂到该容器，否则挂到 body */
+  DomSprig.portal = (node, anchor) => {
+    const host = (anchor && anchor.closest && anchor.closest('dialog[open], [data-ds-portal]')) || document.body;
     host.appendChild(node);
     return host;
   };
@@ -258,10 +258,10 @@
   /**
    * 退场动画：设 data-state="closed"，等 CSS 动画结束后回调（无动画/减少动态时立即回调）。
    */
-  Nova.animateOut = (el, done) => {
+  DomSprig.animateOut = (el, done) => {
     el.dataset.state = 'closed';
     const name = getComputedStyle(el).animationName;
-    if (!name || name === 'none' || Nova.reducedMotion()) { done && done(); return; }
+    if (!name || name === 'none' || DomSprig.reducedMotion()) { done && done(); return; }
     let finished = false;
     const end = (e) => {
       if (finished || (e && e.target !== el)) return;
@@ -280,13 +280,13 @@
    * 所有可关闭的浮层（菜单、弹出面板、对话框、抽屉…）入栈。
    * - Esc 只关闭最上层；
    * - 点击外部：从最上层往下逐个关闭，直到某层包含点击目标为止（嵌套浮层天然正确）。
-   * Nova.layer.push({ el, anchor, inside(node)→bool, onDismiss(reason), closeOnEsc, closeOnOutside }) → pop()
-   * 带 [data-nv-layer-ignore] 的区域（Toast、Tooltip）点击不触发关闭。
+   * DomSprig.layer.push({ el, anchor, inside(node)→bool, onDismiss(reason), closeOnEsc, closeOnOutside }) → pop()
+   * 带 [data-ds-layer-ignore] 的区域（Toast、Tooltip）点击不触发关闭。
    */
   const layers = [];
   const layerContains = (l, t) =>
     (l.el && l.el.contains(t)) || (l.anchor && l.anchor.contains && l.anchor.contains(t)) || (l.inside && l.inside(t));
-  Nova.layer = {
+  DomSprig.layer = {
     push(entry) {
       layers.push(entry);
       return () => {
@@ -300,7 +300,7 @@
   document.addEventListener('pointerdown', (e) => {
     if (!layers.length) return;
     const t = e.target;
-    if (t.closest && t.closest('[data-nv-layer-ignore]')) return;
+    if (t.closest && t.closest('[data-ds-layer-ignore]')) return;
     for (let i = layers.length - 1; i >= 0; i--) {
       const l = layers[i];
       if (!l || layerContains(l, t)) break;
@@ -319,24 +319,24 @@
 
   /**
    * 打开锚定浮层的一站式封装：挂载 → 定位 → 跟随滚动 → 入栈 → 进场动画。
-   * const f = Nova.floating(panel, trigger, { placement, offset, arrow, onDismiss })
+   * const f = DomSprig.floating(panel, trigger, { placement, offset, arrow, onDismiss })
    * f.update() 重新定位；f.close() 退场并移除（幂等）。
    */
-  Nova.floating = (panel, anchor, o = {}) => {
-    Nova.portal(panel, anchor.nodeType ? anchor : null);
+  DomSprig.floating = (panel, anchor, o = {}) => {
+    DomSprig.portal(panel, anchor.nodeType ? anchor : null);
     panel.dataset.state = 'open';
-    const update = () => Nova.position(panel, anchor, o);
+    const update = () => DomSprig.position(panel, anchor, o);
     update();
-    const stopAuto = anchor.nodeType ? Nova.autoUpdate(anchor, update) : () => {};
+    const stopAuto = anchor.nodeType ? DomSprig.autoUpdate(anchor, update) : () => {};
     let closed = false;
     const close = () => {
       if (closed) return;
       closed = true;
       stopAuto();
       pop();
-      Nova.animateOut(panel, () => panel.remove());
+      DomSprig.animateOut(panel, () => panel.remove());
     };
-    const pop = Nova.layer.push({
+    const pop = DomSprig.layer.push({
       el: panel,
       anchor: anchor.nodeType ? anchor : null,
       inside: o.inside,
@@ -352,7 +352,7 @@
     'a[href]', 'button:not([disabled])', 'input:not([disabled]):not([type="hidden"])', 'select:not([disabled])',
     'textarea:not([disabled])', '[tabindex]:not([tabindex="-1"])', '[contenteditable="true"]', 'summary',
   ].join(',');
-  Nova.focusables = (root) =>
+  DomSprig.focusables = (root) =>
     [...root.querySelectorAll(FOCUSABLE)].filter(
       (el) => !el.closest('[inert]') && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden'
     );
@@ -362,18 +362,18 @@
    * 多个陷阱叠加时只有最上层生效。
    */
   const traps = [];
-  Nova.trapFocus = (root, { initial, restore = true } = {}) => {
+  DomSprig.trapFocus = (root, { initial, restore = true } = {}) => {
     const previous = document.activeElement;
     const trap = { root };
     traps.push(trap);
     const target = (typeof initial === 'string' ? root.querySelector(initial) : initial)
-      || root.querySelector('[autofocus]') || Nova.focusables(root)[0] || root;
+      || root.querySelector('[autofocus]') || DomSprig.focusables(root)[0] || root;
     if (target === root && !root.hasAttribute('tabindex')) root.setAttribute('tabindex', '-1');
     const focusRaf = requestAnimationFrame(() => target.focus({ preventScroll: true }));
     const onKey = (e) => {
       if (e.key !== 'Tab' || traps[traps.length - 1] !== trap) return;
       if (!root.contains(document.activeElement) && document.activeElement !== document.body) return;
-      const list = Nova.focusables(root);
+      const list = DomSprig.focusables(root);
       if (!list.length) { e.preventDefault(); return; }
       const first = list[0];
       const last = list[list.length - 1];
@@ -394,7 +394,7 @@
   /** 滚动锁定（引用计数，补偿滚动条宽度防抖动），返回 unlock() */
   let lockCount = 0;
   let lockSaved = null;
-  Nova.lockScroll = () => {
+  DomSprig.lockScroll = () => {
     const de = document.documentElement;
     if (lockCount++ === 0) {
       const gap = global.innerWidth - de.clientWidth;
@@ -415,10 +415,10 @@
 
   /* ————————————————— 列表键盘导航 —————————————————
    * Select / Dropdown / Command / Combobox 共用。高亮项写 data-active，并滚动到可见。
-   * const nav = Nova.roving(() => panel.querySelectorAll('[role=option]'), { onChange, loop, typeahead })
+   * const nav = DomSprig.roving(() => panel.querySelectorAll('[role=option]'), { onChange, loop, typeahead })
    * nav.key(e) 处理 ↑ ↓ Home End PageUp PageDown 与首字母跳转，处理了返回 true。
    */
-  Nova.roving = (getItems, { onChange, loop = true, typeahead = true } = {}) => {
+  DomSprig.roving = (getItems, { onChange, loop = true, typeahead = true } = {}) => {
     let active = null;
     let buffer = '';
     let bufferTimer = 0;
@@ -441,7 +441,7 @@
       let i = list.indexOf(active);
       if (i < 0) i = delta > 0 ? 0 : list.length - 1;
       else i += delta;
-      i = loop && Math.abs(delta) === 1 ? (i + list.length) % list.length : Nova.clamp(i, 0, list.length - 1);
+      i = loop && Math.abs(delta) === 1 ? (i + list.length) % list.length : DomSprig.clamp(i, 0, list.length - 1);
       set(list[i]);
     };
     const first = () => set(enabled()[0]);
@@ -478,9 +478,9 @@
   };
 
   /* ————————————————— 图标 —————————————————
-   * 24×24 描边图标。Nova.icon('search', { size: 16 }) 返回 SVG 字符串；
-   * 声明式：<i data-nv-icon="search" data-size="18"></i> 自动替换为 SVG。
-   * 扩展：Nova.icons.rocket = '<path d="…"/>'
+   * 24×24 描边图标。DomSprig.icon('search', { size: 16 }) 返回 SVG 字符串；
+   * 声明式：<i data-ds-icon="search" data-size="18"></i> 自动替换为 SVG。
+   * 扩展：DomSprig.icons.rocket = '<path d="…"/>'
    */
   const ICONS = {
     check: '<path d="M20 6 9 17l-5-5"/>',
@@ -552,25 +552,25 @@
     palette: '<circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2a10 10 0 0 0 0 20 1.7 1.7 0 0 0 1.7-1.7c0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1a1.7 1.7 0 0 1 1.7-1.7h2A5.6 5.6 0 0 0 22 10.8C22 6 17.5 2 12 2z"/>',
     loader: '<path d="M12 3a9 9 0 1 0 9 9"/>',
   };
-  Nova.icons = ICONS;
-  Nova.icon = (name, { size = 16, stroke = 2, cls = '' } = {}) => {
+  DomSprig.icons = ICONS;
+  DomSprig.icon = (name, { size = 16, stroke = 2, cls = '' } = {}) => {
     const body = ICONS[name];
     if (!body) return '';
-    return `<svg class="nv-icon${cls ? ` ${cls}` : ''}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;
+    return `<svg class="ds-icon${cls ? ` ${cls}` : ''}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;
   };
-  Nova.define('icon', '[data-nv-icon]', (el) => {
-    const html = Nova.icon(el.dataset.nvIcon, { size: el.dataset.size || 16, stroke: el.dataset.stroke || 2, cls: el.className });
+  DomSprig.define('icon', '[data-ds-icon]', (el) => {
+    const html = DomSprig.icon(el.dataset.dsIcon, { size: el.dataset.size || 16, stroke: el.dataset.stroke || 2, cls: el.className });
     if (html) el.outerHTML = html;
   });
 
   /* ————————————————— 主题 —————————————————
-   * Nova.theme.set('light' | 'dark' | 'system')   Nova.theme.toggle(event?)   Nova.theme.resolved()
-   * Nova.theme.setHue(272)   Nova.theme.setRadius(10)
+   * DomSprig.theme.set('light' | 'dark' | 'system')   DomSprig.theme.toggle(event?)   DomSprig.theme.resolved()
+   * DomSprig.theme.setHue(272)   DomSprig.theme.setRadius(10)
    * toggle(event) 支持时使用 View Transitions，从点击位置圆形展开新主题。
    */
-  const THEME_KEY = 'nova-theme';
+  const THEME_KEY = 'domsprig-ui-theme';
   const darkQuery = global.matchMedia('(prefers-color-scheme: dark)');
-  Nova.theme = {
+  DomSprig.theme = {
     get: () => document.documentElement.dataset.theme || 'system',
     resolved() {
       const t = this.get();
@@ -581,11 +581,11 @@
       if (mode === 'system') delete de.dataset.theme;
       else de.dataset.theme = mode;
       if (persist) { try { localStorage.setItem(THEME_KEY, mode); } catch (_) { /* 隐私模式等 */ } }
-      Nova.emit(document, 'nv:themechange', { mode, resolved: this.resolved() });
+      DomSprig.emit(document, 'ds:themechange', { mode, resolved: this.resolved() });
     },
     toggle(event) {
       const next = this.resolved() === 'dark' ? 'light' : 'dark';
-      if (!document.startViewTransition || Nova.reducedMotion()) { this.set(next); return; }
+      if (!document.startViewTransition || DomSprig.reducedMotion()) { this.set(next); return; }
       const x = event && event.clientX != null ? event.clientX : global.innerWidth / 2;
       const y = event && event.clientY != null ? event.clientY : 0;
       const r = Math.hypot(Math.max(x, global.innerWidth - x), Math.max(y, global.innerHeight - y));
@@ -600,8 +600,8 @@
     restore() {
       try { const m = localStorage.getItem(THEME_KEY); if (m) this.set(m, { persist: false }); } catch (_) { /* ignore */ }
     },
-    setHue: (h) => document.documentElement.style.setProperty('--nv-hue', h),
-    setRadius: (px) => document.documentElement.style.setProperty('--nv-radius', `${px}px`),
+    setHue: (h) => document.documentElement.style.setProperty('--ds-hue', h),
+    setRadius: (px) => document.documentElement.style.setProperty('--ds-radius', `${px}px`),
   };
 })(window);
 
@@ -610,18 +610,18 @@
 /* DomSprig-UI · Button
  * 纯 CSS 即可使用；本文件只提供两项增强：
  * 1. data-ripple：按压水波纹（任意元素可用，事件委托，动态元素自动生效）
- * 2. Nova.button.loading(el, true|false)：切换加载态并同步 aria-busy
+ * 2. DomSprig.button.loading(el, true|false)：切换加载态并同步 aria-busy
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
 
   document.addEventListener('pointerdown', (e) => {
     const host = e.target.closest && e.target.closest('[data-ripple]');
-    if (!host || host.disabled || host.hasAttribute('data-loading') || Nova.reducedMotion()) return;
+    if (!host || host.disabled || host.hasAttribute('data-loading') || DomSprig.reducedMotion()) return;
     const r = host.getBoundingClientRect();
     const size = Math.hypot(r.width, r.height) * 2;
     const dot = document.createElement('span');
-    dot.className = 'nv-ripple';
+    dot.className = 'ds-ripple';
     Object.assign(dot.style, {
       width: `${size}px`,
       height: `${size}px`,
@@ -632,7 +632,7 @@
     dot.addEventListener('animationend', () => dot.remove(), { once: true });
   });
 
-  Nova.button = {
+  DomSprig.button = {
     loading(el, on = true) {
       if (typeof el === 'string') el = document.querySelector(el);
       if (!el) return;
@@ -649,17 +649,17 @@
  *   data-clearable                 有内容时显示清除按钮（data-clear-label 覆盖文案）
  *   type="password" data-toggle     显示/隐藏密码（data-show-label / data-hide-label）
  *   maxlength + data-count          字数统计「12/50」；无 maxlength 时只显示字数
- * 独立的 <input class="nv-input"> 会被包进 <div class="nv-control nv-input-box">（data-size / data-variant 一并转移）。
- * 实例：Nova.get(input, 'input') → { clear, refresh, destroy }
+ * 独立的 <input class="ds-input"> 会被包进 <div class="ds-control ds-input-box">（data-size / data-variant 一并转移）。
+ * 实例：DomSprig.get(input, 'input') → { clear, refresh, destroy }
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
   const FEATURES = ':is([data-clearable], [data-toggle], [data-count])';
 
   const fire = (el, type) => el.dispatchEvent(new Event(type, { bubbles: true }));
 
-  Nova.define('input', `input.nv-input${FEATURES}, .nv-control > input${FEATURES}`, (input) => {
-    const o = Nova.opts(input, {
+  DomSprig.define('input', `input.ds-input${FEATURES}, .ds-control > input${FEATURES}`, (input) => {
+    const o = DomSprig.opts(input, {
       clearable: false,
       toggle: false,
       count: false,
@@ -667,10 +667,10 @@
       showLabel: '显示密码',
       hideLabel: '隐藏密码',
     });
-    let box = input.parentElement && input.parentElement.classList.contains('nv-control') ? input.parentElement : null;
+    let box = input.parentElement && input.parentElement.classList.contains('ds-control') ? input.parentElement : null;
     let wrapped = false;
     if (!box) {
-      box = Nova.h('div', { class: 'nv-control nv-input-box' });
+      box = DomSprig.h('div', { class: 'ds-control ds-input-box' });
       for (const k of ['size', 'variant']) if (input.dataset[k]) box.dataset[k] = input.dataset[k];
       input.before(box);
       box.append(input);
@@ -684,12 +684,12 @@
 
     let clearBtn = null;
     if (o.clearable) {
-      clearBtn = place(Nova.h('button', {
+      clearBtn = place(DomSprig.h('button', {
         type: 'button',
-        class: 'nv-control-btn nv-input-clear',
+        class: 'ds-control-btn ds-input-clear',
         tabindex: '-1',
         'aria-label': o.clearLabel,
-        html: Nova.icon('x', { size: 14 }),
+        html: DomSprig.icon('x', { size: 14 }),
         hidden: true,
       }));
       // pointerdown 阻止默认：点清除时输入框不失焦
@@ -700,17 +700,17 @@
     let countEl = null;
     const max = Number(input.getAttribute('maxlength')) || 0;
     if (o.count) {
-      countEl = place(Nova.h('span', { class: 'nv-input-count', 'aria-hidden': 'true' }));
+      countEl = place(DomSprig.h('span', { class: 'ds-input-count', 'aria-hidden': 'true' }));
     }
 
     let toggleBtn = null;
     if (o.toggle && input.type === 'password') {
-      toggleBtn = place(Nova.h('button', {
+      toggleBtn = place(DomSprig.h('button', {
         type: 'button',
-        class: 'nv-control-btn nv-input-toggle',
+        class: 'ds-control-btn ds-input-toggle',
         'aria-label': o.showLabel,
         'aria-pressed': 'false',
-        html: Nova.icon('eye'),
+        html: DomSprig.icon('eye'),
       }));
       if (input.id) toggleBtn.setAttribute('aria-controls', input.id);
       on(toggleBtn, 'click', () => {
@@ -720,7 +720,7 @@
         input.type = show ? 'text' : 'password';
         toggleBtn.setAttribute('aria-pressed', String(show));
         toggleBtn.setAttribute('aria-label', show ? o.hideLabel : o.showLabel);
-        toggleBtn.innerHTML = Nova.icon(show ? 'eye-off' : 'eye');
+        toggleBtn.innerHTML = DomSprig.icon(show ? 'eye-off' : 'eye');
         if (document.activeElement === input) { try { input.setSelectionRange(s, e); } catch (_) { /* ignore */ } }
       });
     }
@@ -743,7 +743,7 @@
       input.value = '';
       fire(input, 'input');
       fire(input, 'change');
-      Nova.emit(input, 'nv:clear');
+      DomSprig.emit(input, 'ds:clear');
       input.focus();
       refresh();
     }
@@ -757,7 +757,7 @@
 
     // 屏幕阅读器字数提示：接近上限时朗读
     if (countEl && max) {
-      const live = place(Nova.h('span', { class: 'nv-sr-only', 'aria-live': 'polite' }));
+      const live = place(DomSprig.h('span', { class: 'ds-sr-only', 'aria-live': 'polite' }));
       let lastSpoken = -1;
       on(input, 'input', () => {
         const left = max - [...input.value].length;
@@ -780,9 +780,9 @@
     };
   });
 
-  Nova.input = {
-    clear: (el) => Nova.get(el, 'input')?.clear(),
-    refresh: (el) => Nova.get(el, 'input')?.refresh(),
+  DomSprig.input = {
+    clear: (el) => DomSprig.get(el, 'input')?.clear(),
+    refresh: (el) => DomSprig.get(el, 'input')?.refresh(),
   };
 })();
 
@@ -792,10 +792,10 @@
  * 自动关联：label[for] ↔ 控件 id；说明 / 错误的 id → 控件 aria-describedby；有错误文字 → aria-invalid="true"。
  * 错误文字可随时改写（textContent / hidden），MutationObserver 自动同步。
  * 控件查找：[data-field-control] 优先，否则取字段内第一个可见输入元素或复合控件。
- * Nova.field.setError(field, '文字' | null)
+ * DomSprig.field.setError(field, '文字' | null)
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
   const CONTROL = [
     '[data-field-control]',
     'input:not([type="hidden"]):not([tabindex="-1"])',
@@ -805,7 +805,7 @@
 
   const visible = (el) => !!el && !el.hidden && el.textContent.trim() !== '';
 
-  Nova.define('field', '.nv-field', (el) => {
+  DomSprig.define('field', '.ds-field', (el) => {
     let control = null;
     let ownInvalid = false;
     let ownDescribed = [];
@@ -815,28 +815,28 @@
       // 控件被替换（如 TagInput 增强后）时清理旧控件上我们写入的属性
       if (control && control !== next) cleanup(control);
       control = next;
-      const label = el.querySelector(':scope > .nv-field-label, :scope > .nv-field-head > .nv-field-label');
-      const desc = el.querySelector(':scope > .nv-field-desc');
-      const error = el.querySelector(':scope > .nv-field-error');
+      const label = el.querySelector(':scope > .ds-field-label, :scope > .ds-field-head > .ds-field-label');
+      const desc = el.querySelector(':scope > .ds-field-desc');
+      const error = el.querySelector(':scope > .ds-field-error');
       const invalid = visible(error);
       el.toggleAttribute('data-invalid', invalid);
       if (!control) return;
 
       if (label) {
-        if (!label.id) label.id = Nova.uid('nv-field-label');
+        if (!label.id) label.id = DomSprig.uid('ds-field-label');
         const labelable = control.matches('input, textarea, select, button, meter, output, progress');
         if (labelable && label.tagName === 'LABEL') {
-          if (!control.id) control.id = Nova.uid('nv-field-ctl');
+          if (!control.id) control.id = DomSprig.uid('ds-field-ctl');
           if (!label.htmlFor) label.htmlFor = control.id;
         } else if (!control.hasAttribute('aria-labelledby') && !control.hasAttribute('aria-label')) {
           control.setAttribute('aria-labelledby', label.id);
-          control.dataset.nvFieldLabelled = '';
+          control.dataset.dsFieldLabelled = '';
         }
       }
 
       const ids = [];
-      if (desc && !desc.hidden) ids.push(desc.id || (desc.id = Nova.uid('nv-field-desc')));
-      if (error && invalid) ids.push(error.id || (error.id = Nova.uid('nv-field-error')));
+      if (desc && !desc.hidden) ids.push(desc.id || (desc.id = DomSprig.uid('ds-field-desc')));
+      if (error && invalid) ids.push(error.id || (error.id = DomSprig.uid('ds-field-error')));
       if (error && !error.hasAttribute('aria-live')) error.setAttribute('aria-live', 'polite');
       const others = (control.getAttribute('aria-describedby') || '').split(/\s+/)
         .filter((t) => t && !ownDescribed.includes(t));
@@ -863,7 +863,7 @@
       if (rest.length) c.setAttribute('aria-describedby', rest.join(' '));
       else c.removeAttribute('aria-describedby');
       ownDescribed = [];
-      if ('nvFieldLabelled' in c.dataset) { c.removeAttribute('aria-labelledby'); delete c.dataset.nvFieldLabelled; }
+      if ('dsFieldLabelled' in c.dataset) { c.removeAttribute('aria-labelledby'); delete c.dataset.dsFieldLabelled; }
     }
 
     let queued = false;
@@ -879,20 +879,20 @@
     return {
       refresh: sync,
       get control() { return control; },
-      setError(msg) { Nova.field.setError(el, msg); },
+      setError(msg) { DomSprig.field.setError(el, msg); },
       destroy() { mo.disconnect(); if (control) cleanup(control); el.removeAttribute('data-invalid'); },
     };
   });
 
-  Nova.field = {
-    /** 设置或清除错误文字；没有 .nv-field-error 时自动创建 */
+  DomSprig.field = {
+    /** 设置或清除错误文字；没有 .ds-field-error 时自动创建 */
     setError(field, msg) {
       if (typeof field === 'string') field = document.querySelector(field);
       if (!field) return;
-      let err = field.querySelector(':scope > .nv-field-error');
-      if (!err && msg) err = field.appendChild(Nova.h('p', { class: 'nv-field-error' }));
+      let err = field.querySelector(':scope > .ds-field-error');
+      if (!err && msg) err = field.appendChild(DomSprig.h('p', { class: 'ds-field-error' }));
       if (err) err.textContent = msg || '';
-      Nova.get(field, 'field')?.refresh();
+      DomSprig.get(field, 'field')?.refresh();
     },
   };
 })();
@@ -902,10 +902,10 @@
 /* DomSprig-UI · Textarea
  * data-autosize                 随内容自动增高；data-min-rows（默认取 rows 或 2）/ data-max-rows（超过后出现滚动条）
  * maxlength + data-count         右下角字数统计
- * 实例：Nova.get(el, 'textarea') → { resize, refresh, destroy }；Nova.textarea.resize(el) 脚本改值后调用
+ * 实例：DomSprig.get(el, 'textarea') → { resize, refresh, destroy }；DomSprig.textarea.resize(el) 脚本改值后调用
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
   const COPY = ['boxSizing', 'width', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
     'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'borderStyle',
     'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'lineHeight', 'letterSpacing', 'wordSpacing',
@@ -914,7 +914,7 @@
   // 共用一个隐藏的测量 textarea：不改动真实元素高度，避免页面跳动
   const measure = (ta, rows) => {
     if (!shadow) {
-      shadow = Nova.h('textarea', { 'aria-hidden': 'true', tabindex: '-1', class: 'nv-textarea-shadow' });
+      shadow = DomSprig.h('textarea', { 'aria-hidden': 'true', tabindex: '-1', class: 'ds-textarea-shadow' });
       Object.assign(shadow.style, { position: 'absolute', top: '0', left: '-9999px', height: '0', minHeight: '0', overflow: 'hidden', visibility: 'hidden', pointerEvents: 'none', resize: 'none' });
     }
     if (!shadow.isConnected) document.body.append(shadow);
@@ -930,8 +930,8 @@
     return { content, line, extra: pad + bord, rows };
   };
 
-  Nova.define('textarea', 'textarea:is([data-autosize], [data-count])', (ta) => {
-    const o = Nova.opts(ta, { autosize: false, count: false, minRows: Number(ta.getAttribute('rows')) || 2, maxRows: 0 });
+  DomSprig.define('textarea', 'textarea:is([data-autosize], [data-count])', (ta) => {
+    const o = DomSprig.opts(ta, { autosize: false, count: false, minRows: Number(ta.getAttribute('rows')) || 2, maxRows: 0 });
     const cleanups = [];
     const on = (t, type, fn) => { t.addEventListener(type, fn); cleanups.push(() => t.removeEventListener(type, fn)); };
     let box = null;
@@ -939,10 +939,10 @@
     const max = Number(ta.getAttribute('maxlength')) || 0;
 
     if (o.count) {
-      box = Nova.h('div', { class: 'nv-textarea-box' });
+      box = DomSprig.h('div', { class: 'ds-textarea-box' });
       ta.before(box);
       box.append(ta);
-      countEl = box.appendChild(Nova.h('span', { class: 'nv-textarea-count', 'aria-hidden': 'true' }));
+      countEl = box.appendChild(DomSprig.h('span', { class: 'ds-textarea-count', 'aria-hidden': 'true' }));
     }
 
     let lastWidth = 0;
@@ -991,8 +991,8 @@
     };
   });
 
-  Nova.textarea = {
-    resize: (el) => Nova.get(el, 'textarea')?.refresh(),
+  DomSprig.textarea = {
+    resize: (el) => DomSprig.get(el, 'textarea')?.refresh(),
   };
 })();
 
@@ -1001,16 +1001,16 @@
 /* DomSprig-UI · Switch
  * 纯 CSS 即可使用；本文件只提供：
  * 1. data-loading 时拦截点击与空格键（保持当前状态），并同步 aria-busy
- * 2. Nova.switch.loading(el, true|false)
+ * 2. DomSprig.switch.loading(el, true|false)
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
   document.addEventListener('click', (e) => {
     const t = e.target;
-    if (t && t.matches && t.matches('.nv-switch[data-loading]')) e.preventDefault();
+    if (t && t.matches && t.matches('.ds-switch[data-loading]')) e.preventDefault();
   }, true);
 
-  Nova.switch = {
+  DomSprig.switch = {
     loading(el, on = true) {
       if (typeof el === 'string') el = document.querySelector(el);
       if (!el) return;
@@ -1023,13 +1023,13 @@
 ;
 /* src/components/slider/slider.js */
 /* DomSprig-UI · Slider
- * 单值 input[type=range].nv-slider：包进 .nv-slider-box，写入填充比例、数值气泡、刻度。原生 input / change 照常。
- * 范围 .nv-slider-range：两个 role="slider" 拇指（方向键、Shift ×10、PageUp/Down、Home/End），不会交叉；
- *      data-name 时生成隐藏 input（值 "20,80"）；拖动时派发 input，松手 / 键盘派发 change 与 nv:change（detail.value = [a, b]）。
- * 实例：Nova.get(el, 'slider') → { value, set(v), refresh(), destroy() }；Nova.slider.set(el, v)
+ * 单值 input[type=range].ds-slider：包进 .ds-slider-box，写入填充比例、数值气泡、刻度。原生 input / change 照常。
+ * 范围 .ds-slider-range：两个 role="slider" 拇指（方向键、Shift ×10、PageUp/Down、Home/End），不会交叉；
+ *      data-name 时生成隐藏 input（值 "20,80"）；拖动时派发 input，松手 / 键盘派发 change 与 ds:change（detail.value = [a, b]）。
+ * 实例：DomSprig.get(el, 'slider') → { value, set(v), refresh(), destroy() }；DomSprig.slider.set(el, v)
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
   const num = (v, d) => (v === '' || v == null || Number.isNaN(Number(v)) ? d : Number(v));
   const decimals = (s) => { const t = String(s); const i = t.indexOf('.'); return i < 0 ? 0 : t.length - i - 1; };
   const SHARED = ['size', 'color', 'tooltip'];
@@ -1041,7 +1041,7 @@
     const [v, ...rest] = part.split(':');
     const value = Number(v.trim());
     if (part.trim() === '' || Number.isNaN(value)) return null;
-    return { value: Nova.clamp(value, min, max), label: rest.join(':').trim() };
+    return { value: DomSprig.clamp(value, min, max), label: rest.join(':').trim() };
   }).filter(Boolean);
 
   const buildMarks = (body, marks, ratio) => {
@@ -1049,19 +1049,19 @@
     const labels = [];
     for (const m of marks) {
       const r = ratio(m.value);
-      const dot = Nova.h('span', { class: 'nv-slider-mark', 'aria-hidden': 'true' });
+      const dot = DomSprig.h('span', { class: 'ds-slider-mark', 'aria-hidden': 'true' });
       dot.style.setProperty('--_m', r);
       body.append(dot);
       dots.push({ el: dot, r });
       if (m.label) {
-        const lab = Nova.h('span', { class: 'nv-slider-label', text: m.label });
+        const lab = DomSprig.h('span', { class: 'ds-slider-label', text: m.label });
         lab.style.setProperty('--_m', r);
         if (r <= 0.02) lab.dataset.edge = 'start';
         else if (r >= 0.98) lab.dataset.edge = 'end';
         labels.push({ el: lab, r });
       }
     }
-    const wrap = labels.length ? Nova.h('div', { class: 'nv-slider-labels', 'aria-hidden': 'true' }, labels.map((l) => l.el)) : null;
+    const wrap = labels.length ? DomSprig.h('div', { class: 'ds-slider-labels', 'aria-hidden': 'true' }, labels.map((l) => l.el)) : null;
     const all = dots.concat(labels);
     return {
       wrap,
@@ -1072,22 +1072,22 @@
 
   /* ———————— 单值 ———————— */
   const single = (input) => {
-    const o = Nova.opts(input, { prefix: '', suffix: '', tooltip: '', marks: '' });
+    const o = DomSprig.opts(input, { prefix: '', suffix: '', tooltip: '', marks: '' });
     const min = () => num(input.min, 0);
     const max = () => num(input.max, 100);
     const prec = decimals(input.step && input.step !== 'any' ? input.step : 1);
     const fmt = makeFormat(o, prec);
-    const ratio = (v) => (max() > min() ? Nova.clamp((v - min()) / (max() - min()), 0, 1) : 0);
+    const ratio = (v) => (max() > min() ? DomSprig.clamp((v - min()) / (max() - min()), 0, 1) : 0);
 
-    const fill = Nova.h('div', { class: 'nv-slider-fill' });
-    const track = Nova.h('div', { class: 'nv-slider-track', 'aria-hidden': 'true' }, fill);
-    const body = Nova.h('div', { class: 'nv-slider-body' });
-    const box = Nova.h('div', { class: 'nv-slider-box' });
+    const fill = DomSprig.h('div', { class: 'ds-slider-fill' });
+    const track = DomSprig.h('div', { class: 'ds-slider-track', 'aria-hidden': 'true' }, fill);
+    const body = DomSprig.h('div', { class: 'ds-slider-body' });
+    const box = DomSprig.h('div', { class: 'ds-slider-box' });
     for (const k of SHARED) if (k in input.dataset) box.dataset[k] = input.dataset[k];
     input.before(box);
     box.append(body);
     body.append(track, input);
-    const bubble = 'tooltip' in input.dataset ? Nova.h('div', { class: 'nv-slider-bubble', 'aria-hidden': 'true' }) : null;
+    const bubble = 'tooltip' in input.dataset ? DomSprig.h('div', { class: 'ds-slider-bubble', 'aria-hidden': 'true' }) : null;
     if (bubble) body.append(bubble);
     const marks = buildMarks(body, parseMarks(o.marks, min(), max()), ratio);
     if (marks.wrap) box.append(marks.wrap);
@@ -1131,13 +1131,13 @@
 
   /* ———————— 范围 ———————— */
   const range = (root) => {
-    const o = Nova.opts(root, { min: 0, max: 100, step: 1, value: '', name: '', prefix: '', suffix: '', tooltip: '', marks: '', disabled: false, labels: '最小值,最大值' });
+    const o = DomSprig.opts(root, { min: 0, max: 100, step: 1, value: '', name: '', prefix: '', suffix: '', tooltip: '', marks: '', disabled: false, labels: '最小值,最大值' });
     const { min, max } = o;
     const step = o.step > 0 ? o.step : 1;
     const prec = decimals(root.dataset.step || step);
     const fmt = makeFormat(o, prec);
-    const ratio = (v) => (max > min ? Nova.clamp((v - min) / (max - min), 0, 1) : 0);
-    const snap = (v) => Number(Nova.clamp(min + Math.round((v - min) / step) * step, min, max).toFixed(prec));
+    const ratio = (v) => (max > min ? DomSprig.clamp((v - min) / (max - min), 0, 1) : 0);
+    const snap = (v) => Number(DomSprig.clamp(min + Math.round((v - min) / step) * step, min, max).toFixed(prec));
     const parse = (v) => {
       const arr = (Array.isArray(v) ? v : String(v || '').split(',')).map((x) => num(String(x).trim(), NaN));
       const a = snap(Number.isNaN(arr[0]) ? min : arr[0]);
@@ -1148,18 +1148,18 @@
     const names = o.labels.split(',');
     const disabled = () => root.hasAttribute('data-disabled');
 
-    const fill = Nova.h('div', { class: 'nv-slider-fill' });
-    const track = Nova.h('div', { class: 'nv-slider-track', 'aria-hidden': 'true' }, fill);
+    const fill = DomSprig.h('div', { class: 'ds-slider-fill' });
+    const track = DomSprig.h('div', { class: 'ds-slider-track', 'aria-hidden': 'true' }, fill);
     const thumbs = [0, 1].map((i) => {
-      const t = Nova.h('div', {
-        class: 'nv-slider-thumb', role: 'slider', tabindex: '0',
+      const t = DomSprig.h('div', {
+        class: 'ds-slider-thumb', role: 'slider', tabindex: '0',
         'aria-label': (names[i] || '').trim() || (i ? '最大值' : '最小值'), 'aria-orientation': 'horizontal',
       });
-      if ('tooltip' in root.dataset) t.append(Nova.h('span', { class: 'nv-slider-bubble', 'aria-hidden': 'true' }));
+      if ('tooltip' in root.dataset) t.append(DomSprig.h('span', { class: 'ds-slider-bubble', 'aria-hidden': 'true' }));
       return t;
     });
-    const body = Nova.h('div', { class: 'nv-slider-body' }, track, thumbs);
-    const hidden = o.name ? Nova.h('input', { type: 'hidden', name: o.name }) : null;
+    const body = DomSprig.h('div', { class: 'ds-slider-body' }, track, thumbs);
+    const hidden = o.name ? DomSprig.h('input', { type: 'hidden', name: o.name }) : null;
     const prevRole = root.getAttribute('role');
     if (!prevRole) root.setAttribute('role', 'group');
     root.append(body);
@@ -1189,7 +1189,7 @@
       marks.update(ratio(a), ratio(b));
     };
     const emit = (type) => {
-      if (type === 'change') Nova.emit(root, 'nv:change', { value: val.slice() });
+      if (type === 'change') DomSprig.emit(root, 'ds:change', { value: val.slice() });
       root.dispatchEvent(new Event(type, { bubbles: true }));
     };
     // 拇指 i 设为 v（不越过另一个拇指）；返回是否变化
@@ -1226,12 +1226,12 @@
       const rect = body.getBoundingClientRect();
       const tw = thumbs[0].offsetWidth || 18;
       const p = rect.width > tw ? (x - rect.left - tw / 2) / (rect.width - tw) : 0;
-      return min + Nova.clamp(p, 0, 1) * (max - min);
+      return min + DomSprig.clamp(p, 0, 1) * (max - min);
     };
     const onDown = (e) => {
       if (disabled() || e.button > 0) return;
       const v = valueAt(e.clientX);
-      const hit = thumbs.indexOf(e.target.closest('.nv-slider-thumb'));
+      const hit = thumbs.indexOf(e.target.closest('.ds-slider-thumb'));
       let i = hit;
       if (i < 0) {
         const [a, b] = val;
@@ -1282,24 +1282,24 @@
     };
   };
 
-  Nova.define('slider', 'input[type="range"].nv-slider, .nv-slider-range', (el) => (el.matches('input') ? single(el) : range(el)));
+  DomSprig.define('slider', 'input[type="range"].ds-slider, .ds-slider-range', (el) => (el.matches('input') ? single(el) : range(el)));
 
-  Nova.slider = {
-    set: (el, v) => Nova.get(el, 'slider')?.set(v),
+  DomSprig.slider = {
+    set: (el, v) => DomSprig.get(el, 'slider')?.set(v),
   };
 })();
 
 ;
 /* src/components/segmented/segmented.js */
 /* DomSprig-UI · Segmented
- * 给 .nv-segmented 加一个滑动指示器，跟随选中的 radio 移动；尺寸变化（字体加载、容器缩放）时重新定位。
- * 原生 change 事件照常冒泡；另外在容器上派发 nv:change { value }。
- * 用 JS 改 input.checked 不会触发事件，改完调用 Nova.get(el, 'segmented').refresh()，或用 .value = 'x'。
+ * 给 .ds-segmented 加一个滑动指示器，跟随选中的 radio 移动；尺寸变化（字体加载、容器缩放）时重新定位。
+ * 原生 change 事件照常冒泡；另外在容器上派发 ds:change { value }。
+ * 用 JS 改 input.checked 不会触发事件，改完调用 DomSprig.get(el, 'segmented').refresh()，或用 .value = 'x'。
  */
 (() => {
-  Nova.define('segmented', '.nv-segmented', (el) => {
+  DomSprig.define('segmented', '.ds-segmented', (el) => {
     if (!el.hasAttribute('role')) el.setAttribute('role', 'radiogroup');
-    const indicator = Nova.h('span', { class: 'nv-segmented-indicator', 'aria-hidden': 'true' });
+    const indicator = DomSprig.h('span', { class: 'ds-segmented-indicator', 'aria-hidden': 'true' });
     el.prepend(indicator);
     const inputs = () => [...el.querySelectorAll(':scope > label > input[type="radio"]')];
 
@@ -1320,7 +1320,7 @@
     const onChange = (e) => {
       if (!e.target.matches('input[type="radio"]') || !el.contains(e.target)) return;
       place();
-      Nova.emit(el, 'nv:change', { value: e.target.value });
+      DomSprig.emit(el, 'ds:change', { value: e.target.value });
     };
     el.addEventListener('change', onChange);
     // 表单 reset 后浏览器在事件之后才恢复 checked，下一帧再定位
@@ -1351,15 +1351,15 @@
 ;
 /* src/components/number-input/number-input.js */
 /* DomSprig-UI · Number Input
- * <input type="number" class="nv-number" min="0" max="100" step="1">
- * - 独立的 input 会被包进 .nv-control.nv-number-box；已在 .nv-control 里（带前后缀）则直接增强。
+ * <input type="number" class="ds-number" min="0" max="100" step="1">
+ * - 独立的 input 会被包进 .ds-control.ds-number-box；已在 .ds-control 里（带前后缀）则直接增强。
  * - data-controls  stacked（默认，右侧上下箭头）| sides（左减右加）| none
  * - data-precision 固定小数位（失焦时补齐，如 1 → 1.00）；不写时按 step / min 的小数位四舍五入，消除浮点误差。
  * - 键盘（WAI-ARIA spinbutton）：↑ ↓ 步进，Shift 或 PageUp / PageDown ×10，Home / End 到 min / max。
  * - 按住按钮连续步进；到边界时对应按钮禁用。
  * - 用户输入越界的值，在原生 change 派发前就被夹回范围内，监听者拿到的是修正后的值。
- * 事件：按钮和键盘修改时派发原生 input、change，并在 input 上派发 nv:change { value }。
- * 实例：Nova.get(input, 'number-input') → { value, stepUp(n), stepDown(n), refresh(), destroy() }
+ * 事件：按钮和键盘修改时派发原生 input、change，并在 input 上派发 ds:change { value }。
+ * 实例：DomSprig.get(input, 'number-input') → { value, stepUp(n), stepDown(n), refresh(), destroy() }
  */
 (() => {
   const decimals = (n) => {
@@ -1370,8 +1370,8 @@
   };
   const fire = (el, type) => el.dispatchEvent(new Event(type, { bubbles: true }));
 
-  Nova.define('number-input', 'input.nv-number', (input) => {
-    const o = Nova.opts(input, { controls: 'stacked', precision: -1, incLabel: '增加', decLabel: '减少' });
+  DomSprig.define('number-input', 'input.ds-number', (input) => {
+    const o = DomSprig.opts(input, { controls: 'stacked', precision: -1, incLabel: '增加', decLabel: '减少' });
 
     const attr = (name) => {
       const v = input.getAttribute(name);
@@ -1400,24 +1400,24 @@
     /* —— 外框 —— */
     let box = input.parentElement;
     let wrapped = false;
-    if (!box || !box.classList.contains('nv-control')) {
-      box = Nova.h('div', { class: 'nv-control' });
+    if (!box || !box.classList.contains('ds-control')) {
+      box = DomSprig.h('div', { class: 'ds-control' });
       for (const k of ['size', 'variant']) if (input.dataset[k]) box.dataset[k] = input.dataset[k];
       input.before(box);
       box.append(input);
       wrapped = true;
     }
-    box.classList.add('nv-number-box');
+    box.classList.add('ds-number-box');
     box.dataset.controls = o.controls;
 
     const stacked = o.controls !== 'sides';
-    const mkBtn = (dir) => Nova.h('button', {
+    const mkBtn = (dir) => DomSprig.h('button', {
       type: 'button',
-      class: 'nv-number-btn',
+      class: 'ds-number-btn',
       'data-dir': dir > 0 ? 'up' : 'down',
       tabindex: '-1',
       'aria-label': dir > 0 ? o.incLabel : o.decLabel,
-      html: Nova.icon(stacked ? (dir > 0 ? 'chevron-up' : 'chevron-down') : (dir > 0 ? 'plus' : 'minus'), { size: stacked ? 12 : 15, stroke: stacked ? 2.4 : 2 }),
+      html: DomSprig.icon(stacked ? (dir > 0 ? 'chevron-up' : 'chevron-down') : (dir > 0 ? 'plus' : 'minus'), { size: stacked ? 12 : 15, stroke: stacked ? 2.4 : 2 }),
     });
     const up = mkBtn(1);
     const down = mkBtn(-1);
@@ -1426,7 +1426,7 @@
       box.prepend(down);
       box.append(up);
     } else if (o.controls !== 'none') {
-      steppers = Nova.h('span', { class: 'nv-number-steppers' }, up, down);
+      steppers = DomSprig.h('span', { class: 'ds-number-steppers' }, up, down);
       box.append(steppers);
     }
 
@@ -1448,7 +1448,7 @@
       if (emit) {
         fire(input, 'input');
         fire(input, 'change');
-        Nova.emit(input, 'nv:change', { value: read() });
+        DomSprig.emit(input, 'ds:change', { value: read() });
       }
     };
 
@@ -1511,7 +1511,7 @@
         if (next !== input.value) input.value = next;
       }
       sync();
-      Nova.emit(input, 'nv:change', { value: read() });
+      DomSprig.emit(input, 'ds:change', { value: read() });
     };
     // 某些浏览器在输入框获得焦点时滚轮会改值；只在聚焦且指针在框内时拦截
     const onWheel = (e) => {
@@ -1549,7 +1549,7 @@
         up.remove();
         down.remove();
         steppers?.remove();
-        box.classList.remove('nv-number-box');
+        box.classList.remove('ds-number-box');
         delete box.dataset.controls;
         if (wrapped) { box.before(input); box.remove(); }
       },
@@ -1560,7 +1560,7 @@
 ;
 /* src/components/pin-input/pin-input.js */
 /* DomSprig-UI · Pin Input
- * <input class="nv-pin" name="code" data-length="6" aria-label="验证码">
+ * <input class="ds-pin" name="code" data-length="6" aria-label="验证码">
  * 只有一个真实 input（透明地盖在格子上），所以下面这些都由浏览器原生完成：
  *   表单提交与校验、短信验证码自动填充（autocomplete="one-time-code"）、撤销、读屏朗读。
  * - data-length   位数，默认取 maxlength，再没有时为 6
@@ -1568,8 +1568,8 @@
  * - data-group    每 n 格插一个分隔符；data-mask 用圆点显示；placeholder 的第 i 个字符显示在第 i 个空格子里
  * - data-autosubmit 填满后自动提交所在表单
  * - 光标始终在末尾：输入向后填、退格从后删；Ctrl/⌘ + A 全选后输入会整体替换。
- * 事件：原生 input / change；另外派发 nv:change { value, complete }，填满时派发 nv:complete { value }。
- * 实例：Nova.get(input, 'pin-input') → { value, clear(), focus(), destroy() }
+ * 事件：原生 input / change；另外派发 ds:change { value, complete }，填满时派发 ds:complete { value }。
+ * 实例：DomSprig.get(input, 'pin-input') → { value, clear(), focus(), destroy() }
  */
 (() => {
   const FILTERS = {
@@ -1579,8 +1579,8 @@
   };
   const PATTERNS = { numeric: '[0-9]', alphanumeric: '[0-9A-Za-z]', any: '\\S' };
 
-  Nova.define('pin-input', 'input.nv-pin', (input) => {
-    const o = Nova.opts(input, { length: 0, type: 'numeric', group: 0, mask: false, autosubmit: false });
+  DomSprig.define('pin-input', 'input.ds-pin', (input) => {
+    const o = DomSprig.opts(input, { length: 0, type: 'numeric', group: 0, mask: false, autosubmit: false });
     const n = Math.max(1, o.length || (input.maxLength > 0 ? input.maxLength : 6));
     const type = FILTERS[o.type] ? o.type : 'numeric';
     const clean = (s) => String(s ?? '').replace(FILTERS[type], '').slice(0, n);
@@ -1601,13 +1601,13 @@
     ensure('autocorrect', 'off');
 
     /* —— 结构 —— */
-    const box = Nova.h('div', { class: 'nv-pin-box' });
+    const box = DomSprig.h('div', { class: 'ds-pin-box' });
     for (const k of ['size', 'variant']) if (input.dataset[k]) box.dataset[k] = input.dataset[k];
-    const slotsEl = Nova.h('div', { class: 'nv-pin-slots', 'aria-hidden': 'true' });
+    const slotsEl = DomSprig.h('div', { class: 'ds-pin-slots', 'aria-hidden': 'true' });
     const slots = [];
     for (let i = 0; i < n; i++) {
-      if (o.group > 0 && i > 0 && i % o.group === 0) slotsEl.append(Nova.h('span', { class: 'nv-pin-sep' }));
-      const s = Nova.h('span', { class: 'nv-pin-slot' });
+      if (o.group > 0 && i > 0 && i % o.group === 0) slotsEl.append(DomSprig.h('span', { class: 'ds-pin-sep' }));
+      const s = DomSprig.h('span', { class: 'ds-pin-slot' });
       slots.push(s);
       slotsEl.append(s);
     }
@@ -1653,9 +1653,9 @@
     const emitChange = (prevComplete) => {
       const value = input.value;
       const complete = value.length === n;
-      Nova.emit(input, 'nv:change', { value, complete });
+      DomSprig.emit(input, 'ds:change', { value, complete });
       if (complete && !prevComplete) {
-        Nova.emit(input, 'nv:complete', { value });
+        DomSprig.emit(input, 'ds:complete', { value });
         if (o.autosubmit && input.form) {
           if (input.form.requestSubmit) input.form.requestSubmit();
           else input.form.submit();
@@ -1755,8 +1755,8 @@
  * - data-name：生成文字头像。中文取最后两个字（xs 尺寸取一个），英文取前两个单词的首字母；
  *   色相由名字哈希得出，同名同色。写了 data-color 则不自动配色。
  * - 图片加载失败：回退为文字头像（名字取 data-name 或 img 的 alt），都没有时显示 user 图标。
- * - .nv-avatar-group[data-max]：最多显示 max 个，其余隐藏并在末尾追加 +N（title 列出被隐藏的名字）。
- * Nova.avatar.initials(name, max?) / Nova.avatar.hue(name)
+ * - .ds-avatar-group[data-max]：最多显示 max 个，其余隐藏并在末尾追加 +N（title 列出被隐藏的名字）。
+ * DomSprig.avatar.initials(name, max?) / DomSprig.avatar.hue(name)
  */
 (() => {
   const CJK = /[㐀-鿿豈-﫿]/;
@@ -1780,7 +1780,7 @@
       el.append(text);
       el.dataset.chars = String([...text].length);
     } else {
-      el.insertAdjacentHTML('beforeend', Nova.icon('user'));
+      el.insertAdjacentHTML('beforeend', DomSprig.icon('user'));
     }
     if (!el.matches('a, button') && !el.hasAttribute('aria-label')) {
       el.setAttribute('role', 'img');
@@ -1788,8 +1788,8 @@
     }
   }
 
-  Nova.define('avatar', '.nv-avatar', (el) => {
-    if (el.classList.contains('nv-avatar-more')) return {};
+  DomSprig.define('avatar', '.ds-avatar', (el) => {
+    if (el.classList.contains('ds-avatar-more')) return {};
     const img = el.querySelector(':scope > img');
     const name = el.dataset.name || img?.alt || '';
     if (name && !el.dataset.color) el.style.setProperty('--_hue', String(hue(name)));
@@ -1798,16 +1798,16 @@
       const fallback = () => paint(el, name);
       if (img.complete && img.getAttribute('src') && img.naturalWidth === 0) fallback();
       else img.addEventListener('error', fallback, { once: true });
-    } else if (!el.textContent.trim() && !el.querySelector('svg, [data-nv-icon]')) {
+    } else if (!el.textContent.trim() && !el.querySelector('svg, [data-ds-icon]')) {
       paint(el, name);
     }
     return {};
   });
 
-  Nova.define('avatar-group', '.nv-avatar-group', (el) => {
-    const avatars = () => [...el.querySelectorAll(':scope > .nv-avatar:not(.nv-avatar-more)')];
+  DomSprig.define('avatar-group', '.ds-avatar-group', (el) => {
+    const avatars = () => [...el.querySelectorAll(':scope > .ds-avatar:not(.ds-avatar-more)')];
     const refresh = () => {
-      el.querySelectorAll(':scope > .nv-avatar-more').forEach((m) => m.remove());
+      el.querySelectorAll(':scope > .ds-avatar-more').forEach((m) => m.remove());
       const items = avatars();
       if (el.dataset.size) items.forEach((a) => { a.dataset.size = el.dataset.size; });
       items.forEach((a) => { a.hidden = false; });
@@ -1816,8 +1816,8 @@
       const rest = items.slice(max);
       rest.forEach((a) => { a.hidden = true; });
       const names = rest.map((a) => a.dataset.name || a.querySelector('img')?.alt || '').filter(Boolean);
-      el.append(Nova.h('span', {
-        class: 'nv-avatar nv-avatar-more',
+      el.append(DomSprig.h('span', {
+        class: 'ds-avatar ds-avatar-more',
         role: 'img',
         'aria-label': `另有 ${rest.length} 人`,
         title: names.join('、') || null,
@@ -1828,31 +1828,31 @@
     refresh();
     const mo = new MutationObserver((records) => {
       const changed = records.some((r) => [...r.addedNodes, ...r.removedNodes]
-        .some((n) => n.nodeType === 1 && !n.classList.contains('nv-avatar-more')));
+        .some((n) => n.nodeType === 1 && !n.classList.contains('ds-avatar-more')));
       if (changed) refresh();
     });
     mo.observe(el, { childList: true });
     return { refresh, destroy() { mo.disconnect(); } };
   });
 
-  Nova.avatar = { initials, hue };
+  DomSprig.avatar = { initials, hue };
 })();
 
 ;
 /* src/components/tag/tag.js */
 /* DomSprig-UI · Tag
- * - [data-closable]：追加关闭按钮。点击先派发可取消的 nv:close，未取消则播放退场动画并移除；
+ * - [data-closable]：追加关闭按钮。点击先派发可取消的 ds:close，未取消则播放退场动画并移除；
  *   data-closable="hide" 时只隐藏（hidden），不移除。
- * - [data-checkable]（建议用 <button>）：点击切换 aria-pressed，派发 nv:change { checked }。
- * - .nv-tag-group：组内可选标签的值汇总，派发 nv:change { value: [...] }；data-single 单选（可再次点击取消，
+ * - [data-checkable]（建议用 <button>）：点击切换 aria-pressed，派发 ds:change { checked }。
+ * - .ds-tag-group：组内可选标签的值汇总，派发 ds:change { value: [...] }；data-single 单选（可再次点击取消，
  *   加 data-required 则至少保留一个）。标签的值取 data-value，没有时取文字。
- * Nova.tag.close(el) / Nova.tag.toggle(el, force?) / Nova.get(group, 'tag-group').value（可读写，写入不派发事件）
+ * DomSprig.tag.close(el) / DomSprig.tag.toggle(el, force?) / DomSprig.get(group, 'tag-group').value（可读写，写入不派发事件）
  */
 (() => {
   // 标签文字：跳过头像、图标、关闭按钮等装饰（文字头像本身也是文字，不能算进去）
-  const SKIP = '.nv-avatar, .nv-tag-close, svg, [aria-hidden="true"]';
+  const SKIP = '.ds-avatar, .ds-tag-close, svg, [aria-hidden="true"]';
   const label = (el) => {
-    const own = el.querySelector('.nv-tag-label');
+    const own = el.querySelector('.ds-tag-label');
     if (own) return own.textContent.trim();
     const copy = el.cloneNode(true);
     copy.querySelectorAll(SKIP).forEach((n) => n.remove());
@@ -1861,9 +1861,9 @@
   const valueOf = (el) => el.dataset.value ?? label(el);
 
   function close(el, { emit = true } = {}) {
-    if (emit && !Nova.emit(el, 'nv:close', { value: valueOf(el) })) return false;
+    if (emit && !DomSprig.emit(el, 'ds:close', { value: valueOf(el) })) return false;
     // 焦点挪到相邻的可聚焦标签，避免丢失
-    const next = el.nextElementSibling?.querySelector?.('.nv-tag-close') || el.previousElementSibling?.querySelector?.('.nv-tag-close');
+    const next = el.nextElementSibling?.querySelector?.('.ds-tag-close') || el.previousElementSibling?.querySelector?.('.ds-tag-close');
     const hadFocus = el.contains(document.activeElement);
     const parent = el.parentElement;
     const done = () => {
@@ -1871,7 +1871,7 @@
       else el.remove();
       if (hadFocus) (next || parent)?.focus?.();
     };
-    Nova.animateOut(el, done);
+    DomSprig.animateOut(el, done);
     return true;
   }
 
@@ -1879,17 +1879,17 @@
     const checked = force ?? el.getAttribute('aria-pressed') !== 'true';
     if (checked === (el.getAttribute('aria-pressed') === 'true')) return false;
     el.setAttribute('aria-pressed', String(checked));
-    if (emit) Nova.emit(el, 'nv:change', { checked, value: valueOf(el) });
+    if (emit) DomSprig.emit(el, 'ds:change', { checked, value: valueOf(el) });
     return true;
   }
 
-  Nova.define('tag', '.nv-tag', (el) => {
-    if ('closable' in el.dataset && !el.querySelector(':scope > .nv-tag-close')) {
-      const btn = Nova.h('button', {
+  DomSprig.define('tag', '.ds-tag', (el) => {
+    if ('closable' in el.dataset && !el.querySelector(':scope > .ds-tag-close')) {
+      const btn = DomSprig.h('button', {
         type: 'button',
-        class: 'nv-tag-close',
+        class: 'ds-tag-close',
         'aria-label': `移除 ${label(el)}`,
-        html: Nova.icon('x', { size: 12, stroke: 2.25 }),
+        html: DomSprig.icon('x', { size: 12, stroke: 2.25 }),
       });
       btn.addEventListener('click', (e) => { e.stopPropagation(); close(el); });
       el.append(btn);
@@ -1898,8 +1898,8 @@
       if (!el.hasAttribute('aria-pressed')) el.setAttribute('aria-pressed', 'false');
       if (!el.matches('button, a, [tabindex]')) { el.tabIndex = 0; el.setAttribute('role', 'button'); }
       const onClick = () => {
-        const group = el.closest('.nv-tag-group');
-        if (group && Nova.get(group, 'tag-group')) return; // 交给组处理
+        const group = el.closest('.ds-tag-group');
+        if (group && DomSprig.get(group, 'tag-group')) return; // 交给组处理
         if (el.disabled || el.getAttribute('aria-disabled') === 'true') return;
         toggle(el);
       };
@@ -1914,11 +1914,11 @@
     return { close: () => close(el) };
   });
 
-  Nova.define('tag-group', '.nv-tag-group', (group) => {
-    const items = () => [...group.querySelectorAll('.nv-tag[data-checkable]')];
+  DomSprig.define('tag-group', '.ds-tag-group', (group) => {
+    const items = () => [...group.querySelectorAll('.ds-tag[data-checkable]')];
     const value = () => items().filter((t) => t.getAttribute('aria-pressed') === 'true').map(valueOf);
     const onClick = (e) => {
-      const tag = e.target.closest('.nv-tag[data-checkable]');
+      const tag = e.target.closest('.ds-tag[data-checkable]');
       if (!tag || !group.contains(tag) || tag.disabled || tag.getAttribute('aria-disabled') === 'true') return;
       const on = tag.getAttribute('aria-pressed') === 'true';
       if ('single' in group.dataset) {
@@ -1926,9 +1926,9 @@
         items().forEach((t) => t !== tag && toggle(t, false, { emit: false }));
       }
       toggle(tag, !on, { emit: false });
-      Nova.emit(group, 'nv:change', { value: value() });
+      DomSprig.emit(group, 'ds:change', { value: value() });
     };
-    // 组内标签不单独派发 nv:change，只由组派发一次 { value: [...] }
+    // 组内标签不单独派发 ds:change，只由组派发一次 { value: [...] }
     group.addEventListener('click', onClick);
     if (!group.hasAttribute('role')) group.setAttribute('role', 'group');
     return {
@@ -1941,25 +1941,25 @@
     };
   });
 
-  Nova.tag = { close, toggle };
+  DomSprig.tag = { close, toggle };
 })();
 
 ;
 /* src/components/tag-input/tag-input.js */
 /* DomSprig-UI · Tag Input
- * <div class="nv-tag-input" data-name="tags" data-value="设计,前端" data-placeholder="输入后回车" aria-label="标签"></div>
+ * <div class="ds-tag-input" data-name="tags" data-value="设计,前端" data-placeholder="输入后回车" aria-label="标签"></div>
  * 回车或分隔符（默认逗号，中文逗号同样生效）把输入变成标签；输入框为空时按退格先选中最后一个标签，再按一次删除。
  * 每个标签对应一个隐藏 input[name]，表单提交得到 tags=设计&tags=前端；没有 data-name 时不生成隐藏域。
  * 粘贴 "a, b, c" 或多行文字一次变多个标签。容器加 aria-disabled="true" 或 .is-disabled 时禁用。
- * 事件：nv:add { value, values }（可取消）、nv:remove { value, values }（可取消）、nv:change { values }、
- *       nv:invalid { value, reason }，reason 取 duplicate | pattern | max | maxlength。
- * 实例：Nova.get(el, 'tag-input') → { value, add(v), remove(v), clear(), focus(), destroy() }
+ * 事件：ds:add { value, values }（可取消）、ds:remove { value, values }（可取消）、ds:change { values }、
+ *       ds:invalid { value, reason }，reason 取 duplicate | pattern | max | maxlength。
+ * 实例：DomSprig.get(el, 'tag-input') → { value, add(v), remove(v), clear(), focus(), destroy() }
  */
 (() => {
   const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&');
 
-  Nova.define('tag-input', '.nv-tag-input', (el) => {
-    const o = Nova.opts(el, {
+  DomSprig.define('tag-input', '.ds-tag-input', (el) => {
+    const o = DomSprig.opts(el, {
       name: '', value: '', placeholder: '', separator: ',', max: 0, maxLength: 0,
       duplicates: false, caseSensitive: false, pattern: '', variant: 'soft', color: '', size: '',
     });
@@ -1971,14 +1971,14 @@
     const key = (s) => (o.caseSensitive ? s : s.toLocaleLowerCase());
     const split = (s) => String(s ?? '').split(splitRe).map((x) => x.trim()).filter(Boolean);
 
-    el.classList.add('nv-control');
+    el.classList.add('ds-control');
     if (o.size) el.dataset.size = o.size;
     if (!el.hasAttribute('role')) el.setAttribute('role', 'group');
     const disabled = el.classList.contains('is-disabled') || el.getAttribute('aria-disabled') === 'true';
 
-    const input = Nova.h('input', {
+    const input = DomSprig.h('input', {
       type: 'text',
-      class: 'nv-tag-input-field',
+      class: 'ds-tag-input-field',
       placeholder: o.placeholder || null,
       autocomplete: 'off',
       spellcheck: 'false',
@@ -1990,16 +1990,16 @@
 
     const items = []; // { value, tag, hidden }
     const values = () => items.map((it) => it.value);
-    const emitChange = () => Nova.emit(el, 'nv:change', { values: values() });
+    const emitChange = () => DomSprig.emit(el, 'ds:change', { values: values() });
     const syncFull = () => el.classList.toggle('is-full', o.max > 0 && items.length >= o.max);
 
     const removeAt = (i, emit = true) => {
       const it = items[i];
       if (!it) return false;
-      if (emit && !Nova.emit(el, 'nv:remove', { value: it.value, values: values().filter((_, k) => k !== i) })) return false;
+      if (emit && !DomSprig.emit(el, 'ds:remove', { value: it.value, values: values().filter((_, k) => k !== i) })) return false;
       items.splice(i, 1);
       it.hidden?.remove();
-      if (emit) Nova.animateOut(it.tag, () => it.tag.remove());
+      if (emit) DomSprig.animateOut(it.tag, () => it.tag.remove());
       else it.tag.remove();
       syncFull();
       if (emit) emitChange();
@@ -2007,19 +2007,19 @@
     };
 
     const makeTag = (value) => {
-      const btn = Nova.h('button', {
+      const btn = DomSprig.h('button', {
         type: 'button',
-        class: 'nv-tag-close',
+        class: 'ds-tag-close',
         'aria-label': `移除 ${value}`,
         disabled: disabled || null,
-        html: Nova.icon('x', { size: 11, stroke: 2.25 }),
+        html: DomSprig.icon('x', { size: 11, stroke: 2.25 }),
       });
-      const tag = Nova.h('span', {
-        class: 'nv-tag',
+      const tag = DomSprig.h('span', {
+        class: 'ds-tag',
         'data-variant': o.variant,
         'data-color': o.color || null,
         'data-value': value,
-      }, Nova.h('span', { class: 'nv-tag-label', title: value }, value), btn);
+      }, DomSprig.h('span', { class: 'ds-tag-label', title: value }, value), btn);
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         if (removeAt(items.findIndex((it) => it.tag === tag))) input.focus();
@@ -2030,14 +2030,14 @@
     const add = (raw, emit = true) => {
       const value = String(raw ?? '').trim();
       if (!value) return false;
-      const reject = (reason) => { if (emit) Nova.emit(el, 'nv:invalid', { value, reason }); return false; };
+      const reject = (reason) => { if (emit) DomSprig.emit(el, 'ds:invalid', { value, reason }); return false; };
       if (o.max > 0 && items.length >= o.max) return reject('max');
       if (o.maxLength > 0 && [...value].length > o.maxLength) return reject('maxlength');
       if (pattern && !pattern.test(value)) return reject('pattern');
       if (!o.duplicates && items.some((it) => key(it.value) === key(value))) return reject('duplicate');
-      if (emit && !Nova.emit(el, 'nv:add', { value, values: [...values(), value] })) return false;
+      if (emit && !DomSprig.emit(el, 'ds:add', { value, values: [...values(), value] })) return false;
       const tag = makeTag(value);
-      const hidden = o.name ? Nova.h('input', { type: 'hidden', name: o.name, value }) : null;
+      const hidden = o.name ? DomSprig.h('input', { type: 'hidden', name: o.name, value }) : null;
       input.before(tag);
       if (hidden) el.append(hidden);
       items.push({ value, tag, hidden });
@@ -2119,7 +2119,7 @@
         form?.removeEventListener('reset', onReset);
         reset([]);
         input.remove();
-        el.classList.remove('nv-control', 'is-full');
+        el.classList.remove('ds-control', 'is-full');
       },
     };
   });
@@ -2128,18 +2128,18 @@
 ;
 /* src/components/rating/rating.js */
 /* DomSprig-UI · Rating
- * <div class="nv-rating" data-name="score" data-value="3.5" data-half aria-label="评分"></div>
+ * <div class="ds-rating" data-name="score" data-value="3.5" data-half aria-label="评分"></div>
  * 每颗星是一个原生 radio（半星模式左右各一个，值为 n-0.5 和 n），表单提交、方向键、读屏都由浏览器完成。
  * JS 只做三件事：按 data-value 生成 radio、用 --_fill 画填充比例、悬停时预览。
  * - data-max 几颗星（默认 5）；data-value 初始分；data-half 允许半星；data-clearable 再点当前值清空。
  * - data-readonly 只读（radio 禁用）；容器上的 disabled 属性或 .is-disabled 同样禁用。
  * - data-show-value 在末尾显示当前分数。
- * 事件：原生 change；另外派发 nv:change { value }。
- * 实例：Nova.get(el, 'rating') → { value, clear(), destroy() }
+ * 事件：原生 change；另外派发 ds:change { value }。
+ * 实例：DomSprig.get(el, 'rating') → { value, clear(), destroy() }
  */
 (() => {
-  Nova.define('rating', '.nv-rating', (el) => {
-    const o = Nova.opts(el, {
+  DomSprig.define('rating', '.ds-rating', (el) => {
+    const o = DomSprig.opts(el, {
       name: '',
       value: 0,
       max: 5,
@@ -2151,15 +2151,15 @@
       color: '',
     });
     const max = Math.max(1, o.max);
-    const name = o.name || Nova.uid('nv-rating');
+    const name = o.name || DomSprig.uid('ds-rating');
     if (!el.hasAttribute('role')) el.setAttribute('role', 'radiogroup');
 
     const inputs = [];
     for (let i = 1; i <= max; i++) {
-      const item = Nova.h('span', { class: 'nv-rating-item' });
+      const item = DomSprig.h('span', { class: 'ds-rating-item' });
       const steps = o.half ? [i - 0.5, i] : [i];
       for (const v of steps) {
-        const input = Nova.h('input', {
+        const input = DomSprig.h('input', {
           type: 'radio',
           name,
           value: String(v),
@@ -2172,7 +2172,7 @@
       el.append(item);
     }
 
-    const valueEl = o.showValue ? Nova.h('span', { class: 'nv-rating-value', 'aria-hidden': 'true' }) : null;
+    const valueEl = o.showValue ? DomSprig.h('span', { class: 'ds-rating-value', 'aria-hidden': 'true' }) : null;
     if (valueEl) el.append(valueEl);
 
     const current = () => {
@@ -2182,7 +2182,7 @@
 
     /* —— 填充 —— */
     const paint = (value) => {
-      el.querySelectorAll('.nv-rating-item').forEach((item, idx) => {
+      el.querySelectorAll('.ds-rating-item').forEach((item, idx) => {
         const star = idx + 1;
         const fill = Math.max(0, Math.min(1, value - (star - 1)));
         item.style.setProperty('--_fill', String(fill));
@@ -2193,7 +2193,7 @@
     /* —— 悬停预览 —— */
     const clearPreview = () => {
       el.classList.remove('is-preview');
-      el.querySelectorAll('.nv-rating-item').forEach((item) => {
+      el.querySelectorAll('.ds-rating-item').forEach((item) => {
         item.removeAttribute('data-preview');
         item.removeAttribute('data-hover');
         item.style.removeProperty('--_hover-fill');
@@ -2203,7 +2203,7 @@
       if (o.readonly || input.disabled) return;
       const v = Number(input.value);
       el.classList.add('is-preview');
-      el.querySelectorAll('.nv-rating-item').forEach((item, idx) => {
+      el.querySelectorAll('.ds-rating-item').forEach((item, idx) => {
         const star = idx + 1;
         const fill = Math.max(0, Math.min(1, v - (star - 1)));
         item.style.setProperty('--_hover-fill', String(fill));
@@ -2216,7 +2216,7 @@
     const onChange = (e) => {
       if (e.target.type !== 'radio') return;
       paint(current());
-      Nova.emit(el, 'nv:change', { value: current() });
+      DomSprig.emit(el, 'ds:change', { value: current() });
     };
     // clearable：再点当前选中的 radio 时清空。radio 的 click 在 change 之后，checked 已经是 true。
     const onClick = (e) => {
@@ -2226,7 +2226,7 @@
         input.checked = false;
         delete input.dataset.wasChecked;
         paint(0);
-        Nova.emit(el, 'nv:change', { value: 0 });
+        DomSprig.emit(el, 'ds:change', { value: 0 });
       }
     };
     const onPointerDown = (e) => {
@@ -2275,7 +2275,7 @@
         el.removeEventListener('pointerover', onOver);
         el.removeEventListener('pointerleave', onLeave);
         form?.removeEventListener('reset', onReset);
-        el.querySelectorAll('.nv-rating-item, .nv-rating-value').forEach((n) => n.remove());
+        el.querySelectorAll('.ds-rating-item, .ds-rating-value').forEach((n) => n.remove());
       },
     };
   });
@@ -2284,14 +2284,14 @@
 ;
 /* src/components/select/select.js */
 /* DomSprig-UI · Select
- * 增强 <select data-nv-select>：原生 select 保留（视觉隐藏）并双向同步，表单提交与 input/change 事件照常。
+ * 增强 <select data-ds-select>：原生 select 保留（视觉隐藏）并双向同步，表单提交与 input/change 事件照常。
  * 单选 / 多选（multiple）、占位、说明（option[data-desc]）、图标（option[data-icon]）、分组（optgroup）、
  * 禁用项、搜索（data-search）、清除（data-clearable）、尺寸（data-size）、错误（aria-invalid）、禁用。
- * 程序化改值后调用 Nova.select.refresh(el)；增删 option、改 disabled 会自动同步。
+ * 程序化改值后调用 DomSprig.select.refresh(el)；增删 option、改 disabled 会自动同步。
  */
 (() => {
-  const { Nova } = window;
-  const { h } = Nova;
+  const { DomSprig } = window;
+  const { h } = DomSprig;
 
   const DEFAULTS = {
     placeholder: '',
@@ -2310,20 +2310,20 @@
   const labelOf = (o) => (o.label || o.textContent || '').trim();
   const isPlaceholder = (o) => o.value === '';
 
-  Nova.define('select', 'select[data-nv-select]', (sel) => {
-    const id = Nova.uid('nv-select');
+  DomSprig.define('select', 'select[data-ds-select]', (sel) => {
+    const id = DomSprig.uid('ds-select');
     const listId = `${id}-list`;
-    let opt = Nova.opts(sel, DEFAULTS);
+    let opt = DomSprig.opts(sel, DEFAULTS);
     let multiple = sel.multiple;
 
     /* —— 触发器 —— */
-    const valueBox = h('span', { class: 'nv-select-value', id: `${id}-value` });
-    const clearBtn = h('span', { class: 'nv-control-btn nv-select-clear', 'aria-hidden': 'true', html: Nova.icon('x', { size: 14 }), hidden: true });
-    const arrow = h('span', { class: 'nv-select-arrow', 'aria-hidden': 'true', html: Nova.icon('chevron-down') });
+    const valueBox = h('span', { class: 'ds-select-value', id: `${id}-value` });
+    const clearBtn = h('span', { class: 'ds-control-btn ds-select-clear', 'aria-hidden': 'true', html: DomSprig.icon('x', { size: 14 }), hidden: true });
+    const arrow = h('span', { class: 'ds-select-arrow', 'aria-hidden': 'true', html: DomSprig.icon('chevron-down') });
     const trigger = h('button', {
       type: 'button',
       id: `${id}-trigger`,
-      class: 'nv-control nv-select-trigger',
+      class: 'ds-control ds-select-trigger',
       role: 'combobox',
       'aria-haspopup': 'listbox',
       'aria-expanded': 'false',
@@ -2332,7 +2332,7 @@
 
     // 可访问名称 = 标签 + 当前值（aria-labelledby 引用自身时取自身的 aria-label）
     const labels = [...(sel.labels || [])];
-    labels.forEach((l) => { if (!l.id) l.id = Nova.uid('nv-label'); });
+    labels.forEach((l) => { if (!l.id) l.id = DomSprig.uid('ds-label'); });
     const ownLabel = sel.getAttribute('aria-label');
     if (ownLabel) trigger.setAttribute('aria-label', ownLabel);
     const nameIds = labels.length ? labels.map((l) => l.id) : ownLabel ? [trigger.id] : [];
@@ -2341,7 +2341,7 @@
 
     const prevTabIndex = sel.getAttribute('tabindex');
     sel.after(trigger);
-    sel.classList.add('nv-select-native');
+    sel.classList.add('ds-select-native');
     sel.setAttribute('tabindex', '-1');
     sel.setAttribute('aria-hidden', 'true');
 
@@ -2356,7 +2356,7 @@
     let suppressClick = false;
 
     const activeTargets = () => [trigger, searchInput].filter(Boolean);
-    const nav = Nova.roving(() => (list ? list.querySelectorAll('[role="option"]') : []), {
+    const nav = DomSprig.roving(() => (list ? list.querySelectorAll('[role="option"]') : []), {
       onChange(el) {
         for (const t of activeTargets()) {
           if (el) t.setAttribute('aria-activedescendant', el.id);
@@ -2377,27 +2377,27 @@
       const list = chosen();
       const parts = [];
       if (!list.length) {
-        parts.push(h('span', { class: 'nv-select-placeholder' }, placeholderText()));
+        parts.push(h('span', { class: 'ds-select-placeholder' }, placeholderText()));
       } else if (!multiple) {
         const o = list[0];
-        const icon = o.dataset.icon && Nova.icon(o.dataset.icon);
-        if (icon) parts.push(h('span', { class: 'nv-select-icon', html: icon }));
-        parts.push(h('span', { class: 'nv-select-label', title: labelOf(o) }, labelOf(o)));
+        const icon = o.dataset.icon && DomSprig.icon(o.dataset.icon);
+        if (icon) parts.push(h('span', { class: 'ds-select-icon', html: icon }));
+        parts.push(h('span', { class: 'ds-select-label', title: labelOf(o) }, labelOf(o)));
       } else {
         const max = opt.maxTags > 0 ? opt.maxTags : Infinity;
         list.slice(0, max).forEach((o) => {
           const locked = o.disabled || (o.parentElement && o.parentElement.disabled);
-          parts.push(h('span', { class: 'nv-select-tag', title: labelOf(o) },
-            h('span', { class: 'nv-select-tag-text' }, labelOf(o)),
+          parts.push(h('span', { class: 'ds-select-tag', title: labelOf(o) },
+            h('span', { class: 'ds-select-tag-text' }, labelOf(o)),
             !locked && !trigger.disabled && h('span', {
-              class: 'nv-select-tag-remove',
+              class: 'ds-select-tag-remove',
               'aria-hidden': 'true',
               title: `${opt.removeText} ${labelOf(o)}`,
               'data-index': o.index,
-              html: Nova.icon('x', { size: 12, stroke: 2.5 }),
+              html: DomSprig.icon('x', { size: 12, stroke: 2.5 }),
             })));
         });
-        if (list.length > max) parts.push(h('span', { class: 'nv-select-tag', 'data-more': '' }, `+${list.length - max}`));
+        if (list.length > max) parts.push(h('span', { class: 'ds-select-tag', 'data-more': '' }, `+${list.length - max}`));
       }
       valueBox.replaceChildren(...parts);
       trigger.toggleAttribute('data-multiple', multiple);
@@ -2407,7 +2407,7 @@
     }
 
     function sync() {
-      opt = Nova.opts(sel, DEFAULTS);
+      opt = DomSprig.opts(sel, DEFAULTS);
       const wasMultiple = multiple;
       multiple = sel.multiple;
       trigger.disabled = sel.matches(':disabled');
@@ -2429,20 +2429,20 @@
       if (isPlaceholder(o) || o.hidden) return null;
       const label = labelOf(o);
       const disabled = o.disabled || groupDisabled;
-      const icon = o.dataset.icon && Nova.icon(o.dataset.icon);
+      const icon = o.dataset.icon && DomSprig.icon(o.dataset.icon);
       const el = h('div', {
-        class: 'nv-item nv-select-option',
+        class: 'ds-item ds-select-option',
         role: 'option',
         id: `${id}-opt-${o.index}`,
         'aria-selected': String(o.selected),
         'aria-disabled': disabled ? 'true' : null,
         'data-text': label,
       },
-        multiple && h('span', { class: 'nv-select-checkbox', 'aria-hidden': 'true', html: Nova.icon('check', { size: 12, stroke: 3 }) }),
-        icon && h('span', { class: 'nv-item-icon', html: icon }),
-        h('span', { class: 'nv-item-label', title: label }, label),
-        o.dataset.desc && h('span', { class: 'nv-item-desc' }, o.dataset.desc),
-        !multiple && h('span', { class: 'nv-item-check', 'aria-hidden': 'true', html: Nova.icon('check') }));
+        multiple && h('span', { class: 'ds-select-checkbox', 'aria-hidden': 'true', html: DomSprig.icon('check', { size: 12, stroke: 3 }) }),
+        icon && h('span', { class: 'ds-item-icon', html: icon }),
+        h('span', { class: 'ds-item-label', title: label }, label),
+        o.dataset.desc && h('span', { class: 'ds-item-desc' }, o.dataset.desc),
+        !multiple && h('span', { class: 'ds-item-check', 'aria-hidden': 'true', html: DomSprig.icon('check') }));
       itemMap.set(el, o);
       return el;
     }
@@ -2453,11 +2453,11 @@
       const nodes = [];
       for (const child of sel.children) {
         if (child.tagName === 'OPTGROUP') {
-          const gid = Nova.uid('nv-select-group');
+          const gid = DomSprig.uid('ds-select-group');
           const items = [...child.children].filter((c) => c.tagName === 'OPTION').map((o) => makeItem(o, child.disabled)).filter(Boolean);
           if (!items.length) continue;
-          nodes.push(h('div', { class: 'nv-select-group', role: 'group', 'aria-labelledby': gid },
-            h('div', { class: 'nv-panel-label', id: gid, role: 'presentation' }, child.label), items));
+          nodes.push(h('div', { class: 'ds-select-group', role: 'group', 'aria-labelledby': gid },
+            h('div', { class: 'ds-panel-label', id: gid, role: 'presentation' }, child.label), items));
         } else if (child.tagName === 'OPTION') {
           const el = makeItem(child, false);
           if (el) nodes.push(el);
@@ -2481,7 +2481,7 @@
         const hay = `${labelOf(o)} ${o.dataset.desc || ''} ${o.value}`.toLowerCase();
         el.hidden = !!q && !hay.includes(q);
       }
-      list.querySelectorAll('.nv-select-group').forEach((g) => {
+      list.querySelectorAll('.ds-select-group').forEach((g) => {
         g.hidden = ![...g.querySelectorAll('[role="option"]')].some((x) => !x.hidden);
       });
       updateEmpty();
@@ -2489,12 +2489,12 @@
       floating && floating.update();
     }
     function build() {
-      panel = h('div', { class: 'nv-panel nv-select-panel', 'data-size': opt.size || null });
+      panel = h('div', { class: 'ds-panel ds-select-panel', 'data-size': opt.size || null });
       searchInput = null;
       if (opt.search) {
         searchInput = h('input', {
           type: 'text',
-          class: 'nv-select-search-input',
+          class: 'ds-select-search-input',
           role: 'combobox',
           'aria-autocomplete': 'list',
           'aria-expanded': 'true',
@@ -2506,18 +2506,18 @@
         });
         searchInput.addEventListener('input', () => filter());
         searchInput.addEventListener('keydown', (e) => onOpenKey(e, true));
-        panel.append(h('div', { class: 'nv-select-search' },
-          h('span', { class: 'nv-select-search-icon', 'aria-hidden': 'true', html: Nova.icon('search') }), searchInput));
+        panel.append(h('div', { class: 'ds-select-search' },
+          h('span', { class: 'ds-select-search-icon', 'aria-hidden': 'true', html: DomSprig.icon('search') }), searchInput));
       }
       list = h('div', {
-        class: 'nv-select-list nv-scroll',
+        class: 'ds-select-list ds-scroll',
         role: 'listbox',
         id: listId,
         tabindex: '-1',
         'aria-labelledby': nameIds.length ? nameIds.join(' ') : null,
         'aria-multiselectable': multiple ? 'true' : null,
       });
-      empty = h('div', { class: 'nv-panel-empty nv-select-empty' });
+      empty = h('div', { class: 'ds-panel-empty ds-select-empty' });
       panel.append(list, empty);
       rebuildList();
       // 保持焦点在触发器 / 搜索框，点击选项不抢焦点
@@ -2541,7 +2541,7 @@
         offset: 6,
         onDismiss: (reason) => close({ restoreFocus: reason === 'escape' }),
       };
-      floating = Nova.floating(panel, trigger, floatOpts);
+      floating = DomSprig.floating(panel, trigger, floatOpts);
       // 记住首次展开的方向：搜索过滤导致高度变化时不来回跳
       floatOpts.placement = `${panel.dataset.side || 'bottom'}-${opt.placement.split('-')[1] || 'start'}`;
       trigger.setAttribute('aria-expanded', 'true');
@@ -2553,7 +2553,7 @@
         searchInput.focus({ preventScroll: true });
         if (char) { searchInput.value = char; filter(); }
       } else if (char) nav.type(char);
-      Nova.emit(sel, 'nv:open');
+      DomSprig.emit(sel, 'ds:open');
     }
     function close({ restoreFocus = false } = {}) {
       if (!floating) return;
@@ -2563,7 +2563,7 @@
       floating = null;
       trigger.setAttribute('aria-expanded', 'false');
       if (restoreFocus || focusInside) trigger.focus({ preventScroll: true });
-      Nova.emit(sel, 'nv:close');
+      DomSprig.emit(sel, 'ds:close');
     }
     const toggle = () => (floating ? close() : open());
 
@@ -2662,9 +2662,9 @@
     });
     trigger.addEventListener('click', (e) => {
       if (suppressClick) { suppressClick = false; return; }
-      const rm = e.target.closest('.nv-select-tag-remove');
+      const rm = e.target.closest('.ds-select-tag-remove');
       if (rm) { removeOption(sel.options[Number(rm.dataset.index)]); return; }
-      if (e.target.closest('.nv-select-clear')) { clear(); return; }
+      if (e.target.closest('.ds-select-clear')) { clear(); return; }
       toggle();
     });
 
@@ -2703,7 +2703,7 @@
         sel.removeEventListener('change', onNativeChange);
         form && form.removeEventListener('reset', onReset);
         trigger.remove();
-        sel.classList.remove('nv-select-native');
+        sel.classList.remove('ds-select-native');
         sel.removeAttribute('aria-hidden');
         if (prevTabIndex == null) sel.removeAttribute('tabindex');
         else sel.setAttribute('tabindex', prevTabIndex);
@@ -2711,8 +2711,8 @@
     };
   });
 
-  const inst = (el) => Nova.get(el, 'select');
-  Nova.select = {
+  const inst = (el) => DomSprig.get(el, 'select');
+  DomSprig.select = {
     /** 程序化修改 select 的值 / 选项后调用，同步触发器与面板 */
     refresh: (el) => inst(el) && inst(el).refresh(),
     open: (el) => inst(el) && inst(el).open(),
@@ -2723,32 +2723,32 @@
 ;
 /* src/components/combobox/combobox.js */
 /* DomSprig-UI · Combobox 自动补全
- * <input class="nv-combobox" list="cities" aria-label="城市">  +  <datalist id="cities"><option value="北京">首都</option></datalist>
- * 增强后 input 包进 .nv-control.nv-combobox-box，浏览器原生的 datalist 下拉换成 .nv-panel 建议面板。
+ * <input class="ds-combobox" list="cities" aria-label="城市">  +  <datalist id="cities"><option value="北京">首都</option></datalist>
+ * 增强后 input 包进 .ds-control.ds-combobox-box，浏览器原生的 datalist 下拉换成 .ds-panel 建议面板。
  * 按 option 的 value 做不区分大小写的包含匹配，匹配段加粗；option 的文字或 label 作为右侧说明，data-icon 显示图标。
  * datalist 内容变化会自动刷新（适合边输入边请求远程建议）。
  * data-clearable   有值时显示清除按钮
  * data-empty       无匹配时的提示，默认「无匹配项」；"none" 表示不提示，直接收起
  * data-min-length  至少输入几个字符才弹出，默认 0
  * data-size        sm | md | lg
- * 事件：选中或清除时派发原生 input / change；选中时派发 nv:select { value, label }
- * 实例：Nova.get(input, 'combobox') → { open(), close(), refresh(), destroy() }
+ * 事件：选中或清除时派发原生 input / change；选中时派发 ds:select { value, label }
+ * 实例：DomSprig.get(input, 'combobox') → { open(), close(), refresh(), destroy() }
  */
 (() => {
-  const { h } = Nova;
+  const { h } = DomSprig;
 
   // 匹配段包进 <mark>，其余保持纯文本节点，不拼 HTML
   const highlight = (text, q) => {
     const i = q ? text.toLowerCase().indexOf(q.toLowerCase()) : -1;
     if (i < 0) return [text];
-    return [text.slice(0, i), h('mark', { class: 'nv-combobox-mark' }, text.slice(i, i + q.length)), text.slice(i + q.length)];
+    return [text.slice(0, i), h('mark', { class: 'ds-combobox-mark' }, text.slice(i, i + q.length)), text.slice(i + q.length)];
   };
 
-  Nova.define('combobox', 'input.nv-combobox', (input) => {
-    const o = Nova.opts(input, { clearable: false, empty: '无匹配项', minLength: 0, size: '' });
+  DomSprig.define('combobox', 'input.ds-combobox', (input) => {
+    const o = DomSprig.opts(input, { clearable: false, empty: '无匹配项', minLength: 0, size: '' });
     const listAttr = input.getAttribute('list');
     const autoAttr = input.getAttribute('autocomplete');
-    const listId = Nova.uid('nv-combobox-list');
+    const listId = DomSprig.uid('ds-combobox-list');
     const datalist = () => (listAttr ? document.getElementById(listAttr) : null);
 
     // 去掉 list 属性，避免原生建议和自定义面板同时出现
@@ -2759,11 +2759,11 @@
     input.setAttribute('aria-expanded', 'false');
     input.setAttribute('aria-controls', listId);
 
-    const box = h('span', { class: 'nv-control nv-combobox-box', 'data-size': o.size || null });
+    const box = h('span', { class: 'ds-control ds-combobox-box', 'data-size': o.size || null });
     const clearBtn = o.clearable
-      ? h('button', { type: 'button', class: 'nv-combobox-clear', tabindex: '-1', 'aria-label': '清除', hidden: true, html: Nova.icon('x') })
+      ? h('button', { type: 'button', class: 'ds-combobox-clear', tabindex: '-1', 'aria-label': '清除', hidden: true, html: DomSprig.icon('x') })
       : null;
-    const arrow = listAttr ? h('span', { class: 'nv-combobox-arrow', 'aria-hidden': 'true', html: Nova.icon('chevron-down') }) : null;
+    const arrow = listAttr ? h('span', { class: 'ds-combobox-arrow', 'aria-hidden': 'true', html: DomSprig.icon('chevron-down') }) : null;
     input.before(box);
     box.append(input);
     if (clearBtn) box.append(clearBtn);
@@ -2777,7 +2777,7 @@
     let silent = false; // 自己派发 input 事件时不重新过滤
     let typed = false; // 用户输入过、还没选中或主动关闭；datalist 异步填充后据此自动弹出
 
-    const nav = Nova.roving(() => (list ? list.querySelectorAll('[role="option"]') : []), {
+    const nav = DomSprig.roving(() => (list ? list.querySelectorAll('[role="option"]') : []), {
       typeahead: false, // 字符键交给输入框，不做首字母跳转
       onChange: (el) => {
         if (el) input.setAttribute('aria-activedescendant', el.id);
@@ -2802,13 +2802,13 @@
     /* —— 面板 —— */
     function build() {
       list = h('div', {
-        class: 'nv-combobox-list nv-scroll',
+        class: 'ds-combobox-list ds-scroll',
         role: 'listbox',
         id: listId,
         'aria-label': input.getAttribute('aria-label') || null,
       });
-      empty = h('div', { class: 'nv-combobox-empty', hidden: true });
-      panel = h('div', { class: 'nv-panel nv-combobox-panel', 'data-size': o.size || null }, list, empty);
+      empty = h('div', { class: 'ds-combobox-empty', hidden: true });
+      panel = h('div', { class: 'ds-panel ds-combobox-panel', 'data-size': o.size || null }, list, empty);
       // 点面板不让输入框失焦
       panel.addEventListener('mousedown', (e) => e.preventDefault());
       list.addEventListener('pointermove', (e) => {
@@ -2832,19 +2832,19 @@
         const value = op.value;
         const label = op.label.trim();
         const desc = label && label !== value ? label : '';
-        const icon = op.dataset.icon ? Nova.icon(op.dataset.icon) : '';
+        const icon = op.dataset.icon ? DomSprig.icon(op.dataset.icon) : '';
         return h('div', {
-          class: 'nv-item nv-combobox-option',
+          class: 'ds-item ds-combobox-option',
           role: 'option',
           id: `${listId}-${i}`,
           'aria-selected': String(value === input.value),
           'aria-disabled': op.disabled ? 'true' : null,
           'data-value': value,
         },
-        icon ? h('span', { class: 'nv-item-icon', 'aria-hidden': 'true', html: icon }) : null,
-        h('span', { class: 'nv-item-label' }, highlight(value, q)),
-        desc ? h('span', { class: 'nv-item-desc' }, desc) : null,
-        h('span', { class: 'nv-item-check', 'aria-hidden': 'true', html: Nova.icon('check') }));
+        icon ? h('span', { class: 'ds-item-icon', 'aria-hidden': 'true', html: icon }) : null,
+        h('span', { class: 'ds-item-label' }, highlight(value, q)),
+        desc ? h('span', { class: 'ds-item-desc' }, desc) : null,
+        h('span', { class: 'ds-item-check', 'aria-hidden': 'true', html: DomSprig.icon('check') }));
       }));
       list.hidden = !hits.length;
       empty.hidden = hits.length > 0 || o.empty === 'none';
@@ -2861,7 +2861,7 @@
       build();
       if (!render()) { panel = list = empty = null; return false; }
       floatOpts = { placement: 'bottom-start', offset: 6, onDismiss: () => { typed = false; close(); } };
-      floating = Nova.floating(panel, box, floatOpts);
+      floating = DomSprig.floating(panel, box, floatOpts);
       // 记住首次展开的方向，过滤导致高度变化时不上下跳
       floatOpts.placement = `${panel.dataset.side || 'bottom'}-start`;
       input.setAttribute('aria-expanded', 'true');
@@ -2887,13 +2887,13 @@
     function choose(item) {
       if (!item || item.getAttribute('aria-disabled') === 'true') return;
       const value = item.dataset.value;
-      const label = item.querySelector('.nv-item-desc')?.textContent || '';
+      const label = item.querySelector('.ds-item-desc')?.textContent || '';
       typed = false;
       close();
       if (input.value !== value) { input.value = value; fire(); }
       syncClear();
       input.focus({ preventScroll: true });
-      Nova.emit(input, 'nv:select', { value, label });
+      DomSprig.emit(input, 'ds:select', { value, label });
     }
 
     /* —— 事件 —— */
@@ -3002,15 +3002,15 @@
 ;
 /* src/components/datepicker/datepicker.js */
 /* DomSprig-UI · DatePicker
- * <input type="date" data-nv-date>             日期        值 YYYY-MM-DD
- * <input type="datetime-local" data-nv-date>   日期时间    值 YYYY-MM-DDTHH:mm（本地时间）
- * <input data-nv-date-range name="period">     日期范围    值 YYYY-MM-DD/YYYY-MM-DD（ISO 8601 区间）
+ * <input type="date" data-ds-date>             日期        值 YYYY-MM-DD
+ * <input type="datetime-local" data-ds-date>   日期时间    值 YYYY-MM-DDTHH:mm（本地时间）
+ * <input data-ds-date-range name="period">     日期范围    值 YYYY-MM-DD/YYYY-MM-DD（ISO 8601 区间）
  * 原生 input 保留（视觉隐藏），值与 input/change 事件照常；读取 min / max（按天限制）。
- * 命令式：Nova.datepicker(el, { presets, disabledDate, ... })  Nova.datepicker.refresh(el)
+ * 命令式：DomSprig.datepicker(el, { presets, disabledDate, ... })  DomSprig.datepicker.refresh(el)
  */
 (() => {
-  const { Nova } = window;
-  const { h } = Nova;
+  const { DomSprig } = window;
+  const { h } = DomSprig;
 
   /* ————————— 日期工具（全部按本地时间、零点） ————————— */
   const pad = (n) => String(n).padStart(2, '0');
@@ -3092,21 +3092,21 @@
     nextDecadeText: '下一个十年',
   };
   const PLACEHOLDER = { date: '年/月/日', datetime: '年/月/日 --:--', range: '开始日期 – 结束日期' };
-  const jsOptions = new WeakMap(); // Nova.datepicker(el, opts) 先于初始化调用时暂存
+  const jsOptions = new WeakMap(); // DomSprig.datepicker(el, opts) 先于初始化调用时暂存
 
-  Nova.define('datepicker', 'input[data-nv-date], input[data-nv-date-range]', (nat) => {
-    const range = nat.hasAttribute('data-nv-date-range');
+  DomSprig.define('datepicker', 'input[data-ds-date], input[data-ds-date-range]', (nat) => {
+    const range = nat.hasAttribute('data-ds-date-range');
     const time = !range && nat.type === 'datetime-local';
     const kind = range ? 'range' : time ? 'datetime' : 'date';
-    const id = Nova.uid('nv-date');
+    const id = DomSprig.uid('ds-date');
     let opt = {};
     let min = null;
     let max = null;
     let presets = [];
 
     function readOpts() {
-      opt = { ...Nova.opts(nat, DEFAULTS), ...(jsOptions.get(nat) || {}) };
-      opt.minuteStep = Nova.clamp(Math.floor(opt.minuteStep) || 1, 1, 30);
+      opt = { ...DomSprig.opts(nat, DEFAULTS), ...(jsOptions.get(nat) || {}) };
+      opt.minuteStep = DomSprig.clamp(Math.floor(opt.minuteStep) || 1, 1, 30);
       opt.weekStart = Number(opt.weekStart) === 0 ? 0 : 1;
       min = toDate(nat.getAttribute('min'));
       max = toDate(nat.getAttribute('max'));
@@ -3128,7 +3128,7 @@
     const input = h('input', {
       type: 'text',
       id: `${id}-input`,
-      class: 'nv-date-input',
+      class: 'ds-date-input',
       role: 'combobox',
       'aria-haspopup': 'dialog',
       'aria-expanded': 'false',
@@ -3136,20 +3136,20 @@
       autocomplete: 'off',
       spellcheck: 'false',
     });
-    const clearBtn = h('button', { type: 'button', class: 'nv-control-btn nv-date-clear', tabindex: '-1', html: Nova.icon('x', { size: 14 }), hidden: true });
-    const toggleBtn = h('button', { type: 'button', class: 'nv-control-btn nv-date-toggle', tabindex: '-1', html: Nova.icon('calendar') });
-    const live = h('span', { class: 'nv-sr-only', 'aria-live': 'polite' });
-    const control = h('div', { class: 'nv-control nv-date', 'data-kind': kind }, input, clearBtn, toggleBtn, live);
+    const clearBtn = h('button', { type: 'button', class: 'ds-control-btn ds-date-clear', tabindex: '-1', html: DomSprig.icon('x', { size: 14 }), hidden: true });
+    const toggleBtn = h('button', { type: 'button', class: 'ds-control-btn ds-date-toggle', tabindex: '-1', html: DomSprig.icon('calendar') });
+    const live = h('span', { class: 'ds-sr-only', 'aria-live': 'polite' });
+    const control = h('div', { class: 'ds-control ds-date', 'data-kind': kind }, input, clearBtn, toggleBtn, live);
 
     const labels = [...(nat.labels || [])];
-    labels.forEach((l) => { if (!l.id) l.id = Nova.uid('nv-label'); });
+    labels.forEach((l) => { if (!l.id) l.id = DomSprig.uid('ds-label'); });
     if (labels.length) input.setAttribute('aria-labelledby', labels.map((l) => l.id).join(' '));
     else if (nat.getAttribute('aria-label')) input.setAttribute('aria-label', nat.getAttribute('aria-label'));
     if (nat.getAttribute('aria-describedby')) input.setAttribute('aria-describedby', nat.getAttribute('aria-describedby'));
 
     const prevTabIndex = nat.getAttribute('tabindex');
     nat.after(control);
-    nat.classList.add('nv-date-native');
+    nat.classList.add('ds-date-native');
     nat.setAttribute('tabindex', '-1');
     nat.setAttribute('aria-hidden', 'true');
 
@@ -3225,7 +3225,7 @@
       clearTimeout(flashTimer);
       control.setAttribute('data-flash', '');
       live.textContent = opt.invalidText;
-      Nova.emit(nat, 'nv:invalid', { text });
+      DomSprig.emit(nat, 'ds:invalid', { text });
       flashTimer = setTimeout(() => { control.removeAttribute('data-flash'); live.textContent = ''; }, 1400);
     }
     /** 把输入框文字应用为值；非法时还原并提示。返回是否成功 */
@@ -3292,25 +3292,25 @@
     }
 
     const navBtn = (dir, label, act) => h('button', {
-      type: 'button', class: 'nv-date-nav', 'aria-label': label, 'data-act': act, tabindex: '-1',
-      html: Nova.icon(dir < 0 ? 'chevron-left' : 'chevron-right'),
+      type: 'button', class: 'ds-date-nav', 'aria-label': label, 'data-act': act, tabindex: '-1',
+      html: DomSprig.icon(dir < 0 ? 'chevron-left' : 'chevron-right'),
     });
 
     function dayCell(d, monthIndex, idx) {
       const outside = d.getMonth() !== monthIndex;
-      if (outside && range && months > 1) return h('div', { role: 'gridcell', class: 'nv-date-cell', 'data-empty': '' });
+      if (outside && range && months > 1) return h('div', { role: 'gridcell', class: 'ds-date-cell', 'data-empty': '' });
       const t = today();
       const label = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 星期${WEEK[d.getDay()]}${same(d, t) ? '，今天' : ''}`;
       const off = isDisabled(d);
       const cell = h('div', {
         role: 'gridcell',
-        class: 'nv-date-cell',
+        class: 'ds-date-cell',
         id: `${id}-c${idx}-${key(d)}`,
         'data-outside': outside ? '' : null,
         'aria-disabled': off ? 'true' : null,
       }, h('button', {
         type: 'button',
-        class: 'nv-date-day',
+        class: 'ds-date-day',
         tabindex: '-1',
         'aria-label': label,
         'data-today': same(d, t) ? '' : null,
@@ -3323,24 +3323,24 @@
     function dayView(m, idx) {
       const first = mk(m.getFullYear(), m.getMonth(), 1);
       const lead = (first.getDay() - opt.weekStart + 7) % 7;
-      const head = h('div', { class: 'nv-date-head' },
-        idx === 0 ? navBtn(-1, opt.prevMonthText, 'prev') : h('span', { class: 'nv-date-nav-gap' }),
-        h('div', { class: 'nv-date-title' },
-          h('button', { type: 'button', class: 'nv-date-title-btn', 'data-act': 'year', 'data-cal': idx, tabindex: '-1' }, `${m.getFullYear()}年`),
-          h('button', { type: 'button', class: 'nv-date-title-btn', 'data-act': 'month', 'data-cal': idx, tabindex: '-1' }, `${m.getMonth() + 1}月`)),
-        idx === months - 1 ? navBtn(1, opt.nextMonthText, 'next') : h('span', { class: 'nv-date-nav-gap' }));
-      const weekdays = h('div', { role: 'row', class: 'nv-date-week' },
+      const head = h('div', { class: 'ds-date-head' },
+        idx === 0 ? navBtn(-1, opt.prevMonthText, 'prev') : h('span', { class: 'ds-date-nav-gap' }),
+        h('div', { class: 'ds-date-title' },
+          h('button', { type: 'button', class: 'ds-date-title-btn', 'data-act': 'year', 'data-cal': idx, tabindex: '-1' }, `${m.getFullYear()}年`),
+          h('button', { type: 'button', class: 'ds-date-title-btn', 'data-act': 'month', 'data-cal': idx, tabindex: '-1' }, `${m.getMonth() + 1}月`)),
+        idx === months - 1 ? navBtn(1, opt.nextMonthText, 'next') : h('span', { class: 'ds-date-nav-gap' }));
+      const weekdays = h('div', { role: 'row', class: 'ds-date-week' },
         Array.from({ length: 7 }, (_, i) => {
           const wd = (i + opt.weekStart) % 7;
           return h('span', { role: 'columnheader', 'aria-label': `星期${WEEK[wd]}`, 'data-weekend': wd === 0 || wd === 6 ? '' : null }, WEEK[wd]);
         }));
       const rows = [];
       for (let r = 0; r < 6; r++) {
-        rows.push(h('div', { role: 'row', class: 'nv-date-row' },
+        rows.push(h('div', { role: 'row', class: 'ds-date-row' },
           Array.from({ length: 7 }, (_, c) => dayCell(mk(m.getFullYear(), m.getMonth(), 1 - lead + r * 7 + c), m.getMonth(), idx))));
       }
-      return h('div', { class: 'nv-date-cal' }, head,
-        h('div', { role: 'grid', class: 'nv-date-grid', 'aria-label': `${m.getFullYear()}年${m.getMonth() + 1}月` }, weekdays, rows));
+      return h('div', { class: 'ds-date-cal' }, head,
+        h('div', { role: 'grid', class: 'ds-date-grid', 'aria-label': `${m.getFullYear()}年${m.getMonth() + 1}月` }, weekdays, rows));
     }
 
     function pickerView() {
@@ -3350,23 +3350,23 @@
       let title;
       let cells;
       if (year) {
-        title = h('button', { type: 'button', class: 'nv-date-title-btn', 'data-act': 'year', tabindex: '-1' }, `${modeYear}年`);
+        title = h('button', { type: 'button', class: 'ds-date-title-btn', 'data-act': 'year', tabindex: '-1' }, `${modeYear}年`);
         cells = Array.from({ length: 12 }, (_, i) => {
           const off = (min && key(monthEnd(mk(modeYear, i, 1))) < key(min)) || (max && key(mk(modeYear, i, 1)) > key(max));
           return h('button', {
-            type: 'button', class: 'nv-date-pick', tabindex: '-1', 'data-month': i, disabled: !!off,
+            type: 'button', class: 'ds-date-pick', tabindex: '-1', 'data-month': i, disabled: !!off,
             'aria-pressed': String(!!sel && sel.getFullYear() === modeYear && sel.getMonth() === i),
             'data-today': t.getFullYear() === modeYear && t.getMonth() === i ? '' : null,
           }, `${i + 1}月`);
         });
       } else {
         const start = Math.floor(modeYear / 10) * 10;
-        title = h('span', { class: 'nv-date-title-text' }, `${start} – ${start + 9}`);
+        title = h('span', { class: 'ds-date-title-text' }, `${start} – ${start + 9}`);
         cells = Array.from({ length: 12 }, (_, i) => {
           const y = start - 1 + i;
           const off = (min && y < min.getFullYear()) || (max && y > max.getFullYear());
           return h('button', {
-            type: 'button', class: 'nv-date-pick', tabindex: '-1', 'data-year': y, disabled: !!off,
+            type: 'button', class: 'ds-date-pick', tabindex: '-1', 'data-year': y, disabled: !!off,
             'data-outside': i === 0 || i === 11 ? '' : null,
             'aria-pressed': String(!!sel && sel.getFullYear() === y),
             'data-today': t.getFullYear() === y ? '' : null,
@@ -3374,12 +3374,12 @@
         });
       }
       const step = year ? 1 : 10;
-      return h('div', { class: 'nv-date-cal nv-date-cal-wide' },
-        h('div', { class: 'nv-date-head' },
+      return h('div', { class: 'ds-date-cal ds-date-cal-wide' },
+        h('div', { class: 'ds-date-head' },
           navBtn(-1, year ? opt.prevYearText : opt.prevDecadeText, `prev-${step}`),
-          h('div', { class: 'nv-date-title' }, title),
+          h('div', { class: 'ds-date-title' }, title),
           navBtn(1, year ? opt.nextYearText : opt.nextDecadeText, `next-${step}`)),
-        h('div', { class: 'nv-date-picks', 'data-kind': mode }, cells));
+        h('div', { class: 'ds-date-picks', 'data-kind': mode }, cells));
     }
 
     function renderCals() {
@@ -3418,7 +3418,7 @@
       }
       panel.toggleAttribute('data-pending', !!anchor);
       let activeId = null;
-      for (const cell of cals.querySelectorAll('.nv-date-cell[id]')) {
+      for (const cell of cals.querySelectorAll('.ds-date-cell[id]')) {
         const d = cell._date;
         const k = key(d);
         let selected = false;
@@ -3443,10 +3443,10 @@
 
     /* —— 时间列 —— */
     function buildTime() {
-      const col = (unit, list, label) => h('div', { class: 'nv-date-time-col' },
-        h('div', { class: 'nv-date-time-head', 'aria-hidden': 'true' }, label),
-        h('div', { class: 'nv-date-time-list nv-scroll', role: 'listbox', 'aria-label': label, 'data-unit': unit },
-          list.map((n) => h('div', { role: 'option', class: 'nv-date-time-item', 'data-unit': unit, 'data-n': n, 'aria-selected': 'false' }, pad(n)))));
+      const col = (unit, list, label) => h('div', { class: 'ds-date-time-col' },
+        h('div', { class: 'ds-date-time-head', 'aria-hidden': 'true' }, label),
+        h('div', { class: 'ds-date-time-list ds-scroll', role: 'listbox', 'aria-label': label, 'data-unit': unit },
+          list.map((n) => h('div', { role: 'option', class: 'ds-date-time-item', 'data-unit': unit, 'data-n': n, 'aria-selected': 'false' }, pad(n)))));
       const minutes = [];
       for (let i = 0; i < 60; i += opt.minuteStep) minutes.push(i);
       if (value && !minutes.includes(value.m)) { minutes.push(value.m); minutes.sort((a, b) => a - b); }
@@ -3457,18 +3457,18 @@
     }
     function paintTime() {
       if (!timeBox) return;
-      for (const it of timeBox.querySelectorAll('.nv-date-time-item')) {
+      for (const it of timeBox.querySelectorAll('.ds-date-time-item')) {
         const on = !!value && value[it.dataset.unit] === Number(it.dataset.n);
         it.setAttribute('aria-selected', String(on));
       }
     }
     function centerTime(smooth) {
       if (!timeBox) return;
-      for (const list of timeBox.querySelectorAll('.nv-date-time-list')) {
+      for (const list of timeBox.querySelectorAll('.ds-date-time-list')) {
         const it = list.querySelector('[aria-selected="true"]');
         if (!it) continue;
         const top = it.offsetTop - list.clientHeight / 2 + it.offsetHeight / 2;
-        list.scrollTo({ top, behavior: smooth && !Nova.reducedMotion() ? 'smooth' : 'auto' });
+        list.scrollTo({ top, behavior: smooth && !DomSprig.reducedMotion() ? 'smooth' : 'auto' });
       }
     }
     function setTime(unit, n) {
@@ -3496,12 +3496,12 @@
 
     /* —— 面板构建 —— */
     const footBtn = (act, text, variant) => h('button', {
-      type: 'button', class: 'nv-btn nv-date-foot-btn', 'data-size': 'xs', 'data-variant': variant || null,
+      type: 'button', class: 'ds-btn ds-date-foot-btn', 'data-size': 'xs', 'data-variant': variant || null,
       'data-color': variant === 'ghost' ? 'neutral' : null, 'data-act': act, tabindex: '-1',
     }, text);
     function build() {
       panel = h('div', {
-        class: 'nv-panel nv-date-panel',
+        class: 'ds-panel ds-date-panel',
         id: `${id}-panel`,
         role: 'dialog',
         'aria-label': opt.label,
@@ -3509,27 +3509,27 @@
       });
       presetBox = null;
       if (range && presets.length) {
-        presetBox = h('div', { class: 'nv-date-presets', role: 'group', 'aria-label': '快捷选择' },
-          presets.map((p) => { const b = h('button', { type: 'button', class: 'nv-date-preset', tabindex: '-1', 'aria-pressed': 'false' }, p.label); b._preset = p; return b; }));
+        presetBox = h('div', { class: 'ds-date-presets', role: 'group', 'aria-label': '快捷选择' },
+          presets.map((p) => { const b = h('button', { type: 'button', class: 'ds-date-preset', tabindex: '-1', 'aria-pressed': 'false' }, p.label); b._preset = p; return b; }));
         panel.append(presetBox);
       }
-      cals = h('div', { class: 'nv-date-cals', 'data-months': months });
-      const body = h('div', { class: 'nv-date-body' }, cals);
+      cals = h('div', { class: 'ds-date-cals', 'data-months': months });
+      const body = h('div', { class: 'ds-date-body' }, cals);
       timeBox = null;
       if (time) {
-        timeBox = h('div', { class: 'nv-date-time' });
+        timeBox = h('div', { class: 'ds-date-time' });
         body.append(timeBox);
       }
       status = null;
       const left = range
-        ? (status = h('span', { class: 'nv-date-status', 'aria-live': 'polite' }))
+        ? (status = h('span', { class: 'ds-date-status', 'aria-live': 'polite' }))
         : footBtn('clear', opt.clearText, 'ghost');
-      const right = h('div', { class: 'nv-date-foot-actions' });
+      const right = h('div', { class: 'ds-date-foot-actions' });
       if (range) right.append(footBtn('clear', opt.clearText, 'ghost'));
       else if (time) right.append(footBtn('today', opt.nowText, 'ghost'), footBtn('ok', opt.okText));
       else right.append(footBtn('today', opt.todayText, 'soft'));
-      foot = h('div', { class: 'nv-date-foot' }, left, right);
-      panel.append(h('div', { class: 'nv-date-main' }, body, foot));
+      foot = h('div', { class: 'ds-date-foot' }, left, right);
+      panel.append(h('div', { class: 'ds-date-main' }, body, foot));
       renderCals();
       if (time) buildTime();
       paintFoot();
@@ -3538,18 +3538,18 @@
       panel.addEventListener('click', onPanelClick);
       panel.addEventListener('pointerover', (e) => {
         if (!range || !anchor) return;
-        const cell = e.target.closest('.nv-date-cell[id]');
+        const cell = e.target.closest('.ds-date-cell[id]');
         if (cell && cell.getAttribute('aria-disabled') !== 'true' && !same(cell._date, hover)) { hover = cell._date; paint(); }
       });
       panel.addEventListener('pointerleave', () => { if (range && anchor && hover) { hover = null; paint(); } });
     }
 
     function onPanelClick(e) {
-      const btn = e.target.closest('button, .nv-date-time-item');
+      const btn = e.target.closest('button, .ds-date-time-item');
       if (!btn || btn.disabled) return;
       const act = btn.dataset.act;
-      if (btn.classList.contains('nv-date-day')) { pick(btn.parentElement._date); return; }
-      if (btn.classList.contains('nv-date-time-item')) { setTime(btn.dataset.unit, Number(btn.dataset.n)); return; }
+      if (btn.classList.contains('ds-date-day')) { pick(btn.parentElement._date); return; }
+      if (btn.classList.contains('ds-date-time-item')) { setTime(btn.dataset.unit, Number(btn.dataset.n)); return; }
       if (btn._preset) { applyPreset(btn._preset); return; }
       if (btn.dataset.month != null) {
         view = addMonths(mk(modeYear, Number(btn.dataset.month), 1), -modeCal);
@@ -3631,7 +3631,7 @@
     function open() {
       if (floating || nat.disabled || nat.readOnly) return;
       readOpts();
-      months = range ? (opt.months > 0 ? Nova.clamp(opt.months, 1, 3) : window.innerWidth >= 700 ? 2 : 1) : 1;
+      months = range ? (opt.months > 0 ? DomSprig.clamp(opt.months, 1, 3) : window.innerWidth >= 700 ? 2 : 1) : 1;
       mode = 'day';
       anchor = null;
       hover = null;
@@ -3640,7 +3640,7 @@
       view = monthStart(cursor);
       if (range && value && months > 1 && key(monthStart(value.end)) > key(addMonths(view, months - 1))) view = monthStart(value.start);
       build();
-      floating = Nova.floating(panel, control, {
+      floating = DomSprig.floating(panel, control, {
         placement: opt.placement,
         offset: 6,
         onDismiss: (reason) => {
@@ -3651,7 +3651,7 @@
       input.setAttribute('aria-expanded', 'true');
       control.classList.add('is-focused');
       requestAnimationFrame(() => centerTime(false));
-      Nova.emit(nat, 'nv:open');
+      DomSprig.emit(nat, 'ds:open');
     }
     function close() {
       if (!floating) return;
@@ -3668,7 +3668,7 @@
       input.setAttribute('aria-expanded', 'false');
       input.removeAttribute('aria-activedescendant');
       if (document.activeElement !== input) control.classList.remove('is-focused');
-      Nova.emit(nat, 'nv:close');
+      DomSprig.emit(nat, 'ds:close');
     }
 
     /* —— 键盘（焦点始终在输入框） —— */
@@ -3787,7 +3787,7 @@
         nat.removeEventListener('input', onNativeEvent);
         form && form.removeEventListener('reset', onReset);
         control.remove();
-        nat.classList.remove('nv-date-native');
+        nat.classList.remove('ds-date-native');
         nat.removeAttribute('aria-hidden');
         if (prevTabIndex == null) nat.removeAttribute('tabindex');
         else nat.setAttribute('tabindex', prevTabIndex);
@@ -3797,33 +3797,33 @@
 
   const inst = (el) => {
     if (typeof el === 'string') el = document.querySelector(el);
-    return el ? Nova.get(el, 'datepicker') : null;
+    return el ? DomSprig.get(el, 'datepicker') : null;
   };
   /**
-   * Nova.datepicker(el, options) → 实例。options 覆盖同名 data-*，另支持：
+   * DomSprig.datepicker(el, options) → 实例。options 覆盖同名 data-*，另支持：
    *   presets: ['today', '7d', ...] 或 [{ label, value: (today) => [start, end] }]，false 关闭
    *   disabledDate: (date) => boolean   额外禁用某些日期
    */
-  Nova.datepicker = (el, options = {}) => {
+  DomSprig.datepicker = (el, options = {}) => {
     if (typeof el === 'string') el = document.querySelector(el);
     if (!el) return null;
     jsOptions.set(el, { ...(jsOptions.get(el) || {}), ...options });
-    Nova.init(el);
+    DomSprig.init(el);
     const i = inst(el);
     i && i.refresh();
     return i;
   };
-  Nova.datepicker.refresh = (el) => inst(el) && inst(el).refresh();
-  Nova.datepicker.open = (el) => inst(el) && inst(el).open();
-  Nova.datepicker.close = (el) => inst(el) && inst(el).close();
-  Nova.datepicker.presets = PRESETS;
+  DomSprig.datepicker.refresh = (el) => inst(el) && inst(el).refresh();
+  DomSprig.datepicker.open = (el) => inst(el) && inst(el).open();
+  DomSprig.datepicker.close = (el) => inst(el) && inst(el).close();
+  DomSprig.datepicker.presets = PRESETS;
 })();
 
 ;
 /* src/components/upload/upload.js */
 /* DomSprig-UI · Upload 文件上传
- * <div class="nv-upload" data-multiple data-accept="image/*" data-max-size="5MB" data-max-count="3"></div>
- * 容器里没有触发器时自动生成拖拽区；放一个 <button> 则点按钮选择文件，同时放 .nv-upload-dragger 则两者都可用。
+ * <div class="ds-upload" data-multiple data-accept="image/*" data-max-size="5MB" data-max-count="3"></div>
+ * 容器里没有触发器时自动生成拖拽区；放一个 <button> 则点按钮选择文件，同时放 .ds-upload-dragger 则两者都可用。
  * 支持点击选择、拖拽、在拖拽区获得焦点时粘贴（Ctrl+V 截图）。
  * 内部有一个隐藏的原生 input[type=file]，选中的文件会同步回它（DataTransfer），表单提交照常带上文件。
  *   data-name        input 的 name
@@ -3835,14 +3835,14 @@
  *   data-title / data-hint  拖拽区文案，hint 默认按 accept 与 max-size 生成
  *   data-action      设了就自动用 XHR 上传到该地址（POST，字段名 data-field，默认 file）
  *   data-disabled    禁用
- * 事件：nv:add { file }（可取消）、nv:remove { file }（可取消）、nv:change { files }、
- *       nv:reject { file, reason }，reason 取 type | size | count；
- *       有 data-action 时另有 nv:success { file, response }、nv:error { file, status }
- * 实例：Nova.get(el, 'upload') → { files, add(files), remove(file), clear(), open(),
+ * 事件：ds:add { file }（可取消）、ds:remove { file }（可取消）、ds:change { files }、
+ *       ds:reject { file, reason }，reason 取 type | size | count；
+ *       有 data-action 时另有 ds:success { file, response }、ds:error { file, status }
+ * 实例：DomSprig.get(el, 'upload') → { files, add(files), remove(file), clear(), open(),
  *       setProgress(file, percent), setStatus(file, 'ready'|'uploading'|'done'|'error', message?), destroy() }
  */
 (() => {
-  const { h } = Nova;
+  const { h } = DomSprig;
   const UNITS = { b: 1, kb: 1024, mb: 1024 ** 2, gb: 1024 ** 3 };
 
   const parseSize = (v) => {
@@ -3869,8 +3869,8 @@
   };
   const isImage = (file) => /^image\//.test(file.type || '');
 
-  Nova.define('upload', '.nv-upload', (el) => {
-    const o = Nova.opts(el, {
+  DomSprig.define('upload', '.ds-upload', (el) => {
+    const o = DomSprig.opts(el, {
       name: '', multiple: false, accept: '', maxSize: '', maxCount: 0, list: 'text',
       title: '', hint: '', action: '', field: 'file',
     });
@@ -3880,7 +3880,7 @@
 
     const input = h('input', {
       type: 'file',
-      class: 'nv-upload-input',
+      class: 'ds-upload-input',
       name: o.name || null,
       accept: o.accept || null,
       multiple: o.multiple || null,
@@ -3890,11 +3890,11 @@
     el.append(input);
 
     // 触发器：已有按钮 / 已有拖拽区；都没有就生成拖拽区
-    const buttons = [...el.querySelectorAll(':scope > button, :scope > .nv-btn, [data-upload-trigger]')];
-    let dragger = el.querySelector(':scope > .nv-upload-dragger');
+    const buttons = [...el.querySelectorAll(':scope > button, :scope > .ds-btn, [data-upload-trigger]')];
+    let dragger = el.querySelector(':scope > .ds-upload-dragger');
     const createdDragger = !dragger && !buttons.length;
     if (createdDragger) {
-      dragger = h('div', { class: 'nv-upload-dragger' });
+      dragger = h('div', { class: 'ds-upload-dragger' });
       el.prepend(dragger);
     }
     if (dragger) {
@@ -3906,20 +3906,20 @@
         if (o.accept) tips.push(`支持 ${o.accept.replace(/\s*,\s*/g, ' / ')}`);
         if (maxSize) tips.push(`单个不超过 ${formatSize(maxSize)}`);
         if (o.multiple && maxCount) tips.push(`最多 ${maxCount} 个`);
-        const title = h('div', { class: 'nv-upload-title' });
+        const title = h('div', { class: 'ds-upload-title' });
         if (o.title) title.textContent = o.title;
         else title.append('拖拽文件到这里，或 ', h('em', {}, '点击选择'));
         const hint = o.hint || tips.join('，');
         dragger.append(
-          h('div', { class: 'nv-upload-icon', 'aria-hidden': 'true', html: Nova.icon('cloud-upload', { size: 22 }) }),
+          h('div', { class: 'ds-upload-icon', 'aria-hidden': 'true', html: DomSprig.icon('cloud-upload', { size: 22 }) }),
           title,
         );
-        if (hint) dragger.append(h('div', { class: 'nv-upload-hint' }, hint));
+        if (hint) dragger.append(h('div', { class: 'ds-upload-hint' }, hint));
       }
     }
 
     const list = o.list === 'none' ? null : h('ul', {
-      class: 'nv-upload-list',
+      class: 'ds-upload-list',
       'data-variant': o.list === 'picture' ? 'picture' : null,
       'aria-live': 'polite',
     });
@@ -3950,30 +3950,30 @@
       if (!it.li) return;
       it.li.dataset.status = it.status;
       it.li.style.setProperty('--value', { ready: 0, uploading: it.progress }[it.status] ?? 100);
-      it.li.querySelector('.nv-upload-meta').textContent = metaText(it);
+      it.li.querySelector('.ds-upload-meta').textContent = metaText(it);
     };
 
     const renderItem = (it) => {
       if (!list) return;
-      const thumb = h('span', { class: 'nv-upload-thumb', 'aria-hidden': 'true' });
+      const thumb = h('span', { class: 'ds-upload-thumb', 'aria-hidden': 'true' });
       if (isImage(it.file)) {
         it.url = URL.createObjectURL(it.file);
         thumb.append(h('img', { src: it.url, alt: '' }));
       } else {
-        thumb.innerHTML = Nova.icon('file', { size: 18 });
+        thumb.innerHTML = DomSprig.icon('file', { size: 18 });
       }
       const rm = h('button', {
         type: 'button',
-        class: 'nv-upload-remove',
+        class: 'ds-upload-remove',
         'aria-label': `移除 ${it.file.name}`,
-        html: Nova.icon(o.list === 'picture' ? 'x' : 'trash', { size: 15 }),
+        html: DomSprig.icon(o.list === 'picture' ? 'x' : 'trash', { size: 15 }),
       });
       rm.addEventListener('click', () => removeItem(it));
-      it.li = h('li', { class: 'nv-upload-item' },
+      it.li = h('li', { class: 'ds-upload-item' },
         thumb,
-        h('span', { class: 'nv-upload-main' },
-          h('span', { class: 'nv-upload-name', title: it.file.name }, it.file.name),
-          h('span', { class: 'nv-upload-meta' })),
+        h('span', { class: 'ds-upload-main' },
+          h('span', { class: 'ds-upload-name', title: it.file.name }, it.file.name),
+          h('span', { class: 'ds-upload-meta' })),
         rm);
       list.append(it.li);
       paint(it);
@@ -3984,18 +3984,18 @@
       if (it.url) URL.revokeObjectURL(it.url);
       if (it.li) {
         const li = it.li;
-        Nova.animateOut(li, () => li.remove());
+        DomSprig.animateOut(li, () => li.remove());
       }
     };
 
     function removeItem(it, emit = true) {
       const i = items.indexOf(it);
       if (i < 0) return false;
-      if (emit && !Nova.emit(el, 'nv:remove', { file: it.file })) return false;
+      if (emit && !DomSprig.emit(el, 'ds:remove', { file: it.file })) return false;
       items.splice(i, 1);
       dropItem(it);
       syncInput();
-      if (emit) Nova.emit(el, 'nv:change', { files: files() });
+      if (emit) DomSprig.emit(el, 'ds:change', { files: files() });
       return true;
     }
 
@@ -4013,16 +4013,16 @@
         it.xhr = null;
         if (xhr.status >= 200 && xhr.status < 300) {
           setStatus(it.file, 'done');
-          Nova.emit(el, 'nv:success', { file: it.file, response: xhr.response });
+          DomSprig.emit(el, 'ds:success', { file: it.file, response: xhr.response });
         } else {
           setStatus(it.file, 'error', `上传失败（${xhr.status}）`);
-          Nova.emit(el, 'nv:error', { file: it.file, status: xhr.status });
+          DomSprig.emit(el, 'ds:error', { file: it.file, status: xhr.status });
         }
       });
       xhr.addEventListener('error', () => {
         it.xhr = null;
         setStatus(it.file, 'error', '网络错误');
-        Nova.emit(el, 'nv:error', { file: it.file, status: 0 });
+        DomSprig.emit(el, 'ds:error', { file: it.file, status: 0 });
       });
       xhr.open('POST', o.action);
       xhr.send(fd);
@@ -4032,17 +4032,17 @@
       if (disabled()) return [];
       const incoming = [...(input_ || [])].filter((f) => f instanceof File);
       const added = [];
-      const reject = (file, reason) => Nova.emit(el, 'nv:reject', { file, reason });
+      const reject = (file, reason) => DomSprig.emit(el, 'ds:reject', { file, reason });
       for (const file of incoming) {
         if (!accepts(file, o.accept)) { reject(file, 'type'); continue; }
         if (maxSize && file.size > maxSize) { reject(file, 'size'); continue; }
         // 单选模式：新文件替换旧文件
         if (!o.multiple && items.length) {
-          if (!Nova.emit(el, 'nv:add', { file })) continue;
+          if (!DomSprig.emit(el, 'ds:add', { file })) continue;
           items.splice(0).forEach(dropItem);
         } else {
           if (maxCount && items.length >= maxCount) { reject(file, 'count'); continue; }
-          if (!Nova.emit(el, 'nv:add', { file })) continue;
+          if (!DomSprig.emit(el, 'ds:add', { file })) continue;
         }
         const it = { file, status: 'ready', progress: 0, message: '', li: null, url: null, xhr: null };
         items.push(it);
@@ -4052,7 +4052,7 @@
       }
       if (added.length) {
         syncInput();
-        Nova.emit(el, 'nv:change', { files: files() });
+        DomSprig.emit(el, 'ds:change', { files: files() });
         if (o.action) added.forEach((f) => send(find(f)));
       }
       return added;
@@ -4061,7 +4061,7 @@
     function setProgress(file, pct) {
       const it = find(file);
       if (!it) return;
-      it.progress = Nova.clamp(Number(pct) || 0, 0, 100);
+      it.progress = DomSprig.clamp(Number(pct) || 0, 0, 100);
       if (it.progress >= 100) { it.status = 'done'; it.message = ''; }
       else it.status = 'uploading';
       paint(it);
@@ -4119,7 +4119,7 @@
       add(pasted);
     };
     const form = el.closest('form');
-    const onReset = () => { items.splice(0).forEach(dropItem); Nova.emit(el, 'nv:change', { files: [] }); };
+    const onReset = () => { items.splice(0).forEach(dropItem); DomSprig.emit(el, 'ds:change', { files: [] }); };
 
     input.addEventListener('change', onInputChange);
     buttons.forEach((b) => b.addEventListener('click', onTrigger));
@@ -4140,7 +4140,7 @@
         if (!items.length) return;
         items.splice(0).forEach(dropItem);
         syncInput();
-        Nova.emit(el, 'nv:change', { files: [] });
+        DomSprig.emit(el, 'ds:change', { files: [] });
       },
       open,
       setProgress,
@@ -4169,14 +4169,14 @@
 ;
 /* src/components/pagination/pagination.js */
 /* DomSprig-UI · Pagination
- * 声明式：<nav class="nv-pagination" data-total="250" data-page="1" data-page-size="10"></nav>（自动渲染）
- * 命令式：const p = Nova.pagination(el, { total, page, pageSize, onChange })
+ * 声明式：<nav class="ds-pagination" data-total="250" data-page="1" data-page-size="10"></nav>（自动渲染）
+ * 命令式：const p = DomSprig.pagination(el, { total, page, pageSize, onChange })
  * 页码算法：首尾各保留 boundaries 个页码，当前页两侧各 siblings 个，其余折叠为省略号（点击省略号跳 siblings*2+3 页）。
- * 事件：nv:change（detail: { page, pageSize }）；实例：set / goTo / get / update / destroy
+ * 事件：ds:change（detail: { page, pageSize }）；实例：set / goTo / get / update / destroy
  */
 (() => {
-  const { Nova } = window;
-  const { h } = Nova;
+  const { DomSprig } = window;
+  const { h } = DomSprig;
   const store = new WeakMap();
 
   const DEFAULTS = {
@@ -4237,11 +4237,11 @@
     const normalize = () => {
       st.total = Math.max(0, toInt(o.total, 0));
       st.pageSize = Math.max(1, toInt(o.pageSize, 10));
-      st.page = Nova.clamp(toInt(o.page, 1), 1, pageCount());
+      st.page = DomSprig.clamp(toInt(o.page, 1), 1, pageCount());
       o.page = st.page;
     };
 
-    el.classList.add('nv-pagination');
+    el.classList.add('ds-pagination');
     const ownLabel = !el.hasAttribute('aria-label') && !el.hasAttribute('aria-labelledby');
     normalize();
 
@@ -4262,18 +4262,18 @@
       const disabled = o.disabled || (prev ? st.page <= 1 : st.page >= pageCount());
       return h('li', null, h('button', {
         type: 'button',
-        class: `nv-pagination-item nv-pagination-${dir}`,
+        class: `ds-pagination-item ds-pagination-${dir}`,
         'data-key': dir,
         'aria-label': prev ? o.prevText : o.nextText,
         disabled,
-        html: Nova.icon(prev ? 'chevron-left' : 'chevron-right', { size: 16 }),
+        html: DomSprig.icon(prev ? 'chevron-left' : 'chevron-right', { size: 16 }),
       }));
     }
 
     function pageBtn(p) {
       return h('li', null, h('button', {
         type: 'button',
-        class: 'nv-pagination-item',
+        class: 'ds-pagination-item',
         'data-key': `p${p}`,
         'data-page': p,
         'aria-label': fill(o.pageText, { page: p }),
@@ -4284,24 +4284,24 @@
 
     function moreBtn(which) {
       const step = Math.max(0, toInt(o.siblings, 1)) * 2 + 3;
-      const target = Nova.clamp(which === 'start' ? st.page - step : st.page + step, 1, pageCount());
+      const target = DomSprig.clamp(which === 'start' ? st.page - step : st.page + step, 1, pageCount());
       const label = fill(which === 'start' ? o.prevMoreText : o.nextMoreText, { n: step });
       return h('li', null, h('button', {
         type: 'button',
-        class: 'nv-pagination-item nv-pagination-more',
+        class: 'ds-pagination-item ds-pagination-more',
         'data-key': `more-${which}`,
         'data-page': target,
         'aria-label': label,
         title: label,
         disabled: o.disabled,
       },
-      h('span', { class: 'nv-pagination-dots', 'aria-hidden': 'true', html: Nova.icon('more', { size: 16 }) }),
-      h('span', { class: 'nv-pagination-jump', 'aria-hidden': 'true', html: Nova.icon(which === 'start' ? 'chevrons-left' : 'chevrons-right', { size: 16 }) })));
+      h('span', { class: 'ds-pagination-dots', 'aria-hidden': 'true', html: DomSprig.icon('more', { size: 16 }) }),
+      h('span', { class: 'ds-pagination-jump', 'aria-hidden': 'true', html: DomSprig.icon(which === 'start' ? 'chevrons-left' : 'chevrons-right', { size: 16 }) })));
     }
 
     function simpleInput() {
       const input = h('input', {
-        class: 'nv-control nv-pagination-input',
+        class: 'ds-control ds-pagination-input',
         type: 'text',
         inputmode: 'numeric',
         autocomplete: 'off',
@@ -4310,42 +4310,42 @@
         'aria-label': `${fill(o.pageText, { page: st.page })}，共 ${pageCount()} 页`,
         disabled: o.disabled,
       });
-      return h('li', { class: 'nv-pagination-simple' }, input,
-        h('span', { class: 'nv-pagination-slash', 'aria-hidden': 'true' }, '/'),
-        h('span', { class: 'nv-pagination-count', 'aria-hidden': 'true' }, String(pageCount())));
+      return h('li', { class: 'ds-pagination-simple' }, input,
+        h('span', { class: 'ds-pagination-slash', 'aria-hidden': 'true' }, '/'),
+        h('span', { class: 'ds-pagination-count', 'aria-hidden': 'true' }, String(pageCount())));
     }
 
     function buildSizer(sizes) {
       if (!sizes.includes(st.pageSize)) sizes = [...sizes, st.pageSize].sort((a, b) => a - b);
-      sizeSelect = h('select', { 'data-nv-select': '', 'data-size': 'sm', 'data-key': 'size', 'aria-label': o.sizeLabel, disabled: o.disabled },
+      sizeSelect = h('select', { 'data-ds-select': '', 'data-size': 'sm', 'data-key': 'size', 'aria-label': o.sizeLabel, disabled: o.disabled },
         sizes.map((n) => h('option', { value: n, selected: n === st.pageSize }, fill(o.sizeText, { size: n }))));
-      const box = h('span', { class: 'nv-pagination-sizer' }, sizeSelect);
+      const box = h('span', { class: 'ds-pagination-sizer' }, sizeSelect);
       el.append(box);
       // 页面有 Select 组件时交给它增强（需在文档中才能挂载触发器）；否则使用原生 select + 控件框外观
-      Nova.init(box);
-      if (!Nova.get(sizeSelect, 'select')) {
-        box.classList.add('nv-control');
-        box.append(h('span', { class: 'nv-pagination-caret', 'aria-hidden': 'true', html: Nova.icon('chevron-down', { size: 14 }) }));
+      DomSprig.init(box);
+      if (!DomSprig.get(sizeSelect, 'select')) {
+        box.classList.add('ds-control');
+        box.append(h('span', { class: 'ds-pagination-caret', 'aria-hidden': 'true', html: DomSprig.icon('chevron-down', { size: 14 }) }));
       }
     }
 
     function build() {
-      if (sizeSelect) Nova.destroy(sizeSelect);
+      if (sizeSelect) DomSprig.destroy(sizeSelect);
       sizeSelect = null;
       el.textContent = '';
       if (ownLabel) el.setAttribute('aria-label', o.label);
       el.toggleAttribute('data-simple', !!o.simple);
       if (o.disabled) el.setAttribute('aria-disabled', 'true'); else el.removeAttribute('aria-disabled');
-      totalEl = o.showTotal ? h('span', { class: 'nv-pagination-total' }) : null;
-      list = h('ul', { class: 'nv-pagination-list' });
+      totalEl = o.showTotal ? h('span', { class: 'ds-pagination-total' }) : null;
+      list = h('ul', { class: 'ds-pagination-list' });
       el.append(...[totalEl, list].filter(Boolean));
       const sizes = parseSizes(o.sizeOptions);
       if (sizes.length && !o.simple) buildSizer(sizes);
       if (o.jumper && !o.simple) {
-        el.append(h('label', { class: 'nv-pagination-jumper' },
+        el.append(h('label', { class: 'ds-pagination-jumper' },
           h('span', null, o.jumperText),
           h('input', {
-            class: 'nv-control nv-pagination-input', type: 'text', inputmode: 'numeric', autocomplete: 'off',
+            class: 'ds-control ds-pagination-input', type: 'text', inputmode: 'numeric', autocomplete: 'off',
             'data-key': 'jumper', 'aria-label': o.jumperLabel, disabled: o.disabled,
           }),
           h('span', null, o.jumperSuffix)));
@@ -4369,13 +4369,13 @@
       list.replaceChildren(...items);
       if (sizeSelect && Number(sizeSelect.value) !== st.pageSize) {
         sizeSelect.value = String(st.pageSize);
-        const inst = Nova.get(sizeSelect, 'select');
+        const inst = DomSprig.get(sizeSelect, 'select');
         if (inst && inst.refresh) inst.refresh();
       }
       // 翻页后焦点留在同一个按钮上；按钮消失或被禁用时落到当前页
       if (focusKey) {
         let target = list.querySelector(`[data-key="${focusKey}"]`);
-        if (!target || target.disabled) target = list.querySelector('[aria-current="page"], .nv-pagination-input') || list.querySelector('.nv-pagination-item:not(:disabled)');
+        if (!target || target.disabled) target = list.querySelector('[aria-current="page"], .ds-pagination-input') || list.querySelector('.ds-pagination-item:not(:disabled)');
         if (target) target.focus({ preventScroll: true });
       }
     }
@@ -4383,11 +4383,11 @@
     /* —— 交互 —— */
     function emit() {
       const detail = { page: st.page, pageSize: st.pageSize };
-      Nova.emit(el, 'nv:change', detail);
+      DomSprig.emit(el, 'ds:change', detail);
       if (typeof o.onChange === 'function') o.onChange(detail);
     }
     function goTo(p) {
-      p = Nova.clamp(toInt(p, st.page), 1, pageCount());
+      p = DomSprig.clamp(toInt(p, st.page), 1, pageCount());
       if (p === st.page) { render(); return false; }
       st.page = o.page = p;
       render();
@@ -4399,13 +4399,13 @@
       if (size === st.pageSize) return;
       const first = (st.page - 1) * st.pageSize + 1; // 让当前页的第一条仍在新页里
       st.pageSize = o.pageSize = size;
-      st.page = o.page = Nova.clamp(Math.ceil(first / size), 1, pageCount());
+      st.page = o.page = DomSprig.clamp(Math.ceil(first / size), 1, pageCount());
       render();
       emit();
     }
 
     const onClick = (e) => {
-      const btn = e.target.closest('button.nv-pagination-item');
+      const btn = e.target.closest('button.ds-pagination-item');
       if (!btn || btn.disabled || !el.contains(btn)) return;
       const key = btn.dataset.key;
       if (key === 'prev') goTo(st.page - 1);
@@ -4420,12 +4420,12 @@
       if (!goTo(raw) && !isJumper) input.value = String(st.page);
     };
     const onKey = (e) => {
-      const input = e.target.closest && e.target.closest('.nv-pagination-input');
+      const input = e.target.closest && e.target.closest('.ds-pagination-input');
       if (input && e.key === 'Enter') { e.preventDefault(); commitInput(input); }
     };
     const onChangeEvt = (e) => {
       if (e.target === sizeSelect) changeSize(e.target.value);
-      else if (e.target.classList && e.target.classList.contains('nv-pagination-input')) commitInput(e.target);
+      else if (e.target.classList && e.target.classList.contains('ds-pagination-input')) commitInput(e.target);
     };
     el.addEventListener('click', onClick);
     el.addEventListener('keydown', onKey);
@@ -4443,7 +4443,7 @@
         else render();
         return inst;
       },
-      /** 跳页并派发 nv:change，返回是否发生变化 */
+      /** 跳页并派发 ds:change，返回是否发生变化 */
       goTo: (p) => goTo(p),
       get: () => ({ page: st.page, pageSize: st.pageSize, total: st.total, pageCount: pageCount() }),
       /** 合并任意选项并重建 */
@@ -4457,7 +4457,7 @@
         el.removeEventListener('click', onClick);
         el.removeEventListener('keydown', onKey);
         el.removeEventListener('change', onChangeEvt);
-        if (sizeSelect) Nova.destroy(sizeSelect);
+        if (sizeSelect) DomSprig.destroy(sizeSelect);
         el.textContent = '';
         store.delete(el);
       },
@@ -4466,37 +4466,37 @@
     return inst;
   }
 
-  Nova.define('pagination', '.nv-pagination', (el) => store.get(el) || create(el, Nova.opts(el, DEFAULTS)));
+  DomSprig.define('pagination', '.ds-pagination', (el) => store.get(el) || create(el, DomSprig.opts(el, DEFAULTS)));
 
-  /** 命令式创建或更新：Nova.pagination(el, opts) → 实例（同一元素重复调用返回同一实例） */
-  Nova.pagination = (el, opts = {}) => {
+  /** 命令式创建或更新：DomSprig.pagination(el, opts) → 实例（同一元素重复调用返回同一实例） */
+  DomSprig.pagination = (el, opts = {}) => {
     if (typeof el === 'string') el = document.querySelector(el);
     if (!el) return null;
     const existing = store.get(el);
     if (existing) return existing.update(opts);
-    const inst = create(el, { ...Nova.opts(el, DEFAULTS), ...opts });
-    Nova.init(el); // 登记实例，Nova.get(el, 'pagination') 可取
+    const inst = create(el, { ...DomSprig.opts(el, DEFAULTS), ...opts });
+    DomSprig.init(el); // 登记实例，DomSprig.get(el, 'pagination') 可取
     return inst;
   };
-  Nova.pagination.items = pageItems;
+  DomSprig.pagination.items = pageItems;
 })();
 
 ;
 /* src/components/table/table.js */
 /* DomSprig-UI · Table（数据表格）
- * 纯 CSS 用法无需本文件：<div class="nv-table-wrap"><table class="nv-table" data-hover>…</table></div>
- * JS 用法：const t = Nova.table(el, { columns, data, rowKey, selectable, pagination, … })
+ * 纯 CSS 用法无需本文件：<div class="ds-table-wrap"><table class="ds-table" data-hover>…</table></div>
+ * JS 用法：const t = DomSprig.table(el, { columns, data, rowKey, selectable, pagination, … })
  *   排序（三态、aria-sort）· 勾选（表头半选、跨页保持、Shift 连选、「已选 N 项」操作栏）· 分页（pagination 组件）
  *   表头吸顶 · 固定列与滚动阴影 · 加载遮罩/骨架 · 空状态 · 可展开行 · 远程数据（remote）
  * 安全：render 返回字符串一律按纯文本插入，只有返回 Node 才插入节点。
  */
 (() => {
-  const { Nova } = window;
-  const { h } = Nova;
+  const { DomSprig } = window;
+  const { h } = DomSprig;
   const store = new WeakMap();
   const collator = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' });
 
-  const SORT_ICON = '<svg class="nv-table-sort-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="nv-table-sort-up" d="m7.5 10 4.5-4.5 4.5 4.5"/><path class="nv-table-sort-down" d="m7.5 14 4.5 4.5 4.5-4.5"/></svg>';
+  const SORT_ICON = '<svg class="ds-table-sort-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ds-table-sort-up" d="m7.5 10 4.5-4.5 4.5 4.5"/><path class="ds-table-sort-down" d="m7.5 14 4.5 4.5 4.5-4.5"/></svg>';
 
   const DEFAULTS = {
     columns: [],
@@ -4584,17 +4584,17 @@
     const expIds = new Map();
     let lastCheck = -1;
     let reqSeq = 0;
-    const idBase = Nova.uid('nv-table');
+    const idBase = DomSprig.uid('ds-table');
 
-    el.classList.add('nv-table-root');
-    const live = h('div', { class: 'nv-sr-only', 'aria-live': 'polite' });
-    const table = h('table', { class: 'nv-table' });
-    const wrap = h('div', { class: 'nv-table-wrap' }, table);
+    el.classList.add('ds-table-root');
+    const live = h('div', { class: 'ds-sr-only', 'aria-live': 'polite' });
+    const table = h('table', { class: 'ds-table' });
+    const wrap = h('div', { class: 'ds-table-wrap' }, table);
     const thead = h('thead');
     const tbody = h('tbody');
-    const maskText = h('span', { class: 'nv-table-mask-text' });
-    const mask = h('div', { class: 'nv-table-mask', hidden: true }, h('div', { class: 'nv-table-mask-box' }, h('span', { class: 'nv-spinner', 'aria-hidden': 'true' }), maskText));
-    const container = h('div', { class: 'nv-table-container' }, wrap, mask);
+    const maskText = h('span', { class: 'ds-table-mask-text' });
+    const mask = h('div', { class: 'ds-table-mask', hidden: true }, h('div', { class: 'ds-table-mask-box' }, h('span', { class: 'ds-spinner', 'aria-hidden': 'true' }), maskText));
+    const container = h('div', { class: 'ds-table-container' }, wrap, mask);
     let headRow = null;
     let headCheck = null;
     let bar = null;
@@ -4650,19 +4650,19 @@
       for (const c of cols) {
         let th;
         if (c.type === 'check') {
-          headCheck = h('input', { type: 'checkbox', class: 'nv-checkbox', 'aria-label': o.selectAllText });
-          th = h('th', { scope: 'col', class: 'nv-table-check' }, headCheck);
+          headCheck = h('input', { type: 'checkbox', class: 'ds-checkbox', 'aria-label': o.selectAllText });
+          th = h('th', { scope: 'col', class: 'ds-table-check' }, headCheck);
         } else if (c.type === 'expand') {
-          th = h('th', { scope: 'col', class: 'nv-table-expand' }, h('span', { class: 'nv-sr-only' }, o.expandColumnText));
+          th = h('th', { scope: 'col', class: 'ds-table-expand' }, h('span', { class: 'ds-sr-only' }, o.expandColumnText));
         } else {
           th = h('th', { scope: 'col' });
           if (c.width != null) th.style.width = px(c.width);
           if (c.minWidth != null) th.style.minWidth = px(c.minWidth);
           if (c.sortable || typeof c.sorter === 'function') {
-            th.classList.add('nv-table-sortable');
+            th.classList.add('ds-table-sortable');
             th.dataset.sortKey = String(c.key);
             th.setAttribute('aria-sort', 'none');
-            const btn = h('button', { type: 'button', class: 'nv-table-sort' });
+            const btn = h('button', { type: 'button', class: 'ds-table-sort' });
             put(btn, c.title);
             btn.insertAdjacentHTML('beforeend', SORT_ICON);
             th.append(btn);
@@ -4674,10 +4674,10 @@
       thead.replaceChildren(headRow);
     }
     function syncHead() {
-      for (const th of headRow.querySelectorAll('th.nv-table-sortable')) {
+      for (const th of headRow.querySelectorAll('th.ds-table-sortable')) {
         const active = st.sort && String(st.sort.key) === th.dataset.sortKey ? st.sort.dir : null;
         th.setAttribute('aria-sort', active === 'asc' ? 'ascending' : active === 'desc' ? 'descending' : 'none');
-        const btn = th.querySelector('.nv-table-sort');
+        const btn = th.querySelector('.ds-table-sort');
         btn.title = active === 'asc' ? o.sortDescText : active === 'desc' ? o.sortClearText : o.sortAscText;
       }
     }
@@ -4704,7 +4704,7 @@
       const total = o.remote ? Math.max(0, Number(o.total ?? data.length) || 0) : rows.length;
       const paged = !!o.pagination;
       const count = paged ? Math.max(1, Math.ceil(total / st.pageSize)) : 1;
-      st.page = Nova.clamp(st.page, 1, count);
+      st.page = DomSprig.clamp(st.page, 1, count);
       st.total = total;
       const offset = paged ? (st.page - 1) * st.pageSize : 0;
       const list = paged && !o.remote ? rows.slice(offset, offset + st.pageSize) : rows;
@@ -4724,17 +4724,17 @@
         if (c.type === 'check') {
           const label = typeof o.rowLabel === 'function' ? o.rowLabel(row, index)
             : (() => { const first = cols.find((x) => x.type === 'data'); const v = first && getPath(row, first.key); return isEmpty(v) || typeof v === 'object' ? `第 ${index + 1} 行` : v; })();
-          td = h('td', { class: 'nv-table-check' }, h('input', {
-            type: 'checkbox', class: 'nv-checkbox', 'aria-label': fill(o.selectRowText, { label, index: index + 1 }),
+          td = h('td', { class: 'ds-table-check' }, h('input', {
+            type: 'checkbox', class: 'ds-checkbox', 'aria-label': fill(o.selectRowText, { label, index: index + 1 }),
             checked: selected.has(key), disabled: !canSelect(row),
           }));
         } else if (c.type === 'expand') {
-          td = h('td', { class: 'nv-table-expand' });
+          td = h('td', { class: 'ds-table-expand' });
           if (canExpand(row)) {
             const open = expanded.has(key);
             td.append(h('button', {
-              type: 'button', class: 'nv-table-expand-btn', 'aria-expanded': String(open), 'aria-controls': expId(key),
-              'aria-label': open ? o.collapseText : o.expandText, html: Nova.icon('chevron-right', { size: 16 }),
+              type: 'button', class: 'ds-table-expand-btn', 'aria-expanded': String(open), 'aria-controls': expId(key),
+              'aria-label': open ? o.collapseText : o.expandText, html: DomSprig.icon('chevron-right', { size: 16 }),
             }));
           }
         } else {
@@ -4742,7 +4742,7 @@
           const value = getPath(row, c.key);
           const out = typeof c.render === 'function' ? c.render(row, value, index) : value;
           if (c.ellipsis) {
-            const span = h('span', { class: 'nv-table-ellipsis' });
+            const span = h('span', { class: 'ds-table-ellipsis' });
             if (c.width != null) span.style.setProperty('--_w', px(c.width));
             put(span, out);
             if (span.textContent) span.title = span.textContent;
@@ -4756,24 +4756,24 @@
     }
     function expandedEl(entry, animate) {
       const e = ex();
-      const inner = h('div', { class: 'nv-table-expanded-inner' });
+      const inner = h('div', { class: 'ds-table-expanded-inner' });
       put(inner, e.render(entry.row, entry.index));
-      const clip = h('div', { class: 'nv-table-expanded-clip' }, h('div', { class: 'nv-table-expanded-body' }, inner));
-      if (animate && !Nova.reducedMotion()) clip.dataset.state = 'open';
-      return h('tr', { class: 'nv-table-expanded-row', id: expId(entry.key), 'data-for': String(entry.key) },
+      const clip = h('div', { class: 'ds-table-expanded-clip' }, h('div', { class: 'ds-table-expanded-body' }, inner));
+      if (animate && !DomSprig.reducedMotion()) clip.dataset.state = 'open';
+      return h('tr', { class: 'ds-table-expanded-row', id: expId(entry.key), 'data-for': String(entry.key) },
         h('td', { colspan: cols.length }, clip));
     }
     function emptyEl() {
-      const box = h('div', { class: 'nv-table-empty' });
+      const box = h('div', { class: 'ds-table-empty' });
       const content = typeof o.emptyText === 'function' ? o.emptyText() : o.emptyText;
       if (content && content.nodeType) box.append(content);
-      else box.append(h('span', { class: 'nv-table-empty-icon', 'aria-hidden': 'true', html: Nova.icon('inbox', { size: 22, stroke: 1.6 }) }), h('span', null, String(content ?? '')));
-      return h('tr', { class: 'nv-table-empty-row' }, h('td', { colspan: cols.length }, box));
+      else box.append(h('span', { class: 'ds-table-empty-icon', 'aria-hidden': 'true', html: DomSprig.icon('inbox', { size: 22, stroke: 1.6 }) }), h('span', null, String(content ?? '')));
+      return h('tr', { class: 'ds-table-empty-row' }, h('td', { colspan: cols.length }, box));
     }
     function skeletonRows() {
       const n = Math.max(1, Math.min(st.pageSize || 5, 5));
-      return Array.from({ length: n }, () => h('tr', { class: 'nv-table-skeleton-row', 'aria-hidden': 'true' },
-        cols.map((c) => { const td = h('td', { class: c.type === 'data' ? null : `nv-table-${c.type}` }, h('span', { class: 'nv-table-skeleton' })); decorate(td, c); return td; })));
+      return Array.from({ length: n }, () => h('tr', { class: 'ds-table-skeleton-row', 'aria-hidden': 'true' },
+        cols.map((c) => { const td = h('td', { class: c.type === 'data' ? null : `ds-table-${c.type}` }, h('span', { class: 'ds-table-skeleton' })); decorate(td, c); return td; })));
     }
 
     function renderBody() {
@@ -4820,7 +4820,7 @@
         if (!entry) continue;
         const on = selected.has(entry.key);
         tr.setAttribute('aria-selected', String(on));
-        const cb = tr.querySelector(':scope > .nv-table-check input');
+        const cb = tr.querySelector(':scope > .ds-table-check input');
         if (cb) cb.checked = on;
       }
       if (headCheck) {
@@ -4845,7 +4845,7 @@
         const keys = [...selected];
         const rows = getSelected();
         if (typeof o.onSelect === 'function') o.onSelect(keys, rows);
-        Nova.emit(el, 'nv:select', { keys, rows });
+        DomSprig.emit(el, 'ds:select', { keys, rows });
       }
     }
     function setRowsSelected(entries, on) {
@@ -4863,26 +4863,26 @@
       if (open) expanded.add(key); else expanded.delete(key);
       if (entry) {
         const tr = tbody.querySelector(`:scope > tr[data-key="${CSS.escape(String(key))}"]`);
-        const btn = tr && tr.querySelector('.nv-table-expand-btn');
+        const btn = tr && tr.querySelector('.ds-table-expand-btn');
         if (btn) { btn.setAttribute('aria-expanded', String(open)); btn.setAttribute('aria-label', open ? o.collapseText : o.expandText); }
         const existing = document.getElementById(expId(key));
         if (open && tr) { if (existing) existing.remove(); tr.after(expandedEl(entry, true)); }
         else if (!open && existing) {
-          const clip = existing.querySelector('.nv-table-expanded-clip');
-          Nova.animateOut(clip, () => existing.remove());
+          const clip = existing.querySelector('.ds-table-expanded-clip');
+          DomSprig.animateOut(clip, () => existing.remove());
         }
         scheduleLayout();
       }
       const e = ex();
       if (e && typeof e.onExpand === 'function') e.onExpand(entry ? entry.row : null, open);
       if (typeof o.onExpand === 'function') o.onExpand(entry ? entry.row : null, open);
-      Nova.emit(el, 'nv:expand', { key, row: entry ? entry.row : null, expanded: open });
+      DomSprig.emit(el, 'ds:expand', { key, row: entry ? entry.row : null, expanded: open });
     }
 
     /* ———————————— 排序 / 分页 / 远程 ———————————— */
     function emitChange() {
       const detail = { page: st.page, pageSize: st.pageSize, sort: st.sort ? { ...st.sort } : null };
-      Nova.emit(el, 'nv:change', detail);
+      DomSprig.emit(el, 'ds:change', detail);
       if (typeof o.onChange !== 'function') return;
       const ret = o.onChange(detail);
       // 远程模式：onChange 返回 Promise<{ data, total }> 时自动处理加载态与回填
@@ -4896,7 +4896,7 @@
         }, (err) => {
           if (seq !== reqSeq) return;
           setLoading(false);
-          console.warn('[Nova] table 远程加载失败', err);
+          console.warn('[DomSprig] table 远程加载失败', err);
         });
       }
     }
@@ -4981,7 +4981,7 @@
         syncSelection(true);
         return;
       }
-      const th = e.target.closest('th.nv-table-sortable');
+      const th = e.target.closest('th.ds-table-sortable');
       if (th && headRow.contains(th)) cycleSort(th.dataset.sortKey);
     });
 
@@ -4991,14 +4991,14 @@
       const x = ex();
       if (x && x.expandOnRowClick && canExpand(entry.row)) toggleExpand(entry.key);
       if (typeof o.onRowClick === 'function') o.onRowClick(entry.row, entry.index, e);
-      Nova.emit(el, 'nv:rowclick', { row: entry.row, key: entry.key, index: entry.index });
+      DomSprig.emit(el, 'ds:rowclick', { row: entry.row, key: entry.key, index: entry.index });
     }
     tbody.addEventListener('click', (e) => {
       const tr = e.target.closest('tr[data-key]');
       if (!tr || tr.parentNode !== tbody) return;
       const entry = byDomKey.get(tr.dataset.key);
       if (!entry) return;
-      const cb = e.target.closest('.nv-table-check input');
+      const cb = e.target.closest('.ds-table-check input');
       if (cb && tr.contains(cb)) {
         const idx = pageRows.indexOf(entry);
         if (e.shiftKey && lastCheck >= 0 && lastCheck !== idx) {
@@ -5009,7 +5009,7 @@
         syncSelection(true);
         return;
       }
-      if (e.target.closest('.nv-table-expand-btn')) { toggleExpand(entry.key); return; }
+      if (e.target.closest('.ds-table-expand-btn')) { toggleExpand(entry.key); return; }
       const hit = e.target.closest(INTERACTIVE);
       if (hit && tr.contains(hit)) return;
       if (String(window.getSelection && window.getSelection()).length) return; // 正在选中文字
@@ -5017,7 +5017,7 @@
     });
     // Shift 连选时阻止浏览器选中文字
     tbody.addEventListener('mousedown', (e) => {
-      if (e.shiftKey && e.target.closest('.nv-table-check')) e.preventDefault();
+      if (e.shiftKey && e.target.closest('.ds-table-check')) e.preventDefault();
     });
     // 可点击行：行级漫游焦点（↑ ↓ Home End），Enter 触发，空格勾选
     tbody.addEventListener('keydown', (e) => {
@@ -5033,7 +5033,7 @@
         case 'End': next = rows[rows.length - 1]; break;
         case 'Enter': e.preventDefault(); rowActivate(tr, e); return;
         case ' ': {
-          const cb = tr.querySelector(':scope > .nv-table-check input');
+          const cb = tr.querySelector(':scope > .ds-table-check input');
           if (cb && !cb.disabled) { e.preventDefault(); cb.click(); }
           return;
         }
@@ -5050,36 +5050,36 @@
 
     /* ———————————— 构建 ———————————— */
     function buildBar() {
-      barCount = h('span', { class: 'nv-table-bar-count' });
-      const actions = h('div', { class: 'nv-table-bar-actions' });
+      barCount = h('span', { class: 'ds-table-bar-count' });
+      const actions = h('div', { class: 'ds-table-bar-actions' });
       for (const a of o.actions || []) {
         if (!a) continue;
         if (a.nodeType) { actions.append(a); continue; }
-        const btn = h('button', { type: 'button', class: 'nv-table-bar-btn', 'data-color': a.color || null, disabled: a.disabled });
-        if (a.icon) btn.insertAdjacentHTML('beforeend', Nova.icon(a.icon, { size: 15 }));
+        const btn = h('button', { type: 'button', class: 'ds-table-bar-btn', 'data-color': a.color || null, disabled: a.disabled });
+        if (a.icon) btn.insertAdjacentHTML('beforeend', DomSprig.icon(a.icon, { size: 15 }));
         put(btn, a.text);
         btn.addEventListener('click', () => a.onClick && a.onClick(getSelected(), [...selected]));
         actions.append(btn);
       }
-      const clear = h('button', { type: 'button', class: 'nv-table-bar-btn nv-table-bar-clear' }, o.clearText);
+      const clear = h('button', { type: 'button', class: 'ds-table-bar-btn ds-table-bar-clear' }, o.clearText);
       clear.addEventListener('click', () => {
         selected.clear();
         syncSelection(true);
         const target = headCheck && !headCheck.disabled ? headCheck : null;
         if (target) target.focus();
       });
-      bar = h('div', { class: 'nv-table-bar', 'data-state': 'closed', inert: true },
-        h('div', { class: 'nv-table-bar-clip' }, h('div', { class: 'nv-table-bar-inner' }, barCount, actions, clear)));
+      bar = h('div', { class: 'ds-table-bar', 'data-state': 'closed', inert: true },
+        h('div', { class: 'ds-table-bar-clip' }, h('div', { class: 'ds-table-bar-inner' }, barCount, actions, clear)));
       el.append(bar);
     }
     function buildFooter() {
-      if (!o.pagination || !Nova.pagination) return;
+      if (!o.pagination || !DomSprig.pagination) return;
       const p = typeof o.pagination === 'object' ? o.pagination : {};
       const nav = h('nav', { 'aria-label': p.label || o.paginationLabel, 'data-size': p.size || null, 'data-variant': p.variant || null, 'data-align': p.align || null });
-      nav.addEventListener('nv:change', (e) => e.stopPropagation()); // 表格自己派发 nv:change，避免与分页事件混淆
-      el.append(h('div', { class: 'nv-table-footer' }, nav));
+      nav.addEventListener('ds:change', (e) => e.stopPropagation()); // 表格自己派发 ds:change，避免与分页事件混淆
+      el.append(h('div', { class: 'ds-table-footer' }, nav));
       const { size, variant, align, label, ...rest } = p;
-      pager = Nova.pagination(nav, {
+      pager = DomSprig.pagination(nav, {
         showTotal: true,
         ...rest,
         total: 0,
@@ -5102,7 +5102,7 @@
       table.replaceChildren();
       for (const [attr, on] of [['data-striped', o.striped], ['data-bordered', o.bordered], ['data-hover', o.hover]]) table.toggleAttribute(attr, !!on);
       if (o.size && o.size !== 'md') table.dataset.size = o.size; else delete table.dataset.size;
-      if (o.caption) table.append(h('caption', { class: 'nv-sr-only' }, o.caption));
+      if (o.caption) table.append(h('caption', { class: 'ds-sr-only' }, o.caption));
       table.append(thead, tbody);
       buildHead();
       wrap.style.maxHeight = px(o.maxHeight);
@@ -5155,7 +5155,7 @@
         cancelAnimationFrame(layoutRaf);
         if (pager) pager.destroy();
         el.replaceChildren();
-        el.classList.remove('nv-table-root');
+        el.classList.remove('ds-table-root');
         el.removeAttribute('data-loading');
         store.delete(el);
       },
@@ -5166,16 +5166,16 @@
     return inst;
   }
 
-  Nova.define('table', '.nv-table-root', (el) => store.get(el) || {});
+  DomSprig.define('table', '.ds-table-root', (el) => store.get(el) || {});
 
-  /** Nova.table(el, opts) → 实例；对同一元素再次调用等同于 update(opts) */
-  Nova.table = (el, opts = {}) => {
+  /** DomSprig.table(el, opts) → 实例；对同一元素再次调用等同于 update(opts) */
+  DomSprig.table = (el, opts = {}) => {
     if (typeof el === 'string') el = document.querySelector(el);
     if (!el) return null;
     const existing = store.get(el);
     if (existing) return existing.update(opts);
     const inst = create(el, opts);
-    Nova.init(el);
+    DomSprig.init(el);
     return inst;
   };
 })();
@@ -5183,16 +5183,16 @@
 ;
 /* src/components/number-ticker/number-ticker.js */
 /* DomSprig-UI · Number Ticker
- * <span data-nv-ticker data-value="12890" data-from="0" data-duration="1600" data-decimals="0" data-prefix="¥" data-suffix="+">
- * - 进入视口（Nova.inView）时开始；计数模式用 rAF，结束即停止；里程表模式只切换 transform（CSS 过渡）。
+ * <span data-ds-ticker data-value="12890" data-from="0" data-duration="1600" data-decimals="0" data-prefix="¥" data-suffix="+">
+ * - 进入视口（DomSprig.inView）时开始；计数模式用 rAF，结束即停止；里程表模式只切换 transform（CSS 过渡）。
  * - 格式化：Intl.NumberFormat（data-locale，默认 zh-CN，千分位；data-notation="compact" 得到「1.3万」）。
- * - 读屏只读 .nv-sr-only 中的终值，动画层 aria-hidden。
+ * - 读屏只读 .ds-sr-only 中的终值，动画层 aria-hidden。
  * - 减少动态：直接显示终值。
- * API：Nova.ticker.set(el, value, { duration })  Nova.ticker.play(el)  Nova.ticker.get(el)
- * 事件：nv:done（detail: { value }）动画结束时派发。
+ * API：DomSprig.ticker.set(el, value, { duration })  DomSprig.ticker.play(el)  DomSprig.ticker.get(el)
+ * 事件：ds:done（detail: { value }）动画结束时派发。
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
   const ROLL = 20; // 里程表每列 0–9 两轮，保证任意两位数字之间都能单向滚动
   const fmtCache = new Map();
   const easeOut = (t) => 1 - Math.pow(1 - t, 4);
@@ -5217,12 +5217,12 @@
     return Number.isFinite(n) ? n : fallback;
   };
 
-  Nova.define('ticker', '[data-nv-ticker]', (el) => {
-    const o = Nova.opts(el, {
+  DomSprig.define('ticker', '[data-ds-ticker]', (el) => {
+    const o = DomSprig.opts(el, {
       value: NaN, from: 0, duration: 1600, delay: 0, decimals: 0, prefix: '', suffix: '',
       locale: 'zh-CN', grouping: true, notation: 'standard', variant: '',
     });
-    o.decimals = Nova.clamp(Math.round(o.decimals) || 0, 0, 20);
+    o.decimals = DomSprig.clamp(Math.round(o.decimals) || 0, 0, 20);
     const odometer = o.variant === 'odometer';
     const nf = formatter(o);
     const num = (v) => nf.format(v);
@@ -5234,11 +5234,11 @@
     let raf = 0;
     let doneTimer = 0;
 
-    el.classList.add('nv-ticker');
+    el.classList.add('ds-ticker');
     el.textContent = '';
-    const sr = Nova.h('span', { class: 'nv-sr-only' });
-    const ghost = Nova.h('span', { class: 'nv-ticker-ghost', 'aria-hidden': 'true' });
-    const vis = Nova.h('span', { class: 'nv-ticker-value', 'aria-hidden': 'true' });
+    const sr = DomSprig.h('span', { class: 'ds-sr-only' });
+    const ghost = DomSprig.h('span', { class: 'ds-ticker-ghost', 'aria-hidden': 'true' });
+    const vis = DomSprig.h('span', { class: 'ds-ticker-value', 'aria-hidden': 'true' });
     el.append(sr, ghost, vis);
     el.style.setProperty('--_dur', `${Math.max(0, o.duration)}ms`);
 
@@ -5248,13 +5248,13 @@
     };
     const finish = () => {
       el.removeAttribute('data-rolling');
-      Nova.emit(el, 'nv:done', { value: target });
+      DomSprig.emit(el, 'ds:done', { value: target });
     };
 
     /* —— 计数模式 —— */
     const count = (from, to, duration) => {
       cancelAnimationFrame(raf);
-      if (Nova.reducedMotion() || duration <= 0 || from === to) {
+      if (DomSprig.reducedMotion() || duration <= 0 || from === to) {
         shown = to;
         vis.textContent = full(to);
         finish();
@@ -5284,28 +5284,28 @@
       vis.textContent = '';
       cells = [];
       shape = shapeOf(numStr);
-      if (o.prefix) vis.append(Nova.h('span', { class: 'nv-odo-sym' }, o.prefix));
+      if (o.prefix) vis.append(DomSprig.h('span', { class: 'ds-odo-sym' }, o.prefix));
       const fromDigits = fromStr.replace(/\D/g, '');
       const len = numStr.replace(/\D/g, '').length;
       const padded = fromDigits.padStart(len, '0').slice(-len);
       let k = 0;
       for (const ch of numStr) {
-        if (!/\d/.test(ch)) { vis.append(Nova.h('span', { class: 'nv-odo-sym' }, ch)); continue; }
-        const strip = Nova.h('span', { class: 'nv-odo-strip' });
-        for (let i = 0; i < ROLL; i++) strip.append(Nova.h('span', null, String(i % 10)));
-        vis.append(Nova.h('span', { class: 'nv-odo-digit' }, Nova.h('span', { class: 'nv-odo-ghost' }, '0'), strip));
+        if (!/\d/.test(ch)) { vis.append(DomSprig.h('span', { class: 'ds-odo-sym' }, ch)); continue; }
+        const strip = DomSprig.h('span', { class: 'ds-odo-strip' });
+        for (let i = 0; i < ROLL; i++) strip.append(DomSprig.h('span', null, String(i % 10)));
+        vis.append(DomSprig.h('span', { class: 'ds-odo-digit' }, DomSprig.h('span', { class: 'ds-odo-ghost' }, '0'), strip));
         const cell = { strip, idx: 0 };
         place(cell, Number(padded[k++]), true);
         cells.push(cell);
       }
-      if (o.suffix) vis.append(Nova.h('span', { class: 'nv-odo-sym' }, o.suffix));
+      if (o.suffix) vis.append(DomSprig.h('span', { class: 'ds-odo-sym' }, o.suffix));
     };
     const roll = (from, to, { entry = false, duration = o.duration } = {}) => {
       clearTimeout(doneTimer);
       const numStr = num(to);
       if (shapeOf(numStr) !== shape) build(numStr, num(from));
       const digits = numStr.replace(/\D/g, '');
-      const instant = Nova.reducedMotion() || duration <= 0;
+      const instant = DomSprig.reducedMotion() || duration <= 0;
       if (instant) {
         cells.forEach((c, i) => place(c, Number(digits[i]), true));
         shown = to;
@@ -5337,13 +5337,13 @@
 
     // 初始状态：显示起始值（减少动态时直接显示终值）
     syncFinal();
-    const reduced = Nova.reducedMotion();
+    const reduced = DomSprig.reducedMotion();
     if (odometer) build(num(target), num(reduced ? target : shown));
     else vis.textContent = full(reduced ? target : shown);
     if (reduced) shown = target;
 
     let delayTimer = 0;
-    const stopView = Nova.inView(el, () => {
+    const stopView = DomSprig.inView(el, () => {
       started = true;
       if (reduced) return;
       delayTimer = setTimeout(() => run(shown, target, { entry: true }), Math.max(0, o.delay));
@@ -5357,7 +5357,7 @@
         target = v;
         syncFinal();
         if (!started) { // 还没进入视口：只更新目标，入场时滚动到新值
-          if (Nova.reducedMotion()) run(v, v, { duration: 0 });
+          if (DomSprig.reducedMotion()) run(v, v, { duration: 0 });
           return;
         }
         clearTimeout(delayTimer);
@@ -5381,8 +5381,8 @@
     return api;
   });
 
-  const inst = (el) => Nova.get(el, 'ticker');
-  Nova.ticker = {
+  const inst = (el) => DomSprig.get(el, 'ticker');
+  DomSprig.ticker = {
     set: (el, value, opts) => inst(el)?.set(value, opts),
     play: (el) => inst(el)?.play(),
     get: (el) => inst(el)?.value,
@@ -5392,18 +5392,18 @@
 ;
 /* src/components/stat/stat.js */
 /* DomSprig-UI · Stat 迷你走势图
- * <svg class="nv-stat-spark" data-values="3 5 4 8 7 9" data-type="area" data-animate></svg>
+ * <svg class="ds-stat-spark" data-values="3 5 4 8 7 9" data-type="area" data-animate></svg>
  * data-values  数字，空格或逗号分隔
  * data-type    line | area（默认）
  * data-dot     末端画一个圆点        data-animate  进入视口时描线
  * data-min / data-max  固定纵轴范围（默认取数据最小、最大值）
- * 尺寸随容器变化自动重绘；Nova.get(svg, 'stat-spark').set([…]) 更新数据。
+ * 尺寸随容器变化自动重绘；DomSprig.get(svg, 'stat-spark').set([…]) 更新数据。
  */
 (() => {
   const NS = 'http://www.w3.org/2000/svg';
   const parse = (s) => String(s || '').split(/[\s,]+/).filter(Boolean).map(Number).filter((n) => Number.isFinite(n));
 
-  Nova.define('stat-spark', 'svg.nv-stat-spark', (svg) => {
+  DomSprig.define('stat-spark', 'svg.ds-stat-spark', (svg) => {
     let values = parse(svg.dataset.values);
     svg.setAttribute('aria-hidden', 'true');
     svg.setAttribute('focusable', 'false');
@@ -5438,13 +5438,13 @@
         d += ` C${mx},${y0} ${mx},${y1} ${x1},${y1}`;
       }
       if ((svg.dataset.type || 'area') === 'area') {
-        svg.append(make('path', { class: 'nv-stat-spark-area', d: `${d} L${w},${h} L0,${h} Z` }));
+        svg.append(make('path', { class: 'ds-stat-spark-area', d: `${d} L${w},${h} L0,${h} Z` }));
       }
-      const line = make('path', { class: 'nv-stat-spark-line', d });
+      const line = make('path', { class: 'ds-stat-spark-line', d });
       svg.append(line);
       if ('dot' in svg.dataset) {
         const [x, y] = pts[pts.length - 1];
-        svg.append(make('circle', { class: 'nv-stat-spark-dot', cx: x, cy: y, r: 3 }));
+        svg.append(make('circle', { class: 'ds-stat-spark-dot', cx: x, cy: y, r: 3 }));
       }
       if ('animate' in svg.dataset) {
         const len = line.getTotalLength ? line.getTotalLength() : w * 2;
@@ -5463,7 +5463,7 @@
     });
     ro.observe(svg);
     const stopView = 'animate' in svg.dataset
-      ? Nova.inView(svg, () => requestAnimationFrame(() => svg.classList.add('is-in')))
+      ? DomSprig.inView(svg, () => requestAnimationFrame(() => svg.classList.add('is-in')))
       : () => {};
 
     return {
@@ -5484,48 +5484,48 @@
  * 基于原生 <details>/<summary>：没有脚本也能展开收起。本文件增强：
  * - 平滑高度动画（Web Animations；减少动态时直接切换）
  * - 默认单开（data-multiple 允许多开）、禁用项、↑ ↓ Home End 在标题间移动焦点
- * - 事件 nv:toggle { open, item, index, value }（可取消：preventDefault 阻止这次展开/收起）
- * 实例：Nova.get(el, 'accordion') → { open(t), close(t), toggle(t), openAll(), closeAll(), items }
+ * - 事件 ds:toggle { open, item, index, value }（可取消：preventDefault 阻止这次展开/收起）
+ * 实例：DomSprig.get(el, 'accordion') → { open(t), close(t), toggle(t), openAll(), closeAll(), items }
  *       t 可以是序号、data-value 或 item 元素
  */
 (() => {
-  const { Nova } = window;
-  const ICON_SEL = ':scope > svg, :scope > .nv-icon, :scope > i[data-nv-icon], :scope > .nv-accordion-extra, :scope > .nv-accordion-chevron';
+  const { DomSprig } = window;
+  const ICON_SEL = ':scope > svg, :scope > .ds-icon, :scope > i[data-ds-icon], :scope > .ds-accordion-extra, :scope > .ds-accordion-chevron';
 
-  Nova.define('accordion', '.nv-accordion', (root) => {
-    const o = Nova.opts(root, { multiple: false });
+  DomSprig.define('accordion', '.ds-accordion', (root) => {
+    const o = DomSprig.opts(root, { multiple: false });
     const ac = new AbortController();
     const on = (el, type, fn, opt) => el.addEventListener(type, fn, { signal: ac.signal, ...opt });
     const running = new WeakMap(); // item → { anim, target }
     const ours = new WeakMap(); // 最近一次由本组件写入的 open，用来区分原生 toggle 事件的来源
 
-    const items = () => [...root.querySelectorAll(':scope > .nv-accordion-item')];
+    const items = () => [...root.querySelectorAll(':scope > .ds-accordion-item')];
     const summaryOf = (item) => item.querySelector(':scope > summary');
-    const contentOf = (item) => item.querySelector(':scope > .nv-accordion-content');
+    const contentOf = (item) => item.querySelector(':scope > .ds-accordion-content');
     const disabled = (item) => item.hasAttribute('data-disabled');
     const isOpen = (item) => (running.has(item) ? running.get(item).target : item.open);
 
     function wire(item) {
       const summary = summaryOf(item);
-      if (!summary || summary.dataset.nvWired) return;
-      summary.dataset.nvWired = '';
-      // 标题文字包进 .nv-accordion-label，图标/附加信息/箭头留在外面
-      if (!summary.querySelector(':scope > .nv-accordion-label')) {
-        const label = Nova.h('span', { class: 'nv-accordion-label' });
+      if (!summary || summary.dataset.dsWired) return;
+      summary.dataset.dsWired = '';
+      // 标题文字包进 .ds-accordion-label，图标/附加信息/箭头留在外面
+      if (!summary.querySelector(':scope > .ds-accordion-label')) {
+        const label = DomSprig.h('span', { class: 'ds-accordion-label' });
         const keep = new Set(summary.querySelectorAll(ICON_SEL));
-        const extra = summary.querySelector(':scope > .nv-accordion-extra');
+        const extra = summary.querySelector(':scope > .ds-accordion-extra');
         [...summary.childNodes].forEach((n) => { if (!keep.has(n)) label.append(n); });
         summary.insertBefore(label, extra || null);
       }
-      if (!summary.querySelector('.nv-accordion-chevron')) {
-        summary.insertAdjacentHTML('beforeend', Nova.icon('chevron-down', { cls: 'nv-accordion-chevron' }));
+      if (!summary.querySelector('.ds-accordion-chevron')) {
+        summary.insertAdjacentHTML('beforeend', DomSprig.icon('chevron-down', { cls: 'ds-accordion-chevron' }));
       }
       const content = contentOf(item);
       if (content) {
-        if (!content.id) content.id = Nova.uid('nv-acc');
+        if (!content.id) content.id = DomSprig.uid('ds-acc');
         summary.setAttribute('aria-controls', content.id);
         content.setAttribute('role', 'region');
-        if (!summary.id) summary.id = Nova.uid('nv-acc-h');
+        if (!summary.id) summary.id = DomSprig.uid('ds-acc-h');
         content.setAttribute('aria-labelledby', summary.id);
       }
       syncDisabled(item);
@@ -5547,7 +5547,7 @@
       const startH = item.offsetHeight;
       if (prev) { prev.anim.cancel(); prev.fade && prev.fade.cancel(); }
       item.dataset.state = open ? 'open' : 'closed';
-      const reduce = Nova.reducedMotion() || !item.animate || !item.getClientRects().length;
+      const reduce = DomSprig.reducedMotion() || !item.animate || !item.getClientRects().length;
       if (reduce) {
         running.delete(item);
         setOpen(item, open);
@@ -5562,8 +5562,8 @@
       const endH = open ? openH : closedH;
       item.style.overflow = 'hidden';
       const dist = Math.abs(endH - startH);
-      const dur = Math.round(Nova.clamp(parseFloat(cssVar('--nv-accordion-duration', '')) || 180 + dist * 0.35, 160, 420));
-      const easing = cssVar('--nv-ease-out', 'ease-out');
+      const dur = Math.round(DomSprig.clamp(parseFloat(cssVar('--ds-accordion-duration', '')) || 180 + dist * 0.35, 160, 420));
+      const easing = cssVar('--ds-ease-out', 'ease-out');
       const anim = item.animate({ height: [`${startH}px`, `${endH}px`] }, { duration: dur, easing });
       const content = contentOf(item);
       const fade = open && content
@@ -5594,7 +5594,7 @@
       const item = resolve(target);
       if (!item || (!force && disabled(item)) || isOpen(item) === open) return false;
       const list = items();
-      const ev = Nova.emit(root, 'nv:toggle', { open, item, index: list.indexOf(item), value: item.dataset.value ?? null });
+      const ev = DomSprig.emit(root, 'ds:toggle', { open, item, index: list.indexOf(item), value: item.dataset.value ?? null });
       if (!ev) return false;
       if (anim) animate(item, open);
       else { item.dataset.state = open ? 'open' : 'closed'; setOpen(item, open); }
@@ -5609,7 +5609,7 @@
       const summary = e.target.closest('summary');
       if (!summary || summary.parentElement?.parentElement !== root) return;
       const item = summary.parentElement;
-      if (!item.classList.contains('nv-accordion-item')) return;
+      if (!item.classList.contains('ds-accordion-item')) return;
       // summary 内的链接/按钮等交互元素照常工作
       if (e.target !== summary && e.target.closest('a, button, input, select, textarea, label') && summary.contains(e.target.closest('a, button, input, select, textarea, label'))) return;
       e.preventDefault();
@@ -5634,19 +5634,19 @@
     // 外部直接改 open（页内查找自动展开、作者脚本）：同步状态并维持单开
     on(root, 'toggle', (e) => {
       const item = e.target;
-      if (!item.classList || !item.classList.contains('nv-accordion-item') || item.parentElement !== root) return;
+      if (!item.classList || !item.classList.contains('ds-accordion-item') || item.parentElement !== root) return;
       if (running.has(item) || (ours.has(item) && ours.get(item) === item.open)) return;
       ours.set(item, item.open);
       item.dataset.state = item.open ? 'open' : 'closed';
       const list = items();
-      Nova.emit(root, 'nv:toggle', { open: item.open, item, index: list.indexOf(item), value: item.dataset.value ?? null });
+      DomSprig.emit(root, 'ds:toggle', { open: item.open, item, index: list.indexOf(item), value: item.dataset.value ?? null });
       if (item.open && !o.multiple) for (const other of list) if (other !== item && isOpen(other)) set(other, false, { force: true });
     }, { capture: true }); // toggle 不冒泡，用捕获
 
     const mo = new MutationObserver((records) => {
       for (const r of records) {
         if (r.type === 'attributes') syncDisabled(r.target);
-        else r.addedNodes.forEach((n) => n.nodeType === 1 && n.classList.contains('nv-accordion-item') && wire(n));
+        else r.addedNodes.forEach((n) => n.nodeType === 1 && n.classList.contains('ds-accordion-item') && wire(n));
       }
     });
     mo.observe(root, { childList: true });
@@ -5672,8 +5672,8 @@
     };
   });
 
-  const call = (m) => (el, ...args) => { const inst = Nova.get(el, 'accordion'); return inst ? inst[m](...args) : false; };
-  Nova.accordion = {
+  const call = (m) => (el, ...args) => { const inst = DomSprig.get(el, 'accordion'); return inst ? inst[m](...args) : false; };
+  DomSprig.accordion = {
     open: call('open'),
     close: call('close'),
     toggle: call('toggle'),
@@ -5685,11 +5685,11 @@
 ;
 /* src/components/kbd/kbd.js */
 /* DomSprig-UI · Kbd
- * <kbd class="nv-kbd" data-keys="mod+k"></kbd> → 按平台拆成多个按键：
+ * <kbd class="ds-kbd" data-keys="mod+k"></kbd> → 按平台拆成多个按键：
  *   Mac：⌘ K    其他：Ctrl K（mod / ctrl / alt / shift / enter / esc / 方向键等有对应写法）
- * 结果是 <span class="nv-kbd-group"><kbd class="nv-kbd">⌘</kbd><kbd class="nv-kbd">K</kbd></span>，
+ * 结果是 <span class="ds-kbd-group"><kbd class="ds-kbd">⌘</kbd><kbd class="ds-kbd">K</kbd></span>，
  * 整组带 aria-label（如「Command K」），读屏不会念出符号。
- * Nova.kbd.isMac / Nova.kbd.format('mod+k') → ['⌘', 'K']
+ * DomSprig.kbd.isMac / DomSprig.kbd.format('mod+k') → ['⌘', 'K']
  */
 (() => {
   const isMac = /Mac|iPhone|iPad|iPod/.test(navigator.userAgentData?.platform || navigator.platform || navigator.userAgent);
@@ -5703,7 +5703,7 @@
     return (isMac ? MAC : WIN)[lk] || COMMON[lk] || (k.length === 1 ? k.toUpperCase() : k[0].toUpperCase() + k.slice(1));
   });
 
-  Nova.define('kbd', '.nv-kbd[data-keys]', (el) => {
+  DomSprig.define('kbd', '.ds-kbd[data-keys]', (el) => {
     const parts = format(el.dataset.keys);
     const label = parts.map((p) => SPOKEN[p] || p).join(' ');
     const make = (p) => {
@@ -5718,25 +5718,25 @@
       el.removeAttribute('data-keys');
       return {};
     }
-    const group = Nova.h('span', { class: 'nv-kbd-group', 'aria-label': label, role: 'img' }, parts.map(make));
+    const group = DomSprig.h('span', { class: 'ds-kbd-group', 'aria-label': label, role: 'img' }, parts.map(make));
     el.replaceWith(group);
     return {};
   });
 
-  Nova.kbd = { isMac, format };
+  DomSprig.kbd = { isMac, format };
 })();
 
 ;
 /* src/components/alert/alert.js */
 /* DomSprig-UI · Alert
- * 自动增强 .nv-alert：
+ * 自动增强 .ds-alert：
  * - 按 data-color 插入默认图标（data-icon="none" 关闭，data-icon="bell" 换成其它图标）；
  * - 补齐 role：danger / warning → alert（立即播报），其它 → status（礼貌播报）；已写 role 的保持不变；
- * - data-closable：插入关闭按钮，关闭时高度收起动画，派发可取消的 nv:close，结束后设为 hidden 并派发 nv:closed。
- * Nova.alert.close(el) / Nova.alert.show(el)
+ * - data-closable：插入关闭按钮，关闭时高度收起动画，派发可取消的 ds:close，结束后设为 hidden 并派发 ds:closed。
+ * DomSprig.alert.close(el) / DomSprig.alert.show(el)
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
   const ICONS = {
     info: 'info',
     primary: 'info',
@@ -5765,30 +5765,30 @@
 
   // 关闭后焦点不丢失：移到文档顺序中的下一个（没有则上一个）可聚焦元素
   function neighbourFocusable(el) {
-    const list = Nova.focusables(document.body).filter((n) => !el.contains(n));
+    const list = DomSprig.focusables(document.body).filter((n) => !el.contains(n));
     const after = list.find((n) => el.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING);
     if (after) return after;
     const before = list.filter((n) => el.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_PRECEDING);
     return before[before.length - 1] || null;
   }
 
-  Nova.define('alert', '.nv-alert', (el) => {
-    const o = Nova.opts(el, { color: 'info', icon: '', closable: false, closeLabel: '关闭' });
+  DomSprig.define('alert', '.ds-alert', (el) => {
+    const o = DomSprig.opts(el, { color: 'info', icon: '', closable: false, closeLabel: '关闭' });
 
     if (!el.hasAttribute('role')) el.setAttribute('role', o.color === 'danger' || o.color === 'warning' ? 'alert' : 'status');
 
-    let icon = el.querySelector(':scope > .nv-alert-icon');
+    let icon = el.querySelector(':scope > .ds-alert-icon');
     if (!icon && o.icon !== 'none') {
-      const html = Nova.icon(o.icon || ICONS[o.color] || 'info', { size: 18, cls: 'nv-alert-icon' });
+      const html = DomSprig.icon(o.icon || ICONS[o.color] || 'info', { size: 18, cls: 'ds-alert-icon' });
       if (html) {
         el.insertAdjacentHTML('afterbegin', html);
         icon = el.firstElementChild;
       }
     }
 
-    let closeBtn = el.querySelector(':scope > .nv-alert-close');
+    let closeBtn = el.querySelector(':scope > .ds-alert-close');
     if (!closeBtn && o.closable) {
-      closeBtn = Nova.h('button', { type: 'button', class: 'nv-alert-close', 'aria-label': o.closeLabel, html: Nova.icon('x', { size: 16 }) });
+      closeBtn = DomSprig.h('button', { type: 'button', class: 'ds-alert-close', 'aria-label': o.closeLabel, html: DomSprig.icon('x', { size: 16 }) });
       el.append(closeBtn);
     }
     const onClick = () => close();
@@ -5799,16 +5799,16 @@
 
     function close() {
       if (el.hidden || el.dataset.state === 'closing') return false;
-      if (!Nova.emit(el, 'nv:close', { reason: 'close' })) return false;
+      if (!DomSprig.emit(el, 'ds:close', { reason: 'close' })) return false;
       const focusTo = el.contains(document.activeElement) ? neighbourFocusable(el) : null;
       const finish = () => {
         stop();
         delete el.dataset.state;
         el.hidden = true;
         if (focusTo && focusTo.isConnected) focusTo.focus({ preventScroll: true });
-        Nova.emit(el, 'nv:closed');
+        DomSprig.emit(el, 'ds:closed');
       };
-      if (Nova.reducedMotion() || !el.animate || !el.getClientRects().length) { finish(); return true; }
+      if (DomSprig.reducedMotion() || !el.animate || !el.getClientRects().length) { finish(); return true; }
       stop();
       el.dataset.state = 'closing';
       const cs = getComputedStyle(el);
@@ -5839,8 +5839,8 @@
       stop();
       delete el.dataset.state;
       el.hidden = false;
-      Nova.emit(el, 'nv:show');
-      if (Nova.reducedMotion() || !el.animate) return;
+      DomSprig.emit(el, 'ds:show');
+      if (DomSprig.reducedMotion() || !el.animate) return;
       const cs = getComputedStyle(el);
       const h = el.getBoundingClientRect().height;
       const full = {
@@ -5871,8 +5871,8 @@
     };
   });
 
-  const inst = (el) => Nova.get(el, 'alert');
-  Nova.alert = {
+  const inst = (el) => DomSprig.get(el, 'alert');
+  DomSprig.alert = {
     close: (el) => { const i = inst(el); return i ? i.close() : false; },
     show: (el) => { const i = inst(el); i && i.show(); },
   };
@@ -5881,16 +5881,16 @@
 ;
 /* src/components/progress/progress.js */
 /* DomSprig-UI · Progress
- * 增强 .nv-progress（线性）与 .nv-progress-circle（环形）：
+ * 增强 .ds-progress（线性）与 .ds-progress-circle（环形）：
  * - 写入 role="progressbar"、aria-valuemin/max/now（不确定态移除 valuenow）与 --value；
- * - 同一 .nv-progress-field 内的 .nv-progress-label 自动关联为 aria-labelledby，.nv-progress-value 自动显示数值（数字滚动过渡）；
+ * - 同一 .ds-progress-field 内的 .ds-progress-label 自动关联为 aria-labelledby，.ds-progress-value 自动显示数值（数字滚动过渡）；
  * - data-segments="5" 生成分段；环形生成 SVG（ResizeObserver 测量尺寸，按像素计算粗细）；
  * - 监听 data-value / data-max / data-indeterminate 属性变化（框架直接改属性也会更新）。
- * Nova.progress.set(el, value, { text })   value 为 null 时进入不确定态
- * Nova.progress.get(el) → 当前值
+ * DomSprig.progress.set(el, value, { text })   value 为 null 时进入不确定态
+ * DomSprig.progress.get(el) → 当前值
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const svg = (tag, attrs) => {
     const n = document.createElementNS(SVG_NS, tag);
@@ -5900,10 +5900,10 @@
   const round = (n, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
   const fmt = (pct) => `${Math.round(pct)}%`;
 
-  Nova.define('progress', '.nv-progress, .nv-progress-circle', (el) => {
-    const circle = el.classList.contains('nv-progress-circle');
-    const o = Nova.opts(el, { segments: 0, label: '进度', showValue: true, thickness: 0 });
-    const field = circle ? null : el.closest('.nv-progress-field');
+  DomSprig.define('progress', '.ds-progress, .ds-progress-circle', (el) => {
+    const circle = el.classList.contains('ds-progress-circle');
+    const o = DomSprig.opts(el, { segments: 0, label: '进度', showValue: true, thickness: 0 });
+    const field = circle ? null : el.closest('.ds-progress-field');
 
     const readValue = () => {
       if (el.hasAttribute('data-indeterminate')) return null;
@@ -5925,18 +5925,18 @@
     // —— ARIA ——
     el.setAttribute('role', 'progressbar');
     el.setAttribute('aria-valuemin', '0');
-    const label = field && field.querySelector('.nv-progress-label');
+    const label = field && field.querySelector('.ds-progress-label');
     if (!el.hasAttribute('aria-label') && !el.hasAttribute('aria-labelledby')) {
       if (label) {
-        if (!label.id) label.id = Nova.uid('nv-progress-label');
+        if (!label.id) label.id = DomSprig.uid('ds-progress-label');
         el.setAttribute('aria-labelledby', label.id);
       } else el.setAttribute('aria-label', o.label);
     }
 
     // —— 数值文字 ——
-    let valueEl = circle ? el.querySelector('.nv-progress-circle-value') : field && field.querySelector('.nv-progress-value');
+    let valueEl = circle ? el.querySelector('.ds-progress-circle-value') : field && field.querySelector('.ds-progress-value');
     if (circle && !valueEl && !el.children.length && o.showValue && el.dataset.size !== 'xs') {
-      valueEl = Nova.h('span', { class: 'nv-progress-circle-value', 'aria-hidden': 'true' });
+      valueEl = DomSprig.h('span', { class: 'ds-progress-circle-value', 'aria-hidden': 'true' });
       el.append(valueEl);
     }
     // 只有为空或写着 {value} 占位的数值元素才由组件接管
@@ -5949,7 +5949,7 @@
       const n = Math.min(Math.round(o.segments), 50);
       el.style.setProperty('--_n', n);
       segs = Array.from({ length: n }, (_, i) => {
-        const s = Nova.h('span', { class: 'nv-progress-segment', 'aria-hidden': 'true' });
+        const s = DomSprig.h('span', { class: 'ds-progress-segment', 'aria-hidden': 'true' });
         s.style.setProperty('--_i', i);
         return s;
       });
@@ -5960,13 +5960,13 @@
     let ro = null;
     let geo = '';
     if (circle) {
-      const s = svg('svg', { class: 'nv-progress-circle-svg', 'aria-hidden': 'true', focusable: 'false' });
-      const track = svg('circle', { class: 'nv-progress-circle-track' });
-      const bar = svg('circle', { class: 'nv-progress-circle-bar' });
+      const s = svg('svg', { class: 'ds-progress-circle-svg', 'aria-hidden': 'true', focusable: 'false' });
+      const track = svg('circle', { class: 'ds-progress-circle-track' });
+      const bar = svg('circle', { class: 'ds-progress-circle-bar' });
       if (el.dataset.variant === 'gradient') {
-        const id = Nova.uid('nv-progress-grad');
+        const id = DomSprig.uid('ds-progress-grad');
         const grad = svg('linearGradient', { id, x1: '0', y1: '0', x2: '1', y2: '1' });
-        grad.append(svg('stop', { offset: '0', class: 'nv-progress-circle-stop-1' }), svg('stop', { offset: '1', class: 'nv-progress-circle-stop-2' }));
+        grad.append(svg('stop', { offset: '0', class: 'ds-progress-circle-stop-1' }), svg('stop', { offset: '1', class: 'ds-progress-circle-stop-2' }));
         const defs = svg('defs', {});
         defs.append(grad);
         s.append(defs);
@@ -5977,7 +5977,7 @@
       const layout = (size) => {
         if (!size) return;
         const cssThick = parseFloat(getComputedStyle(el).getPropertyValue('--_thick'));
-        const t = Nova.clamp(o.thickness || cssThick || size * 0.085, 1, size / 2);
+        const t = DomSprig.clamp(o.thickness || cssThick || size * 0.085, 1, size / 2);
         const key = `${size}|${t}`;
         if (key === geo) return;
         geo = key;
@@ -6011,7 +6011,7 @@
     };
     const animateText = (from, to) => {
       cancelAnimationFrame(raf);
-      if (from == null || to == null || text != null || Nova.reducedMotion() || Math.abs(to - from) < 1 || !el.getClientRects().length) {
+      if (from == null || to == null || text != null || DomSprig.reducedMotion() || Math.abs(to - from) < 1 || !el.getClientRects().length) {
         shown = to;
         paintText(to);
         return;
@@ -6030,14 +6030,14 @@
 
     function render({ animate = true } = {}) {
       const indeterminate = value == null;
-      const pct = indeterminate ? null : Nova.clamp((value / max) * 100, 0, 100);
+      const pct = indeterminate ? null : DomSprig.clamp((value / max) * 100, 0, 100);
       el.toggleAttribute('data-indeterminate', indeterminate);
       el.setAttribute('aria-valuemax', String(max));
       if (indeterminate) {
         el.removeAttribute('aria-valuenow');
         el.style.removeProperty('--value');
       } else {
-        el.setAttribute('aria-valuenow', String(round(Nova.clamp(value, 0, max))));
+        el.setAttribute('aria-valuenow', String(round(DomSprig.clamp(value, 0, max))));
         el.style.setProperty('--value', round(pct));
       }
       if (text != null) el.setAttribute('aria-valuetext', text);
@@ -6046,7 +6046,7 @@
       if (segs.length) {
         const n = segs.length;
         const prev = segs.map((s) => parseFloat(s.style.getPropertyValue('--_fill')) || 0);
-        const fills = segs.map((_, i) => (pct == null ? 0 : Nova.clamp((pct / 100) * n - i, 0, 1)));
+        const fills = segs.map((_, i) => (pct == null ? 0 : DomSprig.clamp((pct / 100) * n - i, 0, 1)));
         // 依次填充：增长时从左到右，回退时从右到左
         const growing = fills.reduce((a, b) => a + b, 0) >= prev.reduce((a, b) => a + b, 0);
         const order = segs.map((_, i) => (growing ? i : n - 1 - i));
@@ -6112,17 +6112,17 @@
   });
 
   const resolveEl = (el) => (typeof el === 'string' ? document.querySelector(el) : el);
-  Nova.progress = {
+  DomSprig.progress = {
     set(el, value, opts) {
       el = resolveEl(el);
       if (!el) return;
-      const inst = Nova.get(el, 'progress');
+      const inst = DomSprig.get(el, 'progress');
       if (inst) inst.set(value, opts);
       else if (value == null) el.setAttribute('data-indeterminate', '');
       else { el.removeAttribute('data-indeterminate'); el.dataset.value = String(value); }
     },
     get(el) {
-      const inst = Nova.get(resolveEl(el), 'progress');
+      const inst = DomSprig.get(resolveEl(el), 'progress');
       return inst ? inst.value : null;
     },
   };
@@ -6131,14 +6131,14 @@
 ;
 /* src/components/toast/toast.js */
 /* DomSprig-UI · Toast —— 轻量、非阻断的操作反馈
- * Nova.toast('已保存')                         Nova.toast.success('已保存') / .error / .warning / .info / .loading
- * Nova.toast.show({ title, description, type, duration, position, id, closable, action: { label, onClick }, icon, onClose })
- * const t = Nova.toast.loading('上传中…'); t.update({ type: 'success', title: '上传完成' }); t.dismiss()
- * Nova.toast.update(id, patch) / .dismiss(id) / .dismissAll() / .promise(p, { loading, success, error })
- * Nova.toast.config({ position, duration, errorDuration, max })
+ * DomSprig.toast('已保存')                         DomSprig.toast.success('已保存') / .error / .warning / .info / .loading
+ * DomSprig.toast.show({ title, description, type, duration, position, id, closable, action: { label, onClick }, icon, onClose })
+ * const t = DomSprig.toast.loading('上传中…'); t.update({ type: 'success', title: '上传完成' }); t.dismiss()
+ * DomSprig.toast.update(id, patch) / .dismiss(id) / .dismissAll() / .promise(p, { loading, success, error })
+ * DomSprig.toast.config({ position, duration, errorDuration, max })
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
   const TYPES = ['success', 'error', 'warning', 'info', 'loading'];
   const POSITIONS = ['top-left', 'top-center', 'top-right', 'bottom-left', 'bottom-center', 'bottom-right'];
   const cfg = {
@@ -6154,8 +6154,8 @@
     errorText: '操作失败',
   };
 
-  if (!Nova.icons['alert-mark']) Nova.icons['alert-mark'] = '<path d="M12 6.5v7M12 17.5h.01"/>';
-  if (!Nova.icons['info-mark']) Nova.icons['info-mark'] = '<path d="M12 11v6.5M12 6.5h.01"/>';
+  if (!DomSprig.icons['alert-mark']) DomSprig.icons['alert-mark'] = '<path d="M12 6.5v7M12 17.5h.01"/>';
+  if (!DomSprig.icons['info-mark']) DomSprig.icons['info-mark'] = '<path d="M12 11v6.5M12 6.5h.01"/>';
   const ICON = { success: 'check', error: 'alert-mark', warning: 'triangle-alert', info: 'info-mark' };
 
   const regions = new Map();
@@ -6167,14 +6167,14 @@
   function region(pos) {
     let r = regions.get(pos);
     if (r && r.isConnected) return r;
-    r = Nova.h('section', {
-      class: 'nv-toast-region',
+    r = DomSprig.h('section', {
+      class: 'ds-toast-region',
       'data-position': pos,
       'aria-label': cfg.hotkey ? `${cfg.regionLabel}（Alt+T）` : cfg.regionLabel,
       'aria-live': 'polite',
       'aria-relevant': 'additions text',
       tabindex: '-1',
-      'data-nv-layer-ignore': '',
+      'data-ds-layer-ignore': '',
     });
     document.body.appendChild(r);
     regions.set(pos, r);
@@ -6183,10 +6183,10 @@
 
   /* 列表位移的 FLIP 动画：新增 / 移除 / 内容变化时其余提示平滑让位 */
   function flip(r, mutate) {
-    if (!r || Nova.reducedMotion() || !r.animate) { mutate(); return; }
+    if (!r || DomSprig.reducedMotion() || !r.animate) { mutate(); return; }
     const before = new Map([...r.children].map((n) => [n, n.getBoundingClientRect().top]));
     mutate();
-    const easing = getComputedStyle(r).getPropertyValue('--nv-ease-out').trim() || 'ease-out';
+    const easing = getComputedStyle(r).getPropertyValue('--ds-ease-out').trim() || 'ease-out';
     for (const n of r.children) {
       const b = before.get(n);
       if (b == null || n.dataset.state === 'closed') continue;
@@ -6207,10 +6207,10 @@
 
   function iconNode(o) {
     if (o.icon === false) return null;
-    const box = Nova.h('span', { class: 'nv-toast-icon', 'aria-hidden': 'true' });
+    const box = DomSprig.h('span', { class: 'ds-toast-icon', 'aria-hidden': 'true' });
     if (o.icon && o.icon.nodeType) box.append(o.icon);
-    else if (!o.icon && o.type === 'loading') box.append(Nova.h('span', { class: 'nv-spinner' }));
-    else box.innerHTML = Nova.icon(o.icon || ICON[o.type], { size: 18, stroke: 2.2 }); // 只接受图标名，输出可信 SVG
+    else if (!o.icon && o.type === 'loading') box.append(DomSprig.h('span', { class: 'ds-spinner' }));
+    else box.innerHTML = DomSprig.icon(o.icon || ICON[o.type], { size: 18, stroke: 2.2 }); // 只接受图标名，输出可信 SVG
     return box;
   }
 
@@ -6224,10 +6224,10 @@
     const has = (v) => v != null && v !== '' && v !== false;
     let actions = null;
     if (o.action && has(o.action.label)) {
-      actions = Nova.h('div', { class: 'nv-toast-actions' },
-        Nova.h('button', {
+      actions = DomSprig.h('div', { class: 'ds-toast-actions' },
+        DomSprig.h('button', {
           type: 'button',
-          class: 'nv-btn nv-toast-action',
+          class: 'ds-btn ds-toast-action',
           'data-size': 'xs',
           'data-variant': 'outline',
           onClick: (e) => {
@@ -6238,18 +6238,18 @@
     }
     el.replaceChildren(...[
       iconNode(o),
-      Nova.h('div', { class: 'nv-toast-body' },
-        Nova.h('div', { class: 'nv-toast-title' }, has(o.title) ? o.title : null),
-        has(o.description) ? Nova.h('div', { class: 'nv-toast-desc' }, o.description) : null,
+      DomSprig.h('div', { class: 'ds-toast-body' },
+        DomSprig.h('div', { class: 'ds-toast-title' }, has(o.title) ? o.title : null),
+        has(o.description) ? DomSprig.h('div', { class: 'ds-toast-desc' }, o.description) : null,
         actions),
-      o.closable ? Nova.h('button', {
+      o.closable ? DomSprig.h('button', {
         type: 'button',
-        class: 'nv-toast-close',
+        class: 'ds-toast-close',
         'aria-label': o.closeLabel || cfg.closeLabel,
-        html: Nova.icon('x', { size: 15 }),
+        html: DomSprig.icon('x', { size: 15 }),
         onClick: () => dismiss(it.id, 'close'),
       }) : null,
-      o.duration > 0 ? Nova.h('span', { class: 'nv-toast-progress', 'aria-hidden': 'true' }) : null,
+      o.duration > 0 ? DomSprig.h('span', { class: 'ds-toast-progress', 'aria-hidden': 'true' }) : null,
     ].filter(Boolean));
     el.style.setProperty('--_dur', `${o.duration}ms`);
     if (hadFocus) el.focus({ preventScroll: true }); // 内容重建后焦点不丢
@@ -6310,12 +6310,12 @@
 
   function show(opts = {}) {
     if (typeof opts === 'string' || (opts && opts.nodeType)) opts = { title: opts };
-    const id = opts.id != null && opts.id !== '' ? String(opts.id) : `nv-toast-${++seed}`;
+    const id = opts.id != null && opts.id !== '' ? String(opts.id) : `ds-toast-${++seed}`;
     if (items.has(id)) return update(id, opts);
     const o = normalize(opts);
     const pos = POSITIONS.includes(o.position) ? o.position : (POSITIONS.includes(cfg.position) ? cfg.position : 'top-center');
     const r = region(pos);
-    const el = Nova.h('div', { class: 'nv-toast', tabindex: '-1', 'data-id': id, 'data-state': 'open' });
+    const el = DomSprig.h('div', { class: 'ds-toast', tabindex: '-1', 'data-id': id, 'data-state': 'open' });
     const it = { id, el, o, pos, rem: null, t: 0, start: 0, hover: false, focus: false, closing: false };
     items.set(id, it);
     fill(it);
@@ -6341,8 +6341,8 @@
     it.o = normalize(merged);
     it.rem = null;
     flip(it.el.parentNode, () => fill(it));
-    if (typeChanged && !Nova.reducedMotion()) {
-      const ic = it.el.querySelector('.nv-toast-icon');
+    if (typeChanged && !DomSprig.reducedMotion()) {
+      const ic = it.el.querySelector('.ds-toast-icon');
       if (ic) ic.setAttribute('data-pop', '');
     }
     schedule(it);
@@ -6366,7 +6366,7 @@
         else document.activeElement.blur();
       } else document.activeElement.blur(); // 鼠标点击：不把焦点塞给别的提示
     }
-    Nova.animateOut(el, () => {
+    DomSprig.animateOut(el, () => {
       flip(el.parentNode, () => el.remove());
       if (typeof it.o.onClose === 'function') it.o.onClose({ id: it.id, reason });
     });
@@ -6417,7 +6417,7 @@
     items.forEach((it) => (document.hidden ? pause(it) : resume(it)));
   });
   // 预先创建默认位置的容器：读屏要求实时区域先存在，第一条提示才能可靠播报
-  Nova.ready(() => region(POSITIONS.includes(cfg.position) ? cfg.position : 'top-center'));
+  DomSprig.ready(() => region(POSITIONS.includes(cfg.position) ? cfg.position : 'top-center'));
 
   const toast = (titleOrOptions, opts) =>
     show(titleOrOptions && typeof titleOrOptions === 'object' && !titleOrOptions.nodeType ? titleOrOptions : { ...opts, title: titleOrOptions });
@@ -6434,28 +6434,28 @@
     promise,
     config,
   });
-  Nova.toast = toast;
+  DomSprig.toast = toast;
 })();
 
 ;
 /* src/components/spinner/spinner.js */
 /* DomSprig-UI · Spinner / Loader
- * 1. .nv-loader：自动补齐动画所需的子元素；没有名称时补 role="status" 与 aria-label（data-label 覆盖，默认「加载中」）。
- * 2. Nova.loading(container, { text, desc, fullscreen }) → { update(text), hide() }
+ * 1. .ds-loader：自动补齐动画所需的子元素；没有名称时补 role="status" 与 aria-label（data-label 覆盖，默认「加载中」）。
+ * 2. DomSprig.loading(container, { text, desc, fullscreen }) → { update(text), hide() }
  *    在容器上盖加载遮罩（容器会被设为 position:relative 与 aria-busy="true"），返回控制对象。
- *    Nova.loading.hide(container) 关闭容器上的遮罩。
+ *    DomSprig.loading.hide(container) 关闭容器上的遮罩。
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
   const COUNT = { dots: 3, bars: 4, pulse: 1, ring: 0 };
 
-  Nova.define('loader', '.nv-loader', (el) => {
-    const o = Nova.opts(el, { variant: 'dots', label: '加载中' });
+  DomSprig.define('loader', '.ds-loader', (el) => {
+    const o = DomSprig.opts(el, { variant: 'dots', label: '加载中' });
     const need = COUNT[o.variant] ?? 3;
     const have = el.querySelectorAll(':scope > i').length;
     for (let i = have; i < need; i++) el.append(document.createElement('i'));
     // 在已有名称的状态区域（如加载遮罩）内时只作装饰
-    const inLabelledStatus = el.parentElement && el.parentElement.closest('[role="status"], [role="progressbar"], .nv-loading-overlay');
+    const inLabelledStatus = el.parentElement && el.parentElement.closest('[role="status"], [role="progressbar"], .ds-loading-overlay');
     if (inLabelledStatus) el.setAttribute('aria-hidden', 'true');
     else if (el.getAttribute('aria-hidden') !== 'true') {
       if (!el.hasAttribute('role')) el.setAttribute('role', 'status');
@@ -6465,7 +6465,7 @@
   });
 
   // 声明式遮罩：补 role / aria-live，并把宿主标记为忙碌
-  Nova.define('loading-overlay', '.nv-loading-overlay', (el) => {
+  DomSprig.define('loading-overlay', '.ds-loading-overlay', (el) => {
     if (!el.hasAttribute('role')) el.setAttribute('role', 'status');
     if (!el.hasAttribute('aria-live')) el.setAttribute('aria-live', 'polite');
     const host = el.parentElement;
@@ -6487,13 +6487,13 @@
     if (prev) { prev.update(opts.text, opts.desc); return prev; }
 
     const variant = opts.variant || 'ring';
-    const text = Nova.h('div', { class: 'nv-loading-overlay-text', text: opts.text ?? '加载中…' });
-    const desc = Nova.h('div', { class: 'nv-loading-overlay-desc', text: opts.desc || '' });
+    const text = DomSprig.h('div', { class: 'ds-loading-overlay-text', text: opts.text ?? '加载中…' });
+    const desc = DomSprig.h('div', { class: 'ds-loading-overlay-desc', text: opts.desc || '' });
     desc.hidden = !opts.desc;
-    const loader = Nova.h('span', { class: 'nv-loader', 'data-variant': variant, 'data-size': opts.size || 'lg', 'aria-hidden': 'true' });
+    const loader = DomSprig.h('span', { class: 'ds-loader', 'data-variant': variant, 'data-size': opts.size || 'lg', 'aria-hidden': 'true' });
     for (let i = 0; i < (COUNT[variant] ?? 3); i++) loader.append(document.createElement('i'));
-    const overlay = Nova.h('div', {
-      class: 'nv-loading-overlay', role: 'status', 'aria-live': 'polite', 'data-fullscreen': fullscreen || null,
+    const overlay = DomSprig.h('div', {
+      class: 'ds-loading-overlay', role: 'status', 'aria-live': 'polite', 'data-fullscreen': fullscreen || null,
     }, loader, text, desc);
 
     let restorePos = null;
@@ -6503,7 +6503,7 @@
     }
     const busyBefore = host.getAttribute('aria-busy');
     if (!fullscreen) host.setAttribute('aria-busy', 'true');
-    const release = fullscreen ? Nova.lockScroll() : null;
+    const release = fullscreen ? DomSprig.lockScroll() : null;
     host.append(overlay);
 
     let closed = false;
@@ -6525,9 +6525,9 @@
             if (busyBefore == null) host.removeAttribute('aria-busy');
             else host.setAttribute('aria-busy', busyBefore);
           }
-          Nova.emit(host, 'nv:loaded');
+          DomSprig.emit(host, 'ds:loaded');
         };
-        Nova.animateOut(overlay, done);
+        DomSprig.animateOut(overlay, done);
       },
     };
     overlays.set(host, ctl);
@@ -6538,7 +6538,7 @@
     const ctl = overlays.get(container || document.body);
     ctl && ctl.hide();
   };
-  Nova.loading = loading;
+  DomSprig.loading = loading;
 })();
 
 ;
@@ -6547,10 +6547,10 @@
  * 纯 CSS 即可使用；本文件提供：
  * 1. data-lines="N" 生成 N 行文本占位；data-width / data-height / data-size(数字) / data-ratio 写入尺寸变量
  * 2. 占位骨架自动加 aria-hidden="true"（包裹模式除外）
- * 3. Nova.skeleton.loading(host, on) / Nova.skeleton.replace(host, content)：加载完成后的淡入替换
+ * 3. DomSprig.skeleton.loading(host, on) / DomSprig.skeleton.replace(host, content)：加载完成后的淡入替换
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
   const NUM = /^\d+(\.\d+)?$/;
   const LEN = /^\d+(\.\d+)?(px|%|em|rem|ch|vw|vh)?$/;
   const RATIO = /^\d+(\.\d+)?(\s*\/\s*\d+(\.\d+)?)?$/;
@@ -6559,7 +6559,7 @@
   const isWrap = (el) => !el.hasAttribute('data-lines') && (el.children.length > 0 || el.textContent.trim() !== '');
   const resolve = (el) => (typeof el === 'string' ? document.querySelector(el) : el);
 
-  Nova.define('skeleton', '.nv-skeleton', (el) => {
+  DomSprig.define('skeleton', '.ds-skeleton', (el) => {
     const owned = new Set(); // 由本组件写入的内联变量，refresh 时只清理这些
     let ownAria = false;
 
@@ -6578,17 +6578,17 @@
       const d = el.dataset;
       // 只含空白的占位元素清空，保证 :empty 生效
       if (!el.children.length && el.firstChild && !el.textContent.trim()) el.textContent = '';
-      setVar('--nv-skeleton-w', d.width, LEN, true);
-      setVar('--nv-skeleton-h', d.height, LEN, true);
-      setVar('--nv-skeleton-size', NUM.test(d.size || '') ? d.size : '', NUM, true);
-      setVar('--nv-skeleton-ratio', d.ratio, RATIO, false);
+      setVar('--ds-skeleton-w', d.width, LEN, true);
+      setVar('--ds-skeleton-h', d.height, LEN, true);
+      setVar('--ds-skeleton-size', NUM.test(d.size || '') ? d.size : '', NUM, true);
+      setVar('--ds-skeleton-ratio', d.ratio, RATIO, false);
 
       if ('lines' in d) {
-        const n = Nova.clamp(parseInt(d.lines, 10) || 0, 0, MAX_LINES);
-        // data-lines 为空或非数字时保留作者手写的 .nv-skeleton-line（纯 CSS 写法）
+        const n = DomSprig.clamp(parseInt(d.lines, 10) || 0, 0, MAX_LINES);
+        // data-lines 为空或非数字时保留作者手写的 .ds-skeleton-line（纯 CSS 写法）
         if (n > 0) {
           const lines = [];
-          for (let i = 0; i < n; i++) lines.push(Nova.h('span', { class: 'nv-skeleton-line' }));
+          for (let i = 0; i < n; i++) lines.push(DomSprig.h('span', { class: 'ds-skeleton-line' }));
           el.replaceChildren(...lines);
         }
       }
@@ -6615,8 +6615,8 @@
   const saved = new WeakMap(); // host → 被替换下来的骨架节点，loading(host, true) 时还原
 
   const fadeIn = (nodes) => {
-    if (Nova.reducedMotion()) return;
-    const dur = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nv-dur-3')) || 260;
+    if (DomSprig.reducedMotion()) return;
+    const dur = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ds-dur-3')) || 260;
     for (const n of nodes) {
       if (n.nodeType !== 1 || !n.animate) continue;
       n.animate(
@@ -6636,10 +6636,10 @@
   };
 
   const wrapped = (host) =>
-    [host, ...host.querySelectorAll('.nv-skeleton')].filter((s) => s.classList && s.classList.contains('nv-skeleton') && isWrap(s));
+    [host, ...host.querySelectorAll('.ds-skeleton')].filter((s) => s.classList && s.classList.contains('ds-skeleton') && isWrap(s));
 
-  Nova.skeleton = {
-    refresh: (el) => Nova.get(resolve(el), 'skeleton')?.refresh(),
+  DomSprig.skeleton = {
+    refresh: (el) => DomSprig.get(resolve(el), 'skeleton')?.refresh(),
 
     /** 切换加载态：同步 aria-busy；包裹模式的骨架切换 data-loaded；replace 过的容器还原骨架 */
     loading(host, on = true) {
@@ -6651,7 +6651,7 @@
         saved.delete(host);
       }
       for (const s of wrapped(host)) s.toggleAttribute('data-loaded', !on);
-      if (!on) Nova.emit(host, 'nv:loaded', { host });
+      if (!on) DomSprig.emit(host, 'ds:loaded', { host });
     },
 
     /** 用真实内容替换容器内的骨架并淡入。content：Node / DocumentFragment / <template> / 节点数组 / 文本 */
@@ -6663,7 +6663,7 @@
       host.replaceChildren(...nodes);
       host.setAttribute('aria-busy', 'false');
       fadeIn(nodes);
-      Nova.emit(host, 'nv:loaded', { host });
+      DomSprig.emit(host, 'ds:loaded', { host });
     },
   };
 })();
@@ -6671,64 +6671,64 @@
 ;
 /* src/components/empty/empty.js */
 /* DomSprig-UI · Empty
- * - 按 data-image 注入内置线性插画（装饰性，aria-hidden）；已有 .nv-empty-image / .nv-empty-icon 时保留作者内容
- * - 没写标题/描述时补上该类型的默认文案；data-title / data-description 或 Nova.empty.texts 可覆盖
+ * - 按 data-image 注入内置线性插画（装饰性，aria-hidden）；已有 .ds-empty-image / .ds-empty-icon 时保留作者内容
+ * - 没写标题/描述时补上该类型的默认文案；data-title / data-description 或 DomSprig.empty.texts 可覆盖
  * - data-image / data-title / data-description 变化时自动重绘
- * 扩展：Nova.empty.images.cart = (id) => '<svg …>'（可信字符串）；Nova.empty.texts.cart = { title, description }
+ * 扩展：DomSprig.empty.images.cart = (id) => '<svg …>'（可信字符串）；DomSprig.empty.texts.cart = { title, description }
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
 
   const svg = (body) =>
     `<svg viewBox="0 0 160 120" fill="none" stroke-linecap="round" stroke-linejoin="round" focusable="false">${body}</svg>`;
-  const BASE = '<circle class="nv-empty-halo" cx="80" cy="58" r="50"/><ellipse class="nv-empty-ground" cx="80" cy="106" rx="50" ry="5.5"/>';
+  const BASE = '<circle class="ds-empty-halo" cx="80" cy="58" r="50"/><ellipse class="ds-empty-ground" cx="80" cy="106" rx="50" ry="5.5"/>';
 
   const IMAGES = {
     // 打开的空纸箱
     default: () => svg(`${BASE}
-      <path class="nv-empty-shade" d="M56 50h48l10 12H46z"/>
-      <path class="nv-empty-paper" d="M46 62 32 53l12-11 12 8z"/>
-      <path class="nv-empty-paper" d="m114 62 14-9-12-11-12 8z"/>
-      <path class="nv-empty-paper" d="M46 62h68v32a4 4 0 0 1-4 4H50a4 4 0 0 1-4-4z"/>
-      <path class="nv-empty-stroke" d="M70 77h20"/>
-      <circle class="nv-empty-accent-dot" cx="80" cy="32" r="3"/>
-      <path class="nv-empty-accent" d="M61 22v7M57.5 25.5h7M99 16v5M96.5 18.5h5"/>`),
+      <path class="ds-empty-shade" d="M56 50h48l10 12H46z"/>
+      <path class="ds-empty-paper" d="M46 62 32 53l12-11 12 8z"/>
+      <path class="ds-empty-paper" d="m114 62 14-9-12-11-12 8z"/>
+      <path class="ds-empty-paper" d="M46 62h68v32a4 4 0 0 1-4 4H50a4 4 0 0 1-4-4z"/>
+      <path class="ds-empty-stroke" d="M70 77h20"/>
+      <circle class="ds-empty-accent-dot" cx="80" cy="32" r="3"/>
+      <path class="ds-empty-accent" d="M61 22v7M57.5 25.5h7M99 16v5M96.5 18.5h5"/>`),
     // 文档 + 放大镜
     search: () => svg(`${BASE}
-      <rect class="nv-empty-paper" x="40" y="20" width="62" height="78" rx="7"/>
-      <path class="nv-empty-faint" d="M52 36h30M52 47h38M52 58h22M52 69h16"/>
-      <path class="nv-empty-stroke" d="m113 86 13 13" stroke-width="6"/>
-      <circle class="nv-empty-lens" cx="100" cy="72" r="18"/>
-      <path class="nv-empty-accent" d="M90.5 66a11 11 0 0 1 7-5.5"/>
-      <path class="nv-empty-stroke" d="m95.5 71.5 9 9m0-9-9 9"/>`),
+      <rect class="ds-empty-paper" x="40" y="20" width="62" height="78" rx="7"/>
+      <path class="ds-empty-faint" d="M52 36h30M52 47h38M52 58h22M52 69h16"/>
+      <path class="ds-empty-stroke" d="m113 86 13 13" stroke-width="6"/>
+      <circle class="ds-empty-lens" cx="100" cy="72" r="18"/>
+      <path class="ds-empty-accent" d="M90.5 66a11 11 0 0 1 7-5.5"/>
+      <path class="ds-empty-stroke" d="m95.5 71.5 9 9m0-9-9 9"/>`),
     // 收件盘 + 信封
     inbox: () => svg(`${BASE}
-      <path class="nv-empty-paper" d="m38 74 14-20h56l14 20v20a4 4 0 0 1-4 4H42a4 4 0 0 1-4-4z"/>
-      <path class="nv-empty-shade" d="M53 55.5h54l11.6 17.5H99l-6 9H67l-6-9H41.4z"/>
-      <path class="nv-empty-stroke" d="M38 74h22l6 9h28l6-9h22"/>
-      <rect class="nv-empty-accent-soft" x="62" y="18" width="36" height="25" rx="4"/>
-      <path class="nv-empty-accent" d="m63.5 21.5 16.5 11 16.5-11"/>
-      <path class="nv-empty-faint" d="M80 49v3" stroke-width="2.5"/>
-      <path class="nv-empty-faint" d="M52 26h4M104 26h4M55 36h3M102 36h3" stroke-width="2.5"/>`),
+      <path class="ds-empty-paper" d="m38 74 14-20h56l14 20v20a4 4 0 0 1-4 4H42a4 4 0 0 1-4-4z"/>
+      <path class="ds-empty-shade" d="M53 55.5h54l11.6 17.5H99l-6 9H67l-6-9H41.4z"/>
+      <path class="ds-empty-stroke" d="M38 74h22l6 9h28l6-9h22"/>
+      <rect class="ds-empty-accent-soft" x="62" y="18" width="36" height="25" rx="4"/>
+      <path class="ds-empty-accent" d="m63.5 21.5 16.5 11 16.5-11"/>
+      <path class="ds-empty-faint" d="M80 49v3" stroke-width="2.5"/>
+      <path class="ds-empty-faint" d="M52 26h4M104 26h4M55 36h3M102 36h3" stroke-width="2.5"/>`),
     // 浏览器窗口 + 警示
     error: () => svg(`${BASE}
-      <rect class="nv-empty-paper" x="32" y="22" width="96" height="72" rx="8"/>
-      <path class="nv-empty-stroke" d="M32 37h96"/>
-      <circle class="nv-empty-dot" cx="42" cy="29.5" r="2"/><circle class="nv-empty-dot" cx="49" cy="29.5" r="2"/><circle class="nv-empty-dot" cx="56" cy="29.5" r="2"/>
-      <path class="nv-empty-faint" d="M44 84h18M98 84h18" stroke-width="2.5"/>
-      <path class="nv-empty-accent-soft" d="M80 46.5 97 77H63z"/>
-      <path class="nv-empty-accent" d="M80 57v9" stroke-width="2.5"/>
-      <circle class="nv-empty-accent-dot" cx="80" cy="71.5" r="1.8"/>`),
+      <rect class="ds-empty-paper" x="32" y="22" width="96" height="72" rx="8"/>
+      <path class="ds-empty-stroke" d="M32 37h96"/>
+      <circle class="ds-empty-dot" cx="42" cy="29.5" r="2"/><circle class="ds-empty-dot" cx="49" cy="29.5" r="2"/><circle class="ds-empty-dot" cx="56" cy="29.5" r="2"/>
+      <path class="ds-empty-faint" d="M44 84h18M98 84h18" stroke-width="2.5"/>
+      <path class="ds-empty-accent-soft" d="M80 46.5 97 77H63z"/>
+      <path class="ds-empty-accent" d="M80 57v9" stroke-width="2.5"/>
+      <circle class="ds-empty-accent-dot" cx="80" cy="71.5" r="1.8"/>`),
     // 断开的云
     network: (id) => svg(`${BASE}
       <mask id="${id}-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="160" height="120">
         <rect width="160" height="120" fill="#fff"/><path d="M58 24l46 70" stroke="#000" stroke-width="10"/>
       </mask>
       <g mask="url(#${id}-cut)">
-        <path class="nv-empty-paper" transform="translate(32 10) scale(4)" vector-effect="non-scaling-stroke" d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
-        <path class="nv-empty-faint" d="M62 74h36" stroke-width="2.5"/>
+        <path class="ds-empty-paper" transform="translate(32 10) scale(4)" vector-effect="non-scaling-stroke" d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+        <path class="ds-empty-faint" d="M62 74h36" stroke-width="2.5"/>
       </g>
-      <path class="nv-empty-accent" d="M58 24l46 70" stroke-width="3"/>`),
+      <path class="ds-empty-accent" d="M58 24l46 70" stroke-width="3"/>`),
   };
 
   const TEXTS = {
@@ -6739,19 +6739,19 @@
     network: { title: '网络连接已断开', description: '请检查网络设置，恢复连接后刷新页面。' },
   };
 
-  Nova.empty = {
+  DomSprig.empty = {
     images: IMAGES,
     texts: TEXTS,
     /** 重绘指定元素；不传参数时重绘页面上全部空状态（注册新插画/改文案后调用） */
     refresh(el) {
-      const list = el ? [typeof el === 'string' ? document.querySelector(el) : el] : document.querySelectorAll('.nv-empty');
-      list.forEach((x) => x && Nova.get(x, 'empty')?.refresh());
+      const list = el ? [typeof el === 'string' ? document.querySelector(el) : el] : document.querySelectorAll('.ds-empty');
+      list.forEach((x) => x && DomSprig.get(x, 'empty')?.refresh());
     },
   };
 
-  const own = (el, sel) => [...el.children].find((c) => c.matches(sel) && !c.hasAttribute('data-nv-injected')) || null;
+  const own = (el, sel) => [...el.children].find((c) => c.matches(sel) && !c.hasAttribute('data-ds-injected')) || null;
 
-  Nova.define('empty', '.nv-empty', (el) => {
+  DomSprig.define('empty', '.ds-empty', (el) => {
     let nodes = []; // 本组件注入的节点
 
     function render() {
@@ -6759,29 +6759,29 @@
       nodes = [];
       const d = el.dataset;
       const name = d.image || 'default';
-      const imageKey = Nova.empty.images[name] ? name : 'default';
-      const texts = Nova.empty.texts[name] || Nova.empty.texts[imageKey] || Nova.empty.texts.default || {};
+      const imageKey = DomSprig.empty.images[name] ? name : 'default';
+      const texts = DomSprig.empty.texts[name] || DomSprig.empty.texts[imageKey] || DomSprig.empty.texts.default || {};
 
       // 插画
-      let anchor = own(el, '.nv-empty-image, .nv-empty-icon');
+      let anchor = own(el, '.ds-empty-image, .ds-empty-icon');
       if (!anchor && name !== 'none') {
-        const art = Nova.empty.images[imageKey];
-        const html = typeof art === 'function' ? art(Nova.uid('nv-empty')) : String(art || '');
+        const art = DomSprig.empty.images[imageKey];
+        const html = typeof art === 'function' ? art(DomSprig.uid('ds-empty')) : String(art || '');
         if (html) {
-          anchor = Nova.h('div', { class: 'nv-empty-image', 'aria-hidden': 'true', 'data-nv-injected': '', html });
+          anchor = DomSprig.h('div', { class: 'ds-empty-image', 'aria-hidden': 'true', 'data-ds-injected': '', html });
           el.prepend(anchor);
           nodes.push(anchor);
         }
       }
 
       // 文案
-      const title = own(el, '.nv-empty-title');
-      const desc = own(el, '.nv-empty-desc');
+      const title = own(el, '.ds-empty-title');
+      const desc = own(el, '.ds-empty-desc');
       let after = title || anchor;
       if (!title) {
         const text = 'title' in d ? d.title : texts.title;
         if (text) {
-          const t = Nova.h('div', { class: 'nv-empty-title', 'data-nv-injected': '', text });
+          const t = DomSprig.h('div', { class: 'ds-empty-title', 'data-ds-injected': '', text });
           if (after) after.after(t); else el.prepend(t);
           nodes.push(t);
           after = t;
@@ -6791,7 +6791,7 @@
         // 作者已写标题时不再补默认描述，避免文案不搭
         const text = 'description' in d ? d.description : title ? '' : texts.description;
         if (text) {
-          const t = Nova.h('div', { class: 'nv-empty-desc', 'data-nv-injected': '', text });
+          const t = DomSprig.h('div', { class: 'ds-empty-desc', 'data-ds-injected': '', text });
           if (after) after.after(t); else el.prepend(t);
           nodes.push(t);
         }
@@ -6816,32 +6816,32 @@
 ;
 /* src/components/modal/modal.js */
 /* DomSprig-UI · Modal 对话框
- * 声明式：<div class="nv-modal" id="m1" hidden aria-labelledby="m1-title"><div class="nv-modal-panel">…</div></div>
- *   打开：[data-nv-modal-open="#m1"]；关闭：[data-nv-modal-close] / .nv-modal-close、Esc、点击遮罩（data-static 时不关闭）
- * 命令式：Nova.modal.open(el) / close(el) / toggle(el) / isOpen(el)
- *         Nova.confirm(opts) → Promise<boolean>     Nova.alert(opts) → Promise<void>
- * 事件（在 .nv-modal 上）：nv:open；nv:close（detail.reason：escape | outside | close-button | confirm | cancel | api）
+ * 声明式：<div class="ds-modal" id="m1" hidden aria-labelledby="m1-title"><div class="ds-modal-panel">…</div></div>
+ *   打开：[data-ds-modal-open="#m1"]；关闭：[data-ds-modal-close] / .ds-modal-close、Esc、点击遮罩（data-static 时不关闭）
+ * 命令式：DomSprig.modal.open(el) / close(el) / toggle(el) / isOpen(el)
+ *         DomSprig.confirm(opts) → Promise<boolean>     DomSprig.alert(opts) → Promise<void>
+ * 事件（在 .ds-modal 上）：ds:open；ds:close（detail.reason：escape | outside | close-button | confirm | cancel | api）
  *
- * 内部接口（Drawer 等复用）：Nova.modal._register(kind)
- *   按约定 .nv-<kind> / .nv-<kind>-panel / -body / -title / -desc / -close 与 [data-nv-<kind>-open] / [data-nv-<kind>-close]
+ * 内部接口（Drawer 等复用）：DomSprig.modal._register(kind)
+ *   按约定 .ds-<kind> / .ds-<kind>-panel / -body / -title / -desc / -close 与 [data-ds-<kind>-open] / [data-ds-<kind>-close]
  *   注册一类模态容器（初始化、焦点陷阱、滚动锁定、浮层栈、嵌套层次、退场动画），返回 { open, close, toggle, isOpen, get }。
  *   实例额外字段：busy（为 true 时忽略 Esc / 遮罩关闭）、onAfterClose（退场动画结束后回调）。
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
   const stack = []; // 打开中的模态实例（modal 与 drawer 共用），决定嵌套层次
 
   const $el = (t) => (typeof t === 'string' ? document.querySelector(t) : t);
 
   function register(kind) {
-    const sel = (part) => `.nv-${kind}${part ? `-${part}` : ''}`;
-    const openAttr = `data-nv-${kind}-open`;
-    const closeAttr = `data-nv-${kind}-close`;
+    const sel = (part) => `.ds-${kind}${part ? `-${part}` : ''}`;
+    const openAttr = `data-ds-${kind}-open`;
+    const closeAttr = `data-ds-${kind}-close`;
 
     function setup(el) {
       const panel = el.querySelector(sel('panel')) || el.firstElementChild || el;
       const body = () => panel.querySelector(`:scope > ${sel('body')}`);
-      if (!el.id) el.id = Nova.uid(kind);
+      if (!el.id) el.id = DomSprig.uid(kind);
       if (!el.hasAttribute('role')) el.setAttribute('role', 'dialog');
       el.setAttribute('aria-modal', 'true');
       const title = el.querySelector(sel('title'));
@@ -6857,7 +6857,7 @@
       if (!panel.hasAttribute('tabindex')) panel.setAttribute('tabindex', '-1');
       for (const b of el.querySelectorAll(sel('close'))) {
         if (!b.hasAttribute('aria-label') && !b.textContent.trim()) b.setAttribute('aria-label', el.dataset.closeLabel || '关闭');
-        if (!b.children.length && !b.textContent.trim()) b.innerHTML = Nova.icon('x', { size: 18 });
+        if (!b.children.length && !b.textContent.trim()) b.innerHTML = DomSprig.icon('x', { size: 18 });
         if (b.tagName === 'BUTTON' && !b.hasAttribute('type')) b.type = 'button';
       }
       const startOpen = el.hasAttribute('data-open');
@@ -6871,7 +6871,7 @@
         panel.toggleAttribute('data-scroll-bottom', b.scrollHeight - b.clientHeight - b.scrollTop > 1);
       };
       const bounce = () => {
-        if (Nova.reducedMotion()) return;
+        if (DomSprig.reducedMotion()) return;
         panel.removeAttribute('data-bounce');
         void panel.offsetWidth; // 重新触发动画
         panel.setAttribute('data-bounce', '');
@@ -6888,7 +6888,7 @@
       const initialFocus = () => {
         const auto = panel.querySelector('[data-autofocus], [autofocus]');
         if (auto) return auto;
-        return Nova.focusables(panel).filter((n) => !n.matches(sel('close')))[0] || panel;
+        return DomSprig.focusables(panel).filter((n) => !n.matches(sel('close')))[0] || panel;
       };
 
       function open() {
@@ -6903,14 +6903,14 @@
         if (b) b.addEventListener('scroll', edges, { passive: true });
         window.addEventListener('resize', edges);
         st = {
-          unlock: Nova.lockScroll(),
+          unlock: DomSprig.lockScroll(),
           // 点在叠在上方的其它模态（含其遮罩）上：对本层不算「外部」，避免嵌套时一次点击关掉多层
-          pop: Nova.layer.push({ el: panel, inside: (t) => { const m = t.closest && t.closest('[aria-modal="true"]'); return !!m && m !== el; }, onDismiss: dismiss }),
-          release: Nova.trapFocus(panel, { initial: initialFocus() }),
+          pop: DomSprig.layer.push({ el: panel, inside: (t) => { const m = t.closest && t.closest('[aria-modal="true"]'); return !!m && m !== el; }, onDismiss: dismiss }),
+          release: DomSprig.trapFocus(panel, { initial: initialFocus() }),
           body: b,
         };
         requestAnimationFrame(edges);
-        Nova.emit(el, 'nv:open');
+        DomSprig.emit(el, 'ds:open');
         return inst;
       }
 
@@ -6928,13 +6928,13 @@
         const top = stack[stack.length - 1];
         if (top) top.el.removeAttribute('data-behind');
         s.release(); // 还焦给打开前的元素
-        Nova.animateOut(el, () => {
+        DomSprig.animateOut(el, () => {
           el.hidden = true;
           el.removeAttribute('data-state');
           panel.removeAttribute('data-bounce');
           if (inst.onAfterClose) inst.onAfterClose();
         });
-        Nova.emit(el, 'nv:close', { reason });
+        DomSprig.emit(el, 'ds:close', { reason });
         return inst;
       }
 
@@ -6953,9 +6953,9 @@
       return inst;
     }
 
-    Nova.define(kind, sel(), setup);
+    DomSprig.define(kind, sel(), setup);
     // 打开按钮：补充 aria-haspopup / aria-controls
-    Nova.define(`${kind}-trigger`, `[${openAttr}]`, (t) => {
+    DomSprig.define(`${kind}-trigger`, `[${openAttr}]`, (t) => {
       if (!t.hasAttribute('aria-haspopup')) t.setAttribute('aria-haspopup', 'dialog');
       const v = t.getAttribute(openAttr);
       if (v && v.startsWith('#') && !t.hasAttribute('aria-controls')) t.setAttribute('aria-controls', v.slice(1));
@@ -6964,7 +6964,7 @@
     const get = (t) => {
       const el = $el(t);
       if (!el) return null;
-      return Nova.get(el, kind) || (Nova.init(el), Nova.get(el, kind));
+      return DomSprig.get(el, kind) || (DomSprig.init(el), DomSprig.get(el, kind));
     };
     document.addEventListener('click', (e) => {
       const t = e.target.closest && e.target.closest(`[${openAttr}], [${closeAttr}], ${sel('close')}`);
@@ -6999,39 +6999,39 @@
     return new Promise((resolve) => {
       const color = o.color || (o.danger ? 'danger' : isConfirm ? 'primary' : 'info');
       const iconName = o.icon === false ? null : o.icon || (o.danger ? 'triangle-alert' : isConfirm ? 'circle-help' : 'info');
-      const tid = Nova.uid('nv-dialog-title');
-      const did = Nova.uid('nv-dialog-desc');
+      const tid = DomSprig.uid('ds-dialog-title');
+      const did = DomSprig.uid('ds-dialog-desc');
       const hasContent = o.content != null && o.content !== '';
-      const okBtn = Nova.h('button', { type: 'button', class: 'nv-btn', 'data-color': o.danger ? 'danger' : null },
+      const okBtn = DomSprig.h('button', { type: 'button', class: 'ds-btn', 'data-color': o.danger ? 'danger' : null },
         o.confirmText || (isConfirm ? '确定' : '知道了'));
       const cancelBtn = isConfirm
-        ? Nova.h('button', { type: 'button', class: 'nv-btn', 'data-variant': 'outline' }, o.cancelText || '取消')
+        ? DomSprig.h('button', { type: 'button', class: 'ds-btn', 'data-variant': 'outline' }, o.cancelText || '取消')
         : null;
       // 危险操作默认聚焦「取消」，其余聚焦主按钮
       (o.danger && cancelBtn ? cancelBtn : okBtn).setAttribute('data-autofocus', '');
-      const root = Nova.h('div', {
-        class: 'nv-modal',
+      const root = DomSprig.h('div', {
+        class: 'ds-modal',
         role: 'alertdialog',
         'aria-labelledby': tid,
         'aria-describedby': hasContent ? did : null,
         'data-size': o.size || 'sm',
         'data-static': o.maskClosable ? null : '',
-        'data-nv-dialog': mode,
+        'data-ds-dialog': mode,
         hidden: true,
       },
-      Nova.h('div', { class: 'nv-modal-panel' },
-        Nova.h('div', { class: 'nv-modal-header' },
-          iconName ? Nova.h('span', { class: 'nv-modal-icon', 'data-color': color, html: Nova.icon(iconName, { size: 20 }) }) : null,
-          Nova.h('h2', { class: 'nv-modal-title', id: tid }, o.title || (isConfirm ? '确认操作' : '提示')),
-          hasContent ? Nova.h('div', { class: 'nv-modal-desc', id: did }, o.content.nodeType ? o.content : String(o.content)) : null),
-        Nova.h('div', { class: 'nv-modal-footer' }, cancelBtn, okBtn)));
+      DomSprig.h('div', { class: 'ds-modal-panel' },
+        DomSprig.h('div', { class: 'ds-modal-header' },
+          iconName ? DomSprig.h('span', { class: 'ds-modal-icon', 'data-color': color, html: DomSprig.icon(iconName, { size: 20 }) }) : null,
+          DomSprig.h('h2', { class: 'ds-modal-title', id: tid }, o.title || (isConfirm ? '确认操作' : '提示')),
+          hasContent ? DomSprig.h('div', { class: 'ds-modal-desc', id: did }, o.content.nodeType ? o.content : String(o.content)) : null),
+        DomSprig.h('div', { class: 'ds-modal-footer' }, cancelBtn, okBtn)));
       document.body.appendChild(root);
-      Nova.init(root);
-      const m = Nova.get(root, 'modal');
+      DomSprig.init(root);
+      const m = DomSprig.get(root, 'modal');
       let result = false;
       m.onAfterClose = () => root.remove();
-      // 事件会冒泡：只处理对话框自身的关闭（content 里若有下拉菜单等，其 nv:close 也会冒泡上来）
-      root.addEventListener('nv:close', (e) => { if (e.target === root) resolve(isConfirm ? result : undefined); });
+      // 事件会冒泡：只处理对话框自身的关闭（content 里若有下拉菜单等，其 ds:close 也会冒泡上来）
+      root.addEventListener('ds:close', (e) => { if (e.target === root) resolve(isConfirm ? result : undefined); });
 
       const setBusy = (on) => {
         m.busy = on;
@@ -7053,7 +7053,7 @@
           try {
             r = await r;
           } catch (_) {
-            setBusy(false); // 失败：保持打开，可在 onConfirm 内自行提示（如 Nova.toast.error）
+            setBusy(false); // 失败：保持打开，可在 onConfirm 内自行提示（如 DomSprig.toast.error）
             return;
           }
           setBusy(false);
@@ -7067,39 +7067,39 @@
     });
   }
 
-  Nova.modal = {
+  DomSprig.modal = {
     ...register('modal'),
     confirm: (o) => quick('confirm', o),
     alert: (o) => quick('alert', o),
     _register: register,
   };
-  Nova.confirm = Nova.modal.confirm;
-  Nova.alert = Nova.modal.alert;
+  DomSprig.confirm = DomSprig.modal.confirm;
+  DomSprig.alert = DomSprig.modal.alert;
 })();
 
 ;
 /* src/components/drawer/drawer.js */
 /* DomSprig-UI · Drawer 抽屉
- * 与 Modal 共用同一套模态内核（Nova.modal._register）：焦点陷阱、滚动锁定、Esc / 遮罩关闭、嵌套、还焦、退场动画。
- * <div class="nv-drawer" id="d1" data-side="right" hidden aria-labelledby="d1-title"><div class="nv-drawer-panel">…</div></div>
- * 打开：[data-nv-drawer-open="#d1"] 或 Nova.drawer.open(el)；关闭：[data-nv-drawer-close] / .nv-drawer-close、Esc、遮罩
- * 事件：nv:open / nv:close（detail.reason）
+ * 与 Modal 共用同一套模态内核（DomSprig.modal._register）：焦点陷阱、滚动锁定、Esc / 遮罩关闭、嵌套、还焦、退场动画。
+ * <div class="ds-drawer" id="d1" data-side="right" hidden aria-labelledby="d1-title"><div class="ds-drawer-panel">…</div></div>
+ * 打开：[data-ds-drawer-open="#d1"] 或 DomSprig.drawer.open(el)；关闭：[data-ds-drawer-close] / .ds-drawer-close、Esc、遮罩
+ * 事件：ds:open / ds:close（detail.reason）
  */
 (() => {
-  const { Nova } = window;
-  Nova.drawer = Nova.modal._register('drawer');
+  const { DomSprig } = window;
+  DomSprig.drawer = DomSprig.modal._register('drawer');
 })();
 
 ;
 /* src/components/popover/popover.js */
 /* DomSprig-UI · Popover 弹出层
- * <button data-nv-popover="#pop1" data-placement="bottom" data-arrow>…</button>
- * <div class="nv-popover" id="pop1" hidden>任意可交互内容 <button data-nv-popover-close>…</button></div>
+ * <button data-ds-popover="#pop1" data-placement="bottom" data-arrow>…</button>
+ * <div class="ds-popover" id="pop1" hidden>任意可交互内容 <button data-ds-popover-close>…</button></div>
  * data-trigger="click|hover"（hover：带开关延迟，鼠标可移入面板；点击 / 键盘聚焦同样可用）
- * Nova.popover.open(trigger) / close(trigger) / toggle(trigger)；事件（在触发器上）：nv:open、nv:close（detail: { panel, reason }）
+ * DomSprig.popover.open(trigger) / close(trigger) / toggle(trigger)；事件（在触发器上）：ds:open、ds:close（detail: { panel, reason }）
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
   const panels = new Map(); // 选择器 → 面板（关闭后面板会从 DOM 移除，这里保留引用）
   const owners = new WeakMap(); // 面板 → 当前打开它的实例（同一面板可被多个触发器共用）
 
@@ -7112,30 +7112,30 @@
 
   const DEFAULTS = { trigger: 'click', placement: 'bottom', offset: -1, arrow: false, openDelay: 120, closeDelay: 180 };
 
-  Nova.define('popover', '[data-nv-popover]', (trigger) => {
-    const panel = findPanel(trigger.dataset.nvPopover);
-    if (!panel) { console.warn('[Nova] popover：找不到面板', trigger.dataset.nvPopover); return {}; }
-    const o = Nova.opts(trigger, Nova.opts(panel, DEFAULTS));
+  DomSprig.define('popover', '[data-ds-popover]', (trigger) => {
+    const panel = findPanel(trigger.dataset.dsPopover);
+    if (!panel) { console.warn('[DomSprig] popover：找不到面板', trigger.dataset.dsPopover); return {}; }
+    const o = DomSprig.opts(trigger, DomSprig.opts(panel, DEFAULTS));
     const offset = o.offset >= 0 ? o.offset : o.arrow ? 11 : 8;
 
-    panel.classList.add('nv-panel');
-    if (!panel.id) panel.id = Nova.uid('nv-popover');
+    panel.classList.add('ds-panel');
+    if (!panel.id) panel.id = DomSprig.uid('ds-popover');
     if (!panel.hasAttribute('role')) panel.setAttribute('role', 'dialog');
     if (!panel.hasAttribute('tabindex')) panel.setAttribute('tabindex', '-1');
-    if (!trigger.id) trigger.id = Nova.uid('nv-popover-trigger');
+    if (!trigger.id) trigger.id = DomSprig.uid('ds-popover-trigger');
     if (!panel.hasAttribute('aria-label') && !panel.hasAttribute('aria-labelledby')) {
-      const title = panel.querySelector('.nv-popover-title');
+      const title = panel.querySelector('.ds-popover-title');
       if (title && !title.id) title.id = `${panel.id}-title`;
       panel.setAttribute('aria-labelledby', title ? title.id : trigger.id);
     }
-    if (o.arrow && !panel.querySelector(':scope > .nv-popover-arrow')) {
-      panel.prepend(Nova.h('span', { class: 'nv-popover-arrow', 'aria-hidden': 'true' }));
+    if (o.arrow && !panel.querySelector(':scope > .ds-popover-arrow')) {
+      panel.prepend(DomSprig.h('span', { class: 'ds-popover-arrow', 'aria-hidden': 'true' }));
     }
     trigger.setAttribute('aria-haspopup', 'dialog');
     trigger.setAttribute('aria-expanded', 'false');
     trigger.setAttribute('aria-controls', panel.id);
 
-    let f = null; // Nova.floating 句柄
+    let f = null; // DomSprig.floating 句柄
     let release = null; // 焦点陷阱
     let pinned = false; // hover 模式下被点击「钉住」：鼠标离开不再自动关闭
     let timer = 0;
@@ -7146,14 +7146,14 @@
       clearTimeout(timer);
       if (disabled()) return;
       if (f) {
-        if (focus && !release) { pinned = true; release = Nova.trapFocus(panel, { restore: false }); }
+        if (focus && !release) { pinned = true; release = DomSprig.trapFocus(panel, { restore: false }); }
         return;
       }
       const owner = owners.get(panel);
       if (owner && owner !== inst) owner.close({ reason: 'replace', restore: false });
       owners.set(panel, inst);
       panel.hidden = false;
-      f = Nova.floating(panel, trigger, {
+      f = DomSprig.floating(panel, trigger, {
         placement: o.placement,
         offset,
         arrow: o.arrow,
@@ -7162,8 +7162,8 @@
       pinned = focus;
       trigger.setAttribute('aria-expanded', 'true');
       trigger.dataset.state = 'open';
-      if (focus) release = Nova.trapFocus(panel, { restore: false });
-      Nova.emit(trigger, 'nv:open', { panel });
+      if (focus) release = DomSprig.trapFocus(panel, { restore: false });
+      DomSprig.emit(trigger, 'ds:open', { panel });
     }
 
     function close({ reason = 'api', restore } = {}) {
@@ -7180,7 +7180,7 @@
       // Esc / 关闭按钮 / 焦点原本在面板内：还焦给触发器；点击外部时尊重用户新的点击目标
       const back = restore ?? (reason !== 'outside' && (reason === 'escape' || hadFocus));
       if (back && trigger.isConnected) trigger.focus({ preventScroll: true });
-      Nova.emit(trigger, 'nv:close', { panel, reason });
+      DomSprig.emit(trigger, 'ds:close', { panel, reason });
     }
 
     const toggle = () => (f && (pinned || o.trigger !== 'hover') ? close({ reason: 'trigger', restore: true }) : open());
@@ -7249,8 +7249,8 @@
   });
 
   // 面板内的关闭按钮
-  Nova.on(document, 'click', '[data-nv-popover-close]', (e, btn) => {
-    const panel = btn.closest('.nv-popover');
+  DomSprig.on(document, 'click', '[data-ds-popover-close]', (e, btn) => {
+    const panel = btn.closest('.ds-popover');
     const inst = panel && owners.get(panel);
     if (inst) inst.close({ reason: 'close-button', restore: true });
   });
@@ -7258,9 +7258,9 @@
   const get = (t) => {
     const el = typeof t === 'string' ? document.querySelector(t) : t;
     if (!el) return null;
-    return Nova.get(el, 'popover') || (Nova.init(el), Nova.get(el, 'popover'));
+    return DomSprig.get(el, 'popover') || (DomSprig.init(el), DomSprig.get(el, 'popover'));
   };
-  Nova.popover = {
+  DomSprig.popover = {
     open: (t) => get(t)?.open(),
     close: (t) => get(t)?.close({ reason: 'api', restore: true }),
     toggle: (t) => { const i = get(t); if (i) (i.isOpen ? i.close({ reason: 'api', restore: true }) : i.open()); },
@@ -7276,11 +7276,11 @@
  * - 悬停 / 键盘聚焦 300ms 后显示（data-tip-delay 覆盖）；刚关闭 500ms 内移到下一个目标立即显示。
  * - 移出、失焦、Esc、按下、滚动、缩放时立即隐藏；全页只有一个提示节点（role=tooltip）。
  * - (hover:none) 的触摸设备不显示，关键信息不要只放在提示里。
- * Nova.tooltip.show(el) / .hide() / .config({ delay, skipDelay, offset }) / .current
+ * DomSprig.tooltip.show(el) / .hide() / .config({ delay, skipDelay, offset }) / .current
  */
 (() => {
-  const { Nova } = window;
-  const ID = 'nv-tooltip';
+  const { DomSprig } = window;
+  const ID = 'ds-tooltip';
   const SEL = '[data-tip], [data-tip-overflow]';
   const cfg = { delay: 300, skipDelay: 500, offset: 9 };
   const noHover = window.matchMedia('(hover: none)');
@@ -7306,7 +7306,7 @@
 
   function ensure() {
     if (!node) {
-      node = Nova.h('div', { class: 'nv-tooltip', id: ID, role: 'tooltip', 'data-nv-layer-ignore': '', hidden: true });
+      node = DomSprig.h('div', { class: 'ds-tooltip', id: ID, role: 'tooltip', 'data-ds-layer-ignore': '', hidden: true });
     }
     if (!node.isConnected) document.body.appendChild(node);
     return node;
@@ -7327,8 +7327,8 @@
     const n = ensure();
     const title = t.getAttribute('data-tip-title');
     n.replaceChildren(
-      ...(title ? [Nova.h('span', { class: 'nv-tooltip-title', text: title })] : []),
-      Nova.h('span', { class: 'nv-tooltip-text', text: content(t) })
+      ...(title ? [DomSprig.h('span', { class: 'ds-tooltip-title', text: title })] : []),
+      DomSprig.h('span', { class: 'ds-tooltip-text', text: content(t) })
     );
     n.toggleAttribute('data-titled', !!title);
   }
@@ -7338,14 +7338,14 @@
     const t = cur;
     if (!t || !t.isConnected) { hide(); return; }
     const n = ensure();
-    Nova.portal(n, t); // 在 <dialog open> 内时挂到 dialog，避免被顶层遮住
+    DomSprig.portal(n, t); // 在 <dialog open> 内时挂到 dialog，避免被顶层遮住
     n.hidden = false;
     // 先回到原点再测量，避免上次的 left 压缩 max-content 宽度
     n.style.left = '0px';
     n.style.top = '0px';
     n.toggleAttribute('data-instant', !!instant);
     n.dataset.state = 'open';
-    Nova.position(n, t, { placement: t.getAttribute('data-tip-placement') || 'top', offset: cfg.offset, padding: 8, arrow: true });
+    DomSprig.position(n, t, { placement: t.getAttribute('data-tip-placement') || 'top', offset: cfg.offset, padding: 8, arrow: true });
     visible = true;
     watch();
   }
@@ -7366,7 +7366,7 @@
     visible = false;
     lastHide = Date.now();
     const n = node;
-    Nova.animateOut(n, () => { n.hidden = true; });
+    DomSprig.animateOut(n, () => { n.hidden = true; });
     return true;
   }
 
@@ -7430,13 +7430,13 @@
   window.addEventListener('scroll', onViewportChange, true);
   window.addEventListener('resize', onViewportChange);
 
-  /* .nv-tip-icon 为空时填入 info 图标 */
-  Nova.define('tip-icon', '.nv-tip-icon', (el) => {
-    if (!el.firstElementChild && !el.textContent.trim()) el.innerHTML = Nova.icon('info', { size: 16, stroke: 1.8 });
+  /* .ds-tip-icon 为空时填入 info 图标 */
+  DomSprig.define('tip-icon', '.ds-tip-icon', (el) => {
+    if (!el.firstElementChild && !el.textContent.trim()) el.innerHTML = DomSprig.icon('info', { size: 16, stroke: 1.8 });
     if (el.tagName === 'BUTTON' && !el.hasAttribute('type')) el.type = 'button';
   });
 
-  Nova.tooltip = {
+  DomSprig.tooltip = {
     /** 立即为 el 显示提示（忽略延迟与触摸设备限制，适合引导/演示） */
     show(el) {
       if (typeof el === 'string') el = document.querySelector(el);
@@ -7457,22 +7457,22 @@
 ;
 /* src/components/dropdown/dropdown.js */
 /* DomSprig-UI · Dropdown 下拉菜单（WAI-ARIA APG Menu Button）
- * <button data-nv-dropdown="#m1">操作</button>
- * <div class="nv-menu" id="m1" hidden>
- *   <div class="nv-panel-label">分组标题</div>
- *   <button class="nv-item" role="menuitem">新建<kbd class="nv-item-kbd">Ctrl N</kbd></button>
- *   <button class="nv-item" role="menuitemcheckbox" aria-checked="true">显示网格</button>
- *   <div role="group"><button class="nv-item" role="menuitemradio" aria-checked="true">…</button></div>
- *   <button class="nv-item" role="menuitem" data-nv-submenu="#sub">分享到</button>
- *   <hr class="nv-panel-sep">
- *   <button class="nv-item" role="menuitem" data-color="danger">删除</button>
+ * <button data-ds-dropdown="#m1">操作</button>
+ * <div class="ds-menu" id="m1" hidden>
+ *   <div class="ds-panel-label">分组标题</div>
+ *   <button class="ds-item" role="menuitem">新建<kbd class="ds-item-kbd">Ctrl N</kbd></button>
+ *   <button class="ds-item" role="menuitemcheckbox" aria-checked="true">显示网格</button>
+ *   <div role="group"><button class="ds-item" role="menuitemradio" aria-checked="true">…</button></div>
+ *   <button class="ds-item" role="menuitem" data-ds-submenu="#sub">分享到</button>
+ *   <hr class="ds-panel-sep">
+ *   <button class="ds-item" role="menuitem" data-color="danger">删除</button>
  * </div>
- * 右键菜单：<div data-nv-context-menu="#m1">…</div> 在指针位置打开。
- * 事件（在触发器 / 右键区域上）：nv:open、nv:close、nv:select（detail: { item, value, checked, target }）
- * Nova.dropdown.open(trigger) / close(trigger) / toggle(trigger) / isOpen(trigger)
+ * 右键菜单：<div data-ds-context-menu="#m1">…</div> 在指针位置打开。
+ * 事件（在触发器 / 右键区域上）：ds:open、ds:close、ds:select（detail: { item, value, checked, target }）
+ * DomSprig.dropdown.open(trigger) / close(trigger) / toggle(trigger) / isOpen(trigger)
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
   const ITEM = '[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]';
   const menus = new Map(); // 选择器 → 菜单元素（关闭后菜单会从 DOM 移除，这里保留引用）
   const owners = new WeakMap(); // 菜单 → 正在使用它的根控制器（同一菜单被多个触发器共用时互斥）
@@ -7484,54 +7484,54 @@
     if (el) menus.set(sel, el);
     return el;
   };
-  const ownItems = (menu) => [...menu.querySelectorAll(ITEM)].filter((el) => el.closest('.nv-menu') === menu);
+  const ownItems = (menu) => [...menu.querySelectorAll(ITEM)].filter((el) => el.closest('.ds-menu') === menu);
   const isDisabled = (el) => el.getAttribute('aria-disabled') === 'true';
   const labelOf = (item) => {
-    const label = item.querySelector('.nv-item-label');
+    const label = item.querySelector('.ds-item-label');
     if (label) return label.textContent.trim();
     const clone = item.cloneNode(true);
-    clone.querySelectorAll('.nv-item-kbd, .nv-item-desc, .nv-menu-indicator, .nv-menu-sub-icon').forEach((n) => n.remove());
+    clone.querySelectorAll('.ds-item-kbd, .ds-item-desc, .ds-menu-indicator, .ds-menu-sub-icon').forEach((n) => n.remove());
     return clone.textContent.trim();
   };
 
   function prepareMenu(menu) {
     if (!prepared.has(menu)) {
       prepared.add(menu);
-      menu.classList.add('nv-panel');
+      menu.classList.add('ds-panel');
       if (!menu.hasAttribute('role')) menu.setAttribute('role', 'menu');
-      if (!menu.id) menu.id = Nova.uid('nv-menu');
+      if (!menu.id) menu.id = DomSprig.uid('ds-menu');
       menu.tabIndex = -1;
     }
     // 每次打开都整理一遍菜单项，动态增删的项也能正确工作
     for (const item of ownItems(menu)) {
-      item.classList.add('nv-item');
+      item.classList.add('ds-item');
       item.tabIndex = -1;
       if (item.tagName === 'BUTTON' && !item.hasAttribute('type')) item.type = 'button';
       if (item.disabled) item.setAttribute('aria-disabled', 'true');
       const role = item.getAttribute('role');
-      if ((role === 'menuitemcheckbox' || role === 'menuitemradio') && !item.querySelector(':scope > .nv-menu-indicator')) {
+      if ((role === 'menuitemcheckbox' || role === 'menuitemradio') && !item.querySelector(':scope > .ds-menu-indicator')) {
         if (!item.hasAttribute('aria-checked')) item.setAttribute('aria-checked', 'false');
-        item.prepend(Nova.h('span', {
-          class: 'nv-menu-indicator',
+        item.prepend(DomSprig.h('span', {
+          class: 'ds-menu-indicator',
           'data-type': role === 'menuitemradio' ? 'radio' : 'checkbox',
           'aria-hidden': 'true',
-          html: role === 'menuitemradio' ? '' : Nova.icon('check', { size: 14, stroke: 2.5 }),
+          html: role === 'menuitemradio' ? '' : DomSprig.icon('check', { size: 14, stroke: 2.5 }),
         }));
       }
-      if (item.hasAttribute('data-nv-submenu')) {
+      if (item.hasAttribute('data-ds-submenu')) {
         item.setAttribute('aria-haspopup', 'menu');
         if (!item.hasAttribute('aria-expanded')) item.setAttribute('aria-expanded', 'false');
-        if (!item.querySelector(':scope > .nv-menu-sub-icon')) {
-          item.append(Nova.h('span', { class: 'nv-menu-sub-icon', 'aria-hidden': 'true', html: Nova.icon('chevron-right', { size: 16 }) }));
+        if (!item.querySelector(':scope > .ds-menu-sub-icon')) {
+          item.append(DomSprig.h('span', { class: 'ds-menu-sub-icon', 'aria-hidden': 'true', html: DomSprig.icon('chevron-right', { size: 16 }) }));
         }
       }
     }
-    for (const sep of menu.querySelectorAll('.nv-panel-sep')) if (!sep.hasAttribute('role')) sep.setAttribute('role', 'separator');
-    for (const label of menu.querySelectorAll('.nv-panel-label')) {
+    for (const sep of menu.querySelectorAll('.ds-panel-sep')) if (!sep.hasAttribute('role')) sep.setAttribute('role', 'separator');
+    for (const label of menu.querySelectorAll('.ds-panel-label')) {
       // 分组标题：作为所在 role=group 的名称；不在分组内时对读屏隐藏（菜单内只允许菜单项）
       const group = label.closest('[role="group"]');
-      if (group && group.closest('.nv-menu') === menu && !group.hasAttribute('aria-labelledby')) {
-        if (!label.id) label.id = Nova.uid('nv-menu-label');
+      if (group && group.closest('.ds-menu') === menu && !group.hasAttribute('aria-labelledby')) {
+        if (!label.id) label.id = DomSprig.uid('ds-menu-label');
         group.setAttribute('aria-labelledby', label.id);
       } else if (!group && !label.hasAttribute('role')) label.setAttribute('role', 'presentation');
     }
@@ -7547,12 +7547,12 @@
     menu.toggleAttribute('data-sub', !!o.parent);
     const ctl = { menu, anchor, parent: o.parent || null, child: null, owner: o.owner, target: o.target, subTimer: 0, closed: false };
     ctl.root = ctl.parent ? ctl.parent.root : ctl;
-    const nav = Nova.roving(() => ownItems(menu), {
+    const nav = DomSprig.roving(() => ownItems(menu), {
       onChange: (el) => el && el.focus({ preventScroll: true }),
     });
     ctl.nav = nav;
 
-    const f = Nova.floating(menu, anchor, {
+    const f = DomSprig.floating(menu, anchor, {
       placement: o.placement,
       offset: o.offset,
       onDismiss: (reason) => {
@@ -7568,7 +7568,7 @@
         return;
       }
       if (ctl.child) ctl.child.close('switch');
-      const sub = findMenu(item.dataset.nvSubmenu);
+      const sub = findMenu(item.dataset.dsSubmenu);
       if (!sub || isDisabled(item)) return;
       item.setAttribute('aria-expanded', 'true');
       ctl.child = openMenu(sub, item, { placement: 'right-start', offset: 4, parent: ctl, owner: ctl.owner, target: ctl.target, focus });
@@ -7585,7 +7585,7 @@
       } else if (role === 'menuitemradio') {
         const group = item.closest('[role="group"]') || menu;
         for (const r of group.querySelectorAll('[role="menuitemradio"]')) {
-          if (r.closest('.nv-menu') === menu) r.setAttribute('aria-checked', String(r === item));
+          if (r.closest('.ds-menu') === menu) r.setAttribute('aria-checked', String(r === item));
         }
         checked = true;
       }
@@ -7594,15 +7594,15 @@
       const keep = item.hasAttribute('data-keep-open') || (toggleItem && lastKey !== 'Enter');
       const detail = { item, value: item.dataset.value ?? labelOf(item), checked, target: ctl.target };
       const owner = ctl.owner;
-      if (keep) { Nova.emit(owner, 'nv:select', detail); return; }
+      if (keep) { DomSprig.emit(owner, 'ds:select', detail); return; }
       if (item.tagName === 'A' && item.href) {
         // 链接：等浏览器完成跳转的默认行为后再关闭（同步移除会取消跳转）
-        Nova.emit(owner, 'nv:select', detail);
+        DomSprig.emit(owner, 'ds:select', detail);
         setTimeout(() => ctl.root.close('select'));
         return;
       }
       ctl.root.close('select'); // 先关闭并还焦，再派发事件：回调里打开对话框时焦点能正确回到触发器
-      Nova.emit(owner, 'nv:select', detail);
+      DomSprig.emit(owner, 'ds:select', detail);
     }
 
     const onKey = (e) => {
@@ -7613,13 +7613,13 @@
         case ' ':
           e.preventDefault();
           if (!item) return;
-          if (item.hasAttribute('data-nv-submenu')) { openSub(item, 'first'); return; }
+          if (item.hasAttribute('data-ds-submenu')) { openSub(item, 'first'); return; }
           lastKey = e.key;
           item.click(); // 统一走 click：链接照常跳转
           lastKey = '';
           return;
         case 'ArrowRight':
-          if (item && item.hasAttribute('data-nv-submenu')) { e.preventDefault(); openSub(item, 'first'); }
+          if (item && item.hasAttribute('data-ds-submenu')) { e.preventDefault(); openSub(item, 'first'); }
           return;
         case 'ArrowLeft':
           if (ctl.parent) { e.preventDefault(); ctl.close('left', { focusAnchor: true }); }
@@ -7639,13 +7639,13 @@
     const onMove = (e) => {
       if (e.pointerType && e.pointerType !== 'mouse') return;
       const item = e.target.closest(ITEM);
-      if (!item || item.closest('.nv-menu') !== menu) return;
+      if (!item || item.closest('.ds-menu') !== menu) return;
       if (isDisabled(item)) {
         if (nav.active) { nav.reset(); menu.focus({ preventScroll: true }); }
         return;
       }
       if (nav.active !== item) nav.set(item, { scroll: false });
-      if (item.hasAttribute('data-nv-submenu')) {
+      if (item.hasAttribute('data-ds-submenu')) {
         if (!ctl.child || ctl.child.anchor !== item) {
           clearTimeout(ctl.subTimer);
           ctl.subTimer = setTimeout(() => openSub(item, 'none'), 100);
@@ -7667,9 +7667,9 @@
     };
     const onClick = (e) => {
       const item = e.target.closest(ITEM);
-      if (!item || item.closest('.nv-menu') !== menu) return;
+      if (!item || item.closest('.ds-menu') !== menu) return;
       if (isDisabled(item)) { e.preventDefault(); return; }
-      if (item.hasAttribute('data-nv-submenu')) { e.preventDefault(); openSub(item, e.detail === 0 ? 'first' : 'none'); return; }
+      if (item.hasAttribute('data-ds-submenu')) { e.preventDefault(); openSub(item, e.detail === 0 ? 'first' : 'none'); return; }
       activate(item);
     };
     menu.addEventListener('keydown', onKey);
@@ -7682,7 +7682,7 @@
     ctl.close = (reason, { focusAnchor = false } = {}) => {
       if (ctl.closed) return;
       const ae = document.activeElement;
-      const hadFocus = !!(ae && (ae === document.body || (ae.closest && ae.closest('.nv-menu'))));
+      const hadFocus = !!(ae && (ae === document.body || (ae.closest && ae.closest('.ds-menu'))));
       ctl.closed = true;
       clearTimeout(ctl.subTimer);
       if (ctl.child) ctl.child.close(reason);
@@ -7715,12 +7715,12 @@
   };
 
   /* ————————————— 下拉菜单触发器 ————————————— */
-  Nova.define('dropdown', '[data-nv-dropdown]', (trigger) => {
-    const menu = findMenu(trigger.dataset.nvDropdown);
-    if (!menu) { console.warn('[Nova] dropdown：找不到菜单', trigger.dataset.nvDropdown); return {}; }
+  DomSprig.define('dropdown', '[data-ds-dropdown]', (trigger) => {
+    const menu = findMenu(trigger.dataset.dsDropdown);
+    if (!menu) { console.warn('[DomSprig] dropdown：找不到菜单', trigger.dataset.dsDropdown); return {}; }
     prepareMenu(menu);
-    const o = Nova.opts(trigger, Nova.opts(menu, { placement: 'bottom-start', offset: 6 }));
-    if (!trigger.id) trigger.id = Nova.uid('nv-menu-trigger');
+    const o = DomSprig.opts(trigger, DomSprig.opts(menu, { placement: 'bottom-start', offset: 6 }));
+    if (!trigger.id) trigger.id = DomSprig.uid('ds-menu-trigger');
     trigger.setAttribute('aria-haspopup', 'menu');
     trigger.setAttribute('aria-expanded', 'false');
     trigger.setAttribute('aria-controls', menu.id);
@@ -7746,13 +7746,13 @@
           trigger.setAttribute('aria-expanded', 'false');
           delete trigger.dataset.state;
           if (reason !== 'replace' && (reason !== 'outside' || hadFocus) && trigger.isConnected) trigger.focus({ preventScroll: true });
-          Nova.emit(trigger, 'nv:close', { reason });
+          DomSprig.emit(trigger, 'ds:close', { reason });
         },
       });
       owners.set(menu, ctl);
       trigger.setAttribute('aria-expanded', 'true');
       trigger.dataset.state = 'open';
-      Nova.emit(trigger, 'nv:open', { menu });
+      DomSprig.emit(trigger, 'ds:open', { menu });
     }
     const close = (reason = 'api') => ctl && ctl.close(reason);
 
@@ -7788,9 +7788,9 @@
   });
 
   /* ————————————— 右键菜单 ————————————— */
-  Nova.define('context-menu', '[data-nv-context-menu]', (area) => {
-    const menu = findMenu(area.dataset.nvContextMenu);
-    if (!menu) { console.warn('[Nova] context-menu：找不到菜单', area.dataset.nvContextMenu); return {}; }
+  DomSprig.define('context-menu', '[data-ds-context-menu]', (area) => {
+    const menu = findMenu(area.dataset.dsContextMenu);
+    if (!menu) { console.warn('[DomSprig] context-menu：找不到菜单', area.dataset.dsContextMenu); return {}; }
     prepareMenu(menu);
     let ctl = null;
     let stopScroll = null;
@@ -7813,20 +7813,20 @@
           if (ctl === mine) ctl = null;
           if (stopScroll && !ctl) { stopScroll(); stopScroll = null; }
           if (reason !== 'replace' && hadFocus && restoreTo && restoreTo !== document.body && restoreTo.isConnected) restoreTo.focus({ preventScroll: true });
-          Nova.emit(area, 'nv:close', { reason });
+          DomSprig.emit(area, 'ds:close', { reason });
         },
       });
       ctl = mine;
       owners.set(menu, ctl);
       // 与系统菜单一致：页面滚动或窗口缩放时关闭（菜单内部滚动除外）
       if (!stopScroll) {
-        const onScroll = (e) => { if (ctl && !(e.target.closest && e.target.closest('.nv-menu'))) ctl.close('scroll'); };
+        const onScroll = (e) => { if (ctl && !(e.target.closest && e.target.closest('.ds-menu'))) ctl.close('scroll'); };
         const onResize = () => ctl && ctl.close('resize');
         window.addEventListener('scroll', onScroll, true);
         window.addEventListener('resize', onResize);
         stopScroll = () => { window.removeEventListener('scroll', onScroll, true); window.removeEventListener('resize', onResize); };
       }
-      Nova.emit(area, 'nv:open', { menu, target, x, y });
+      DomSprig.emit(area, 'ds:open', { menu, target, x, y });
     }
 
     const onContext = (e) => {
@@ -7859,14 +7859,14 @@
   const get = (t, name) => {
     const el = typeof t === 'string' ? document.querySelector(t) : t;
     if (!el) return null;
-    return Nova.get(el, name) || (Nova.init(el), Nova.get(el, name));
+    return DomSprig.get(el, name) || (DomSprig.init(el), DomSprig.get(el, name));
   };
-  Nova.dropdown = {
+  DomSprig.dropdown = {
     open: (t) => get(t, 'dropdown')?.open(),
     close: (t) => get(t, 'dropdown')?.close(),
     toggle: (t) => get(t, 'dropdown')?.toggle(),
     isOpen: (t) => !!get(t, 'dropdown')?.isOpen,
-    /** 在指定坐标打开右键菜单：Nova.dropdown.openContext(area, x, y) */
+    /** 在指定坐标打开右键菜单：DomSprig.dropdown.openContext(area, x, y) */
     openContext: (t, x, y) => get(t, 'context-menu')?.openAt(x, y),
   };
 })();
@@ -7874,14 +7874,14 @@
 ;
 /* src/components/command/command.js */
 /* DomSprig-UI · Command 命令面板
- * 命令式：const h = Nova.command.open({ items, placeholder, emptyText }); h.close()
+ * 命令式：const h = DomSprig.command.open({ items, placeholder, emptyText }); h.close()
  *   items: [{ id, label, group, icon, keywords, shortcut, desc, disabled, onSelect }]
- * 内嵌：<div class="nv-command" data-nv-command> <input class="nv-command-input"> <div class="nv-command-list"> .nv-item[data-value]… </div></div>
- *   选择时在根元素派发 nv:select（detail: { value, item }）
+ * 内嵌：<div class="ds-command" data-ds-command> <input class="ds-command-input"> <div class="ds-command-list"> .ds-item[data-value]… </div></div>
+ *   选择时在根元素派发 ds:select（detail: { value, item }）
  * 模糊匹配：完全一致 > 前缀 > 词首 > 连续子串 > 子序列；同时匹配 keywords（关键词命中不高亮）
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
 
   /* ————————————————— 模糊匹配 ————————————————— */
   const SEP_RE = /[\s\-_/\\.:,;|+·•，。、；：（）()[\]{}<>"'“”‘’!?！？@#&=*~]/;
@@ -7931,7 +7931,7 @@
       prev = i;
     }
     score -= Math.min(pos[0], 20);
-    return { score: Nova.clamp(score, 1, 399), positions: pos };
+    return { score: DomSprig.clamp(score, 1, 399), positions: pos };
   }
 
   /** q 已规范化（小写、去首尾空白）。分档：1000 完全一致 / 800+ 前缀 / 600+ 词首 / 400+ 子串 / 1–399 子序列 */
@@ -7991,7 +7991,7 @@
       let j = i;
       while (j < text.length && hit.has(j) === on) j++;
       const chunk = text.slice(i, j);
-      el.append(on ? Nova.h('mark', { class: 'nv-command-hl' }, chunk) : chunk);
+      el.append(on ? DomSprig.h('mark', { class: 'ds-command-hl' }, chunk) : chunk);
       i = j;
     }
   }
@@ -8005,7 +8005,7 @@
     let selected = null;
     let query = null;
     let liveTimer = 0;
-    const nav = Nova.roving(() => list.querySelectorAll('[role="option"]'), {
+    const nav = DomSprig.roving(() => list.querySelectorAll('[role="option"]'), {
       typeahead: false,
       onChange(el) {
         if (selected) selected.setAttribute('aria-selected', 'false');
@@ -8027,10 +8027,10 @@
       let seen = false;
       let pending = null;
       for (const c of list.children) {
-        if (c.classList.contains('nv-panel-sep')) {
+        if (c.classList.contains('ds-panel-sep')) {
           c.hidden = true;
           if (seen) pending = c;
-        } else if (c.classList.contains('nv-command-group') && !c.hidden) {
+        } else if (c.classList.contains('ds-command-group') && !c.hidden) {
           if (pending) pending.hidden = false;
           pending = null;
           seen = true;
@@ -8120,7 +8120,7 @@
   }
 
   const searchRow = (input, extra) =>
-    Nova.h('div', { class: 'nv-command-search', html: Nova.icon('search', { size: 18 }) }, input, extra);
+    DomSprig.h('div', { class: 'ds-command-search', html: DomSprig.icon('search', { size: 18 }) }, input, extra);
 
   const comboAttrs = (input, listId) => {
     input.setAttribute('role', 'combobox');
@@ -8142,24 +8142,24 @@
 
   function buildItem(item, index) {
     const label = String(item.label != null ? item.label : item.id != null ? item.id : '');
-    const labelEl = Nova.h('span', { class: 'nv-item-label' }, label);
+    const labelEl = DomSprig.h('span', { class: 'ds-item-label' }, label);
     let icon = null;
-    if (item.icon && item.icon.nodeType) icon = Nova.h('span', { class: 'nv-command-item-icon' }, item.icon.cloneNode(true));
-    else if (item.icon) icon = Nova.h('span', { class: 'nv-command-item-icon', html: Nova.icon(String(item.icon), { size: 16 }) });
+    if (item.icon && item.icon.nodeType) icon = DomSprig.h('span', { class: 'ds-command-item-icon' }, item.icon.cloneNode(true));
+    else if (item.icon) icon = DomSprig.h('span', { class: 'ds-command-item-icon', html: DomSprig.icon(String(item.icon), { size: 16 }) });
     const keys = item.shortcut ? keysOf(item.shortcut) : [];
-    const el = Nova.h('div', {
-      class: 'nv-item nv-command-item',
+    const el = DomSprig.h('div', {
+      class: 'ds-item ds-command-item',
       role: 'option',
-      id: Nova.uid('nv-cmd-opt'),
+      id: DomSprig.uid('ds-cmd-opt'),
       'aria-selected': 'false',
       'aria-disabled': item.disabled ? 'true' : null,
       'data-value': item.id == null ? null : String(item.id),
     },
     icon,
-    Nova.h('span', { class: 'nv-command-item-text' },
+    DomSprig.h('span', { class: 'ds-command-item-text' },
       labelEl,
-      item.desc ? Nova.h('span', { class: 'nv-command-item-desc' }, String(item.desc)) : null),
-    keys.length ? Nova.h('span', { class: 'nv-command-kbds' }, keys.map((k) => Nova.h('kbd', { class: 'nv-command-kbd' }, k))) : null);
+      item.desc ? DomSprig.h('span', { class: 'ds-command-item-desc' }, String(item.desc)) : null),
+    keys.length ? DomSprig.h('span', { class: 'ds-command-kbds' }, keys.map((k) => DomSprig.h('kbd', { class: 'ds-command-kbd' }, k))) : null);
     return { el, labelEl, label, keywords: kwOf(item.keywords), index, item };
   }
 
@@ -8176,24 +8176,24 @@
       ...options,
     };
     const items = Array.isArray(o.items) ? o.items : [];
-    const listId = Nova.uid('nv-cmd-list');
+    const listId = DomSprig.uid('ds-cmd-list');
 
-    const input = Nova.h('input', {
-      class: 'nv-command-input',
+    const input = DomSprig.h('input', {
+      class: 'ds-command-input',
       type: 'text',
       placeholder: o.placeholder,
       'aria-label': o.label,
       enterkeyhint: 'go',
     });
     comboAttrs(input, listId);
-    const escBtn = Nova.h('button', { type: 'button', class: 'nv-command-esc', tabindex: '-1', 'aria-label': o.closeText }, 'Esc');
-    const list = Nova.h('div', { class: 'nv-command-list', role: 'listbox', id: listId, 'aria-label': o.label });
-    const empty = Nova.h('div', { class: 'nv-panel-empty nv-command-empty', hidden: true }, o.emptyText);
-    const live = Nova.h('div', { class: 'nv-sr-only', role: 'status', 'aria-live': 'polite' });
+    const escBtn = DomSprig.h('button', { type: 'button', class: 'ds-command-esc', tabindex: '-1', 'aria-label': o.closeText }, 'Esc');
+    const list = DomSprig.h('div', { class: 'ds-command-list', role: 'listbox', id: listId, 'aria-label': o.label });
+    const empty = DomSprig.h('div', { class: 'ds-panel-empty ds-command-empty', hidden: true }, o.emptyText);
+    const live = DomSprig.h('div', { class: 'ds-sr-only', role: 'status', 'aria-live': 'polite' });
     const hints = o.footer === false ? null : Array.isArray(o.footer) ? o.footer : DEFAULT_HINTS;
-    const footer = hints && Nova.h('div', { class: 'nv-command-footer', 'aria-hidden': 'true' },
-      hints.map((h) => Nova.h('span', { class: 'nv-command-hint' },
-        keysOf(h.keys || []).map((k) => Nova.h('kbd', { class: 'nv-command-kbd' }, k)),
+    const footer = hints && DomSprig.h('div', { class: 'ds-command-footer', 'aria-hidden': 'true' },
+      hints.map((h) => DomSprig.h('span', { class: 'ds-command-hint' },
+        keysOf(h.keys || []).map((k) => DomSprig.h('kbd', { class: 'ds-command-kbd' }, k)),
         h.label == null ? null : String(h.label))));
 
     // 分组：按首次出现的顺序；未分组的项放进无标题分组
@@ -8205,13 +8205,13 @@
       const key = item.group == null ? '' : String(item.group);
       let g = groupMap.get(key);
       if (!g) {
-        const labelId = key ? Nova.uid('nv-cmd-group') : null;
+        const labelId = key ? DomSprig.uid('ds-cmd-group') : null;
         g = {
-          el: Nova.h('div', { class: 'nv-command-group', role: key ? 'group' : 'presentation', 'aria-labelledby': labelId }),
+          el: DomSprig.h('div', { class: 'ds-command-group', role: key ? 'group' : 'presentation', 'aria-labelledby': labelId }),
           items: [],
           index: groups.length,
         };
-        if (key) g.el.append(Nova.h('div', { class: 'nv-panel-label', id: labelId, 'aria-hidden': 'true' }, key));
+        if (key) g.el.append(DomSprig.h('div', { class: 'ds-panel-label', id: labelId, 'aria-hidden': 'true' }, key));
         groupMap.set(key, g);
         groups.push(g);
         list.append(g.el);
@@ -8222,9 +8222,9 @@
       records.set(rec.el, rec);
     });
 
-    const panel = Nova.h('div', { class: 'nv-command', role: 'dialog', 'aria-modal': 'true', 'aria-label': o.label },
+    const panel = DomSprig.h('div', { class: 'ds-command', role: 'dialog', 'aria-modal': 'true', 'aria-label': o.label },
       searchRow(input, escBtn), list, empty, footer, live);
-    const root = Nova.h('div', { class: 'nv-command-dialog', 'data-state': 'open' }, panel);
+    const root = DomSprig.h('div', { class: 'ds-command-dialog', 'data-state': 'open' }, panel);
 
     let closed = false;
     const ac = new AbortController();
@@ -8234,12 +8234,12 @@
     });
     ctrl.setGroups(groups);
 
-    const unlock = Nova.lockScroll();
+    const unlock = DomSprig.lockScroll();
     document.body.append(root);
     input.value = o.query || '';
     ctrl.filter(input.value, { force: true });
-    const release = Nova.trapFocus(panel, { initial: input });
-    const pop = Nova.layer.push({ el: panel, onDismiss: () => close() });
+    const release = DomSprig.trapFocus(panel, { initial: input });
+    const pop = DomSprig.layer.push({ el: panel, onDismiss: () => close() });
     escBtn.addEventListener('click', () => close());
 
     function close() {
@@ -8253,7 +8253,7 @@
       release();
       unlock();
       if (currentPalette === handle) currentPalette = null;
-      Nova.animateOut(root, () => root.remove());
+      DomSprig.animateOut(root, () => root.remove());
       if (typeof o.onClose === 'function') o.onClose();
     }
     function pick(el) {
@@ -8271,19 +8271,19 @@
 
   /* ————————————————— 内嵌版 ————————————————— */
   const ITEM_SEL = '[data-value]';
-  const isGroup = (c) => c.matches('.nv-command-group, [role="group"]');
-  const isSep = (c) => c.matches('.nv-panel-sep, hr, [role="separator"]');
+  const isGroup = (c) => c.matches('.ds-command-group, [role="group"]');
+  const isSep = (c) => c.matches('.ds-panel-sep, hr, [role="separator"]');
 
   function prepItem(el, index) {
-    el.classList.add('nv-item', 'nv-command-item');
+    el.classList.add('ds-item', 'ds-command-item');
     el.setAttribute('role', 'option');
-    if (!el.id) el.id = Nova.uid('nv-cmd-opt');
+    if (!el.id) el.id = DomSprig.uid('ds-cmd-opt');
     el.setAttribute('aria-selected', 'false');
     if (el.hasAttribute('disabled') || el.hasAttribute('data-disabled')) el.setAttribute('aria-disabled', 'true');
-    let labelEl = el.querySelector('.nv-item-label');
+    let labelEl = el.querySelector('.ds-item-label');
     if (!labelEl) {
       const texts = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim());
-      labelEl = Nova.h('span', { class: 'nv-item-label' }, texts.map((t) => t.textContent).join(''));
+      labelEl = DomSprig.h('span', { class: 'ds-item-label' }, texts.map((t) => t.textContent).join(''));
       if (texts.length) texts[0].replaceWith(labelEl);
       else el.append(labelEl);
       texts.slice(1).forEach((t) => t.remove());
@@ -8292,27 +8292,27 @@
     return { el, labelEl, label, keywords: kwOf(el.dataset.keywords), index };
   }
 
-  /** 扁平写法（标题 / 选项 / 分隔线）自动包成分组；已有 .nv-command-group 时直接使用 */
+  /** 扁平写法（标题 / 选项 / 分隔线）自动包成分组；已有 .ds-command-group 时直接使用 */
   function parseGroups(list) {
     const els = [];
     let g = null;
     const make = (before) => {
-      const el = Nova.h('div', { class: 'nv-command-group' });
+      const el = DomSprig.h('div', { class: 'ds-command-group' });
       before.before(el);
       els.push(el);
       return el;
     };
     for (const c of [...list.children]) {
       if (isGroup(c)) { els.push(c); g = null; }
-      else if (isSep(c)) { c.classList.add('nv-panel-sep'); c.setAttribute('aria-hidden', 'true'); g = null; }
-      else if (c.matches('.nv-panel-label')) { g = make(c); g.append(c); }
+      else if (isSep(c)) { c.classList.add('ds-panel-sep'); c.setAttribute('aria-hidden', 'true'); g = null; }
+      else if (c.matches('.ds-panel-label')) { g = make(c); g.append(c); }
       else if (c.matches(ITEM_SEL)) { if (!g) g = make(c); g.append(c); }
     }
     return els.map((el, gi) => {
-      el.classList.add('nv-command-group');
-      const lab = el.querySelector(':scope > .nv-panel-label');
+      el.classList.add('ds-command-group');
+      const lab = el.querySelector(':scope > .ds-panel-label');
       if (lab) {
-        if (!lab.id) lab.id = Nova.uid('nv-cmd-group');
+        if (!lab.id) lab.id = DomSprig.uid('ds-cmd-group');
         lab.setAttribute('aria-hidden', 'true');
         el.setAttribute('role', 'group');
         el.setAttribute('aria-labelledby', lab.id);
@@ -8321,12 +8321,12 @@
     });
   }
 
-  Nova.define('command', '[data-nv-command]', (root) => {
-    const o = Nova.opts(root, { placeholder: '搜索…', emptyText: '没有找到相关结果', countText: '{n} 条结果' });
-    let input = root.querySelector('input.nv-command-input') || root.querySelector('input');
-    if (!input) input = Nova.h('input', { type: 'text' });
-    input.classList.add('nv-command-input');
-    let search = input.closest('.nv-command-search');
+  DomSprig.define('command', '[data-ds-command]', (root) => {
+    const o = DomSprig.opts(root, { placeholder: '搜索…', emptyText: '没有找到相关结果', countText: '{n} 条结果' });
+    let input = root.querySelector('input.ds-command-input') || root.querySelector('input');
+    if (!input) input = DomSprig.h('input', { type: 'text' });
+    input.classList.add('ds-command-input');
+    let search = input.closest('.ds-command-search');
     if (!search || !root.contains(search)) {
       const placeholder = root.contains(input) ? input : null;
       search = searchRow(null);
@@ -8334,14 +8334,14 @@
       else root.prepend(search);
       search.append(input);
     }
-    let list = root.querySelector('.nv-command-list');
+    let list = root.querySelector('.ds-command-list');
     if (!list) {
-      list = Nova.h('div', { class: 'nv-command-list' });
-      [...root.children].filter((c) => c !== search && (isGroup(c) || isSep(c) || c.matches(`.nv-panel-label, ${ITEM_SEL}`)))
+      list = DomSprig.h('div', { class: 'ds-command-list' });
+      [...root.children].filter((c) => c !== search && (isGroup(c) || isSep(c) || c.matches(`.ds-panel-label, ${ITEM_SEL}`)))
         .forEach((c) => list.append(c));
       search.after(list);
     }
-    if (!list.id) list.id = Nova.uid('nv-cmd-list');
+    if (!list.id) list.id = DomSprig.uid('ds-cmd-list');
     list.setAttribute('role', 'listbox');
     const name = root.getAttribute('aria-label');
     if (name && !list.hasAttribute('aria-label')) list.setAttribute('aria-label', name);
@@ -8349,16 +8349,16 @@
     if (!input.placeholder) input.placeholder = o.placeholder;
     if (!input.hasAttribute('aria-label') && !(input.labels && input.labels.length)) input.setAttribute('aria-label', name || input.placeholder);
 
-    let empty = root.querySelector('.nv-command-empty');
+    let empty = root.querySelector('.ds-command-empty');
     if (!empty) {
-      empty = Nova.h('div', { class: 'nv-panel-empty nv-command-empty', hidden: true }, o.emptyText);
+      empty = DomSprig.h('div', { class: 'ds-panel-empty ds-command-empty', hidden: true }, o.emptyText);
       list.after(empty);
     }
-    const live = Nova.h('div', { class: 'nv-sr-only', role: 'status', 'aria-live': 'polite' });
+    const live = DomSprig.h('div', { class: 'ds-sr-only', role: 'status', 'aria-live': 'polite' });
     root.append(live);
 
     const ac = new AbortController();
-    const select = (el) => Nova.emit(root, 'nv:select', { value: el.dataset.value, item: el });
+    const select = (el) => DomSprig.emit(root, 'ds:select', { value: el.dataset.value, item: el });
     const ctrl = createList({
       input, list, empty, live, sortGroups: false, texts: o, signal: ac.signal,
       onPick(el, via) {
@@ -8389,11 +8389,11 @@
     };
   });
 
-  Nova.command = {
+  DomSprig.command = {
     open,
     close: () => { if (currentPalette) currentPalette.close(); },
-    refresh: (el) => { const inst = Nova.get(el, 'command'); if (inst) inst.refresh(); },
-    /** 评分工具：Nova.command.match('gp', 'Git Push', ['keyword']) → { score, positions } | null */
+    refresh: (el) => { const inst = DomSprig.get(el, 'command'); if (inst) inst.refresh(); },
+    /** 评分工具：DomSprig.command.match('gp', 'Git Push', ['keyword']) → { score, positions } | null */
     match(query, text, keywords) {
       const q = norm(query);
       if (!q) return { score: 0, positions: [] };
@@ -8408,10 +8408,10 @@
  * - 最后一项没有 aria-current 时自动补上（最后一个 li 里的链接或文字视为当前页）。
  * - data-max="N"：项目数超过 N 时保留第一项和最后 N-2 项，中间折叠成「…」按钮。
  *   有 Dropdown 组件时点开是菜单（被折叠的链接依次列出）；没有时点击直接展开全部。
- * Nova.get(nav, 'breadcrumb').refresh()：增删项目后重新计算折叠。
+ * DomSprig.get(nav, 'breadcrumb').refresh()：增删项目后重新计算折叠。
  */
 (() => {
-  Nova.define('breadcrumb', '.nv-breadcrumb', (nav) => {
+  DomSprig.define('breadcrumb', '.ds-breadcrumb', (nav) => {
     const list = nav.querySelector(':scope > ol, :scope > ul');
     if (!list) return {};
     if (!nav.hasAttribute('aria-label')) nav.setAttribute('aria-label', '面包屑');
@@ -8426,7 +8426,7 @@
       if (!last || list.querySelector('[aria-current]')) return;
       const target = last.querySelector('a, span') || last;
       if (target === last) {
-        const span = Nova.h('span', { 'aria-current': 'page' }, ...last.childNodes);
+        const span = DomSprig.h('span', { 'aria-current': 'page' }, ...last.childNodes);
         last.append(span);
       } else target.setAttribute('aria-current', 'page');
     };
@@ -8447,25 +8447,25 @@
       const hidden = all.slice(1, all.length - (max - 2));
       hidden.forEach((li) => { li.hidden = true; });
 
-      const btn = Nova.h('button', {
+      const btn = DomSprig.h('button', {
         type: 'button',
-        class: 'nv-breadcrumb-more',
+        class: 'ds-breadcrumb-more',
         'aria-label': `显示其余 ${hidden.length} 级`,
-        html: Nova.icon('more', { size: 16 }),
+        html: DomSprig.icon('more', { size: 16 }),
       });
-      moreLi = Nova.h('li', { 'data-nv-breadcrumb-more': '' }, btn);
+      moreLi = DomSprig.h('li', { 'data-ds-breadcrumb-more': '' }, btn);
 
-      if (Nova.dropdown) {
-        menu = Nova.h('div', { class: 'nv-menu', id: Nova.uid('nv-crumb-menu'), hidden: true },
+      if (DomSprig.dropdown) {
+        menu = DomSprig.h('div', { class: 'ds-menu', id: DomSprig.uid('ds-crumb-menu'), hidden: true },
           hidden.map((li) => {
             const link = li.querySelector('a');
             const text = (link || li).textContent.trim();
             return link
-              ? Nova.h('a', { class: 'nv-item', role: 'menuitem', href: link.getAttribute('href') }, text)
-              : Nova.h('div', { class: 'nv-item', role: 'menuitem', 'aria-disabled': 'true' }, text);
+              ? DomSprig.h('a', { class: 'ds-item', role: 'menuitem', href: link.getAttribute('href') }, text)
+              : DomSprig.h('div', { class: 'ds-item', role: 'menuitem', 'aria-disabled': 'true' }, text);
           }));
         nav.append(menu);
-        btn.setAttribute('data-nv-dropdown', `#${menu.id}`);
+        btn.setAttribute('data-ds-dropdown', `#${menu.id}`);
       } else {
         btn.addEventListener('click', () => {
           hidden.forEach((li) => { li.hidden = false; });
@@ -8477,7 +8477,7 @@
       }
       all[0].after(moreLi);
       // 首屏初始化期间插入的节点不会被 MutationObserver 捕获，手动升级一次（重复调用是幂等的）
-      Nova.init(moreLi);
+      DomSprig.init(moreLi);
     };
 
     refresh();
@@ -8488,33 +8488,33 @@
 ;
 /* src/components/tabs/tabs.js */
 /* DomSprig-UI · Tabs
- * 作者只写 .nv-tabs > .nv-tabs-list > .nv-tab[data-value] 与 .nv-tab-panel[data-value]；
+ * 作者只写 .ds-tabs > .ds-tabs-list > .ds-tab[data-value] 与 .ds-tab-panel[data-value]；
  * 本文件补齐 role / id / aria-*、滑动指示器、WAI-ARIA APG 键盘、溢出渐隐与面板淡入。
  *
- * 配置（写在 .nv-tabs 上）：data-value 初始值 · data-activation="manual" 手动激活 · data-orientation="vertical"
- * 事件：nv:change { value, previous, tab, panel }
- * 实例：Nova.get(el, 'tabs') → { select(value, { focus }), value, refresh(), destroy() }
+ * 配置（写在 .ds-tabs 上）：data-value 初始值 · data-activation="manual" 手动激活 · data-orientation="vertical"
+ * 事件：ds:change { value, previous, tab, panel }
+ * 实例：DomSprig.get(el, 'tabs') → { select(value, { focus }), value, refresh(), destroy() }
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
 
-  Nova.icons.send = Nova.icons.send || '<path d="M21.5 2.5 10.5 13.5M21.5 2.5l-7 19-4-8-8-4z"/>';
+  DomSprig.icons.send = DomSprig.icons.send || '<path d="M21.5 2.5 10.5 13.5M21.5 2.5l-7 19-4-8-8-4z"/>';
 
   const isDisabled = (t) => t.disabled || t.getAttribute('aria-disabled') === 'true';
 
-  Nova.define('tabs', '.nv-tabs', (root) => {
-    const list = root.querySelector(':scope > .nv-tabs-list');
+  DomSprig.define('tabs', '.ds-tabs', (root) => {
+    const list = root.querySelector(':scope > .ds-tabs-list');
     if (!list) return {};
-    const o = Nova.opts(root, { value: '', activation: 'auto' });
+    const o = DomSprig.opts(root, { value: '', activation: 'auto' });
     const ac = new AbortController();
     const on = (el, type, fn, opt) => el.addEventListener(type, fn, { signal: ac.signal, ...opt });
 
-    const indicator = Nova.h('span', { class: 'nv-tabs-indicator', 'aria-hidden': 'true' });
+    const indicator = DomSprig.h('span', { class: 'ds-tabs-indicator', 'aria-hidden': 'true' });
     list.prepend(indicator);
     list.setAttribute('role', 'tablist');
 
-    const tabs = () => [...list.querySelectorAll(':scope > .nv-tab')];
-    const panels = () => [...root.querySelectorAll(':scope > .nv-tab-panel')];
+    const tabs = () => [...list.querySelectorAll(':scope > .ds-tab')];
+    const panels = () => [...root.querySelectorAll(':scope > .ds-tab-panel')];
     const vertical = () => root.dataset.orientation === 'vertical';
     const rtl = () => getComputedStyle(list).direction === 'rtl';
     const find = (value) => tabs().find((t) => t.dataset.value === String(value));
@@ -8530,10 +8530,10 @@
         const panel = ps.find((p, j) => (p.dataset.value ?? String(j)) === tab.dataset.value);
         tab.setAttribute('role', 'tab');
         if (tab.tagName === 'BUTTON' && !tab.hasAttribute('type')) tab.type = 'button';
-        if (!tab.id) tab.id = Nova.uid('nv-tab');
+        if (!tab.id) tab.id = DomSprig.uid('ds-tab');
         if (!tab.hasAttribute('aria-selected')) tab.setAttribute('aria-selected', 'false');
         if (panel) {
-          if (!panel.id) panel.id = Nova.uid('nv-tabpanel');
+          if (!panel.id) panel.id = DomSprig.uid('ds-tabpanel');
           panel.setAttribute('role', 'tabpanel');
           panel.setAttribute('aria-labelledby', tab.id);
           if (!panel.hasAttribute('tabindex')) panel.tabIndex = 0;
@@ -8584,11 +8584,11 @@
       let to = null;
       if (left - pad < list.scrollLeft) to = left - pad;
       else if (right + pad > list.scrollLeft + list.clientWidth) to = right + pad - list.clientWidth;
-      if (to != null) list.scrollTo({ left: Math.max(0, to), behavior: smooth && !Nova.reducedMotion() ? 'smooth' : 'auto' });
+      if (to != null) list.scrollTo({ left: Math.max(0, to), behavior: smooth && !DomSprig.reducedMotion() ? 'smooth' : 'auto' });
     }
 
     function enter(panel) {
-      if (Nova.reducedMotion()) return;
+      if (DomSprig.reducedMotion()) return;
       panel.removeAttribute('data-enter');
       void panel.offsetWidth;
       panel.setAttribute('data-enter', '');
@@ -8624,13 +8624,13 @@
       place();
       reveal(tab, previous != null);
       if (focus) tab.focus({ preventScroll: true });
-      if (changed && previous != null && !silent) Nova.emit(root, 'nv:change', { value: current, previous, tab, panel });
+      if (changed && previous != null && !silent) DomSprig.emit(root, 'ds:change', { value: current, previous, tab, panel });
       return true;
     }
 
     /* —— 鼠标 —— */
     on(list, 'click', (e) => {
-      const tab = e.target.closest('.nv-tab');
+      const tab = e.target.closest('.ds-tab');
       if (!tab || tab.parentElement !== list || isDisabled(tab)) return;
       select(tab.dataset.value);
     });
@@ -8638,7 +8638,7 @@
     /* —— 键盘（APG Tabs）：方向键在标签间移动并循环，Home/End 到首尾；
      *   自动激活：聚焦即切换；手动激活：Enter / Space 才切换 —— */
     on(list, 'keydown', (e) => {
-      const tab = e.target.closest('.nv-tab');
+      const tab = e.target.closest('.ds-tab');
       if (!tab || tab.parentElement !== list || e.altKey || e.ctrlKey || e.metaKey) return;
       const all = tabs();
       const enabled = all.filter((t) => !isDisabled(t));
@@ -8684,7 +8684,7 @@
 
     /* —— 动态增删标签/面板 —— */
     const mo = new MutationObserver((records) => {
-      if (!records.some((r) => [...r.addedNodes, ...r.removedNodes].some((n) => n.nodeType === 1 && n.matches('.nv-tab, .nv-tab-panel')))) return;
+      if (!records.some((r) => [...r.addedNodes, ...r.removedNodes].some((n) => n.nodeType === 1 && n.matches('.ds-tab, .ds-tab-panel')))) return;
       refresh();
     });
     mo.observe(list, { childList: true });
@@ -8717,10 +8717,10 @@
     };
   });
 
-  /** 命令式：Nova.tabs.select('#settings-tabs', 'billing') */
-  Nova.tabs = {
-    select: (el, value, opts) => { const inst = Nova.get(el, 'tabs'); return inst ? inst.select(value, opts) : false; },
-    value: (el) => { const inst = Nova.get(el, 'tabs'); return inst ? inst.value : null; },
+  /** 命令式：DomSprig.tabs.select('#settings-tabs', 'billing') */
+  DomSprig.tabs = {
+    select: (el, value, opts) => { const inst = DomSprig.get(el, 'tabs'); return inst ? inst.select(value, opts) : false; },
+    value: (el) => { const inst = DomSprig.get(el, 'tabs'); return inst ? inst.value : null; },
   };
 })();
 
@@ -8732,18 +8732,18 @@
  *            data-clickable（"" 全部可点 | "finished" 只能回到已完成步骤）· data-responsive="false" 关闭自动纵向
  *            读屏文案：data-finish-text data-process-text data-wait-text data-error-text
  * 每步：data-status 手动指定状态 · data-icon="图标名" 自定义图标 · data-disabled 禁止点击
- * 事件：nv:change { index, previous }（可取消）
- * 实例：Nova.get(el, 'steps') → { set(i), next(), prev(), current, refresh(), destroy() }
+ * 事件：ds:change { index, previous }（可取消）
+ * 实例：DomSprig.get(el, 'steps') → { set(i), next(), prev(), current, refresh(), destroy() }
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
   const STATUSES = ['finish', 'process', 'wait', 'error'];
 
-  Nova.icons.truck = Nova.icons.truck || '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>';
-  Nova.icons['shopping-cart'] = Nova.icons['shopping-cart'] || '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2 2.5h2.5l2.7 12.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 1.9-1.5l1.7-7H5.6"/>';
+  DomSprig.icons.truck = DomSprig.icons.truck || '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>';
+  DomSprig.icons['shopping-cart'] = DomSprig.icons['shopping-cart'] || '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2 2.5h2.5l2.7 12.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 1.9-1.5l1.7-7H5.6"/>';
 
-  Nova.define('steps', '.nv-steps', (root) => {
-    const o = Nova.opts(root, {
+  DomSprig.define('steps', '.ds-steps', (root) => {
+    const o = DomSprig.opts(root, {
       currentStatus: 'process',
       responsive: true,
       finishText: '已完成',
@@ -8753,55 +8753,55 @@
     });
     const clickable = root.hasAttribute('data-clickable') ? root.dataset.clickable || 'all' : null;
     const ac = new AbortController();
-    const steps = () => [...root.querySelectorAll(':scope > .nv-step')];
+    const steps = () => [...root.querySelectorAll(':scope > .ds-step')];
     const overrides = new Map(); // 作者写在步骤上的 data-status，直到 set() 前有效
 
     function build(step, i) {
-      let main = step.querySelector(':scope > .nv-step-main');
+      let main = step.querySelector(':scope > .ds-step-main');
       if (!main) {
-        main = Nova.h(clickable ? 'button' : 'div', { class: 'nv-step-main', type: clickable ? 'button' : null });
-        const content = [...step.querySelectorAll(':scope > .nv-step-content')];
-        let icon = step.querySelector(':scope > .nv-step-icon');
-        const body = Nova.h('div', { class: 'nv-step-body' });
+        main = DomSprig.h(clickable ? 'button' : 'div', { class: 'ds-step-main', type: clickable ? 'button' : null });
+        const content = [...step.querySelectorAll(':scope > .ds-step-content')];
+        let icon = step.querySelector(':scope > .ds-step-icon');
+        const body = DomSprig.h('div', { class: 'ds-step-body' });
         for (const n of [...step.childNodes]) {
           if (n === icon || content.includes(n)) continue;
           if (n.nodeType === 3 && !n.textContent.trim()) { n.remove(); continue; }
           body.append(n);
         }
         // 只写了文字时，把它当作标题
-        if (!body.querySelector('.nv-step-title')) {
-          const loose = [...body.childNodes].filter((n) => !(n.nodeType === 1 && n.classList.contains('nv-step-desc')));
-          const title = Nova.h('span', { class: 'nv-step-title' });
+        if (!body.querySelector('.ds-step-title')) {
+          const loose = [...body.childNodes].filter((n) => !(n.nodeType === 1 && n.classList.contains('ds-step-desc')));
+          const title = DomSprig.h('span', { class: 'ds-step-title' });
           loose.forEach((n) => title.append(n));
           body.prepend(title);
         }
         if (!icon) {
-          icon = Nova.h('span', { class: 'nv-step-icon', 'aria-hidden': 'true' });
+          icon = DomSprig.h('span', { class: 'ds-step-icon', 'aria-hidden': 'true' });
           if (step.dataset.icon) {
             icon.dataset.custom = '';
-            icon.innerHTML = Nova.icon(step.dataset.icon);
+            icon.innerHTML = DomSprig.icon(step.dataset.icon);
           }
         } else {
           icon.dataset.custom = '';
           icon.setAttribute('aria-hidden', 'true');
         }
         if (!icon.hasAttribute('data-custom')) {
-          icon.append(Nova.h('span', { class: 'nv-step-num' }));
-          icon.insertAdjacentHTML('beforeend', Nova.icon('check', { cls: 'nv-step-check', stroke: 2.5 }) + Nova.icon('x', { cls: 'nv-step-x', stroke: 2.5 }));
+          icon.append(DomSprig.h('span', { class: 'ds-step-num' }));
+          icon.insertAdjacentHTML('beforeend', DomSprig.icon('check', { cls: 'ds-step-check', stroke: 2.5 }) + DomSprig.icon('x', { cls: 'ds-step-x', stroke: 2.5 }));
         }
-        main.append(icon, body, Nova.h('span', { class: 'nv-sr-only nv-step-sr' }));
+        main.append(icon, body, DomSprig.h('span', { class: 'ds-sr-only ds-step-sr' }));
         step.prepend(main);
       }
-      const num = main.querySelector('.nv-step-num');
+      const num = main.querySelector('.ds-step-num');
       if (num) num.textContent = String(i + 1);
       const own = step.getAttribute('data-status');
-      if (STATUSES.includes(own) && !step.hasAttribute('data-nv-derived')) overrides.set(step, own);
+      if (STATUSES.includes(own) && !step.hasAttribute('data-ds-derived')) overrides.set(step, own);
     }
 
     let current = 0;
     function initialCurrent() {
       const list = steps();
-      if (root.dataset.current != null && root.dataset.current !== '') return Nova.clamp(Number(root.dataset.current) || 0, 0, list.length);
+      if (root.dataset.current != null && root.dataset.current !== '') return DomSprig.clamp(Number(root.dataset.current) || 0, 0, list.length);
       const active = list.findIndex((s) => ['process', 'error'].includes(overrides.get(s)));
       if (active >= 0) return active;
       const firstOpen = list.findIndex((s) => overrides.get(s) !== 'finish');
@@ -8814,12 +8814,12 @@
         const derived = i < current ? 'finish' : i === current ? (STATUSES.includes(o.currentStatus) ? o.currentStatus : 'process') : 'wait';
         const status = overrides.get(step) || derived;
         step.dataset.status = status;
-        step.toggleAttribute('data-nv-derived', !overrides.has(step));
+        step.toggleAttribute('data-ds-derived', !overrides.has(step));
         if (i === current) step.setAttribute('aria-current', 'step');
         else step.removeAttribute('aria-current');
-        const sr = step.querySelector('.nv-step-sr');
+        const sr = step.querySelector('.ds-step-sr');
         if (sr) sr.textContent = `（${o[`${status}Text`]}）`;
-        const main = step.querySelector(':scope > .nv-step-main');
+        const main = step.querySelector(':scope > .ds-step-main');
         if (main && main.tagName === 'BUTTON') {
           const allowed = !step.hasAttribute('data-disabled') && (clickable !== 'finished' || i < current);
           main.disabled = !allowed;
@@ -8830,10 +8830,10 @@
 
     function set(index, { silent = false } = {}) {
       const list = steps();
-      const i = Nova.clamp(Math.round(Number(index) || 0), 0, list.length);
+      const i = DomSprig.clamp(Math.round(Number(index) || 0), 0, list.length);
       if (i === current && !overrides.size) return false;
       const previous = current;
-      if (i !== previous && !silent && !Nova.emit(root, 'nv:change', { index: i, previous })) return false;
+      if (i !== previous && !silent && !DomSprig.emit(root, 'ds:change', { index: i, previous })) return false;
       overrides.clear();
       current = i;
       apply();
@@ -8843,7 +8843,7 @@
     /* —— 点击切换 —— */
     if (clickable) {
       root.addEventListener('click', (e) => {
-        const main = e.target.closest('.nv-step-main');
+        const main = e.target.closest('.ds-step-main');
         if (!main || main.disabled || main.parentElement.parentElement !== root) return;
         const i = steps().indexOf(main.parentElement);
         if (i >= 0 && i !== current) set(i);
@@ -8858,10 +8858,10 @@
       const list = steps();
       let title = 0;
       list.forEach((s) => {
-        const t = s.querySelector('.nv-step-title');
+        const t = s.querySelector('.ds-step-title');
         if (t) title = Math.max(title, Math.max(t.scrollWidth, t.offsetWidth) - t.parentElement.clientWidth);
         // 说明文字被挤成窄条（≥3 行且宽度不足 5 个字）也视为放不下
-        const d = s.querySelector('.nv-step-desc');
+        const d = s.querySelector('.ds-step-desc');
         if (d && d.getClientRects().length) {
           const cs = getComputedStyle(d);
           const fs = parseFloat(cs.fontSize) || 14;
@@ -8898,7 +8898,7 @@
     }
 
     const mo = new MutationObserver((records) => {
-      if (records.some((r) => [...r.addedNodes, ...r.removedNodes].some((n) => n.nodeType === 1 && n.classList.contains('nv-step')))) refresh();
+      if (records.some((r) => [...r.addedNodes, ...r.removedNodes].some((n) => n.nodeType === 1 && n.classList.contains('ds-step')))) refresh();
     });
     mo.observe(root, { childList: true });
 
@@ -8916,24 +8916,24 @@
     };
   });
 
-  const call = (m) => (el, ...a) => { const inst = Nova.get(el, 'steps'); return inst ? inst[m](...a) : false; };
-  Nova.steps = { set: call('set'), next: call('next'), prev: call('prev') };
+  const call = (m) => (el, ...a) => { const inst = DomSprig.get(el, 'steps'); return inst ? inst[m](...a) : false; };
+  DomSprig.steps = { set: call('set'), next: call('next'), prev: call('prev') };
 })();
 
 ;
 /* src/components/shimmer-button/shimmer-button.js */
 /* DomSprig-UI · Shimmer Button
- * .nv-shimmer 与 [data-glow] 是纯 CSS；本文件只为 [data-shine] 注入装饰光层：
- * <span class="nv-shine" aria-hidden="true"></span>（放在元素末尾，不参与布局，不影响读屏）
+ * .ds-shimmer 与 [data-glow] 是纯 CSS；本文件只为 [data-shine] 注入装饰光层：
+ * <span class="ds-shine" aria-hidden="true"></span>（放在元素末尾，不参与布局，不影响读屏）
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
 
-  Nova.define('shine', '[data-shine]', (el) => {
-    let layer = el.querySelector(':scope > .nv-shine');
+  DomSprig.define('shine', '[data-shine]', (el) => {
+    let layer = el.querySelector(':scope > .ds-shine');
     const own = !layer;
     if (own) {
-      layer = Nova.h('span', { class: 'nv-shine', 'aria-hidden': 'true' });
+      layer = DomSprig.h('span', { class: 'ds-shine', 'aria-hidden': 'true' });
       el.append(layer);
     }
     return { destroy: () => own && layer.remove() };
@@ -8943,29 +8943,29 @@
 ;
 /* src/components/border-beam/border-beam.js */
 /* DomSprig-UI · Border Beam
- * 为 .nv-border-beam 注入装饰层（aria-hidden）：
- * <span class="nv-border-beam-track"><span class="nv-border-beam-light"></span>…</span>
+ * 为 .ds-border-beam 注入装饰层（aria-hidden）：
+ * <span class="ds-border-beam-track"><span class="ds-border-beam-light"></span>…</span>
  * - 读取卡片圆角，让光束路径与边框贴合（ResizeObserver 触发时重新读取，兼容隐藏容器内初始化）
  * - 离开视口时暂停动画（data-paused），回到视口继续
  * 实例方法：refresh() 重新读取圆角与光束数；destroy()
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
 
-  Nova.define('border-beam', '.nv-border-beam', (el) => {
-    let track = el.querySelector(':scope > .nv-border-beam-track');
+  DomSprig.define('border-beam', '.ds-border-beam', (el) => {
+    let track = el.querySelector(':scope > .ds-border-beam-track');
     const own = !track;
     if (own) {
-      track = Nova.h('span', { class: 'nv-border-beam-track', 'aria-hidden': 'true' });
+      track = DomSprig.h('span', { class: 'ds-border-beam-track', 'aria-hidden': 'true' });
       el.append(track);
     }
 
     const refresh = () => {
-      const n = Nova.clamp(Math.round(Number(el.dataset.beams) || 1), 1, 4);
-      const lights = track.querySelectorAll('.nv-border-beam-light');
-      for (let i = lights.length; i < n; i++) track.append(Nova.h('span', { class: 'nv-border-beam-light' }));
+      const n = DomSprig.clamp(Math.round(Number(el.dataset.beams) || 1), 1, 4);
+      const lights = track.querySelectorAll('.ds-border-beam-light');
+      for (let i = lights.length; i < n; i++) track.append(DomSprig.h('span', { class: 'ds-border-beam-light' }));
       for (let i = n; i < lights.length; i++) lights[i].remove();
-      track.querySelectorAll('.nv-border-beam-light').forEach((l, k) => l.style.setProperty('--_k', k));
+      track.querySelectorAll('.ds-border-beam-light').forEach((l, k) => l.style.setProperty('--_k', k));
       track.style.setProperty('--_n', n);
       // 圆角：getComputedStyle 在 display:none 时也能取到计算值
       const r = getComputedStyle(el).borderTopLeftRadius.split(' ')[0];
@@ -8975,7 +8975,7 @@
 
     const ro = 'ResizeObserver' in window ? new ResizeObserver(refresh) : null;
     ro && ro.observe(el);
-    const stop = Nova.inView(el, (visible) => el.toggleAttribute('data-paused', !visible), { once: false, threshold: 0 });
+    const stop = DomSprig.inView(el, (visible) => el.toggleAttribute('data-paused', !visible), { once: false, threshold: 0 });
 
     return {
       refresh,
@@ -8992,12 +8992,12 @@
 ;
 /* src/components/spotlight/spotlight.js */
 /* DomSprig-UI · Spotlight
- * - 单张 .nv-spotlight：监听自身指针。
- * - .nv-spotlight-group：监听容器，一帧内先批量读取所有卡片位置、再批量写入 --_x/--_y，避免读写交错导致布局抖动。
+ * - 单张 .ds-spotlight：监听自身指针。
+ * - .ds-spotlight-group：监听容器，一帧内先批量读取所有卡片位置、再批量写入 --_x/--_y，避免读写交错导致布局抖动。
  * - 指针移动与滚动都用 rAF 合并为每帧一次。
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
 
   function bind(root, getCards) {
     let raf = 0;
@@ -9043,13 +9043,13 @@
     };
   }
 
-  Nova.define('spotlight', '.nv-spotlight', (el) => {
-    if (el.closest('.nv-spotlight-group')) return {}; // 由所在分组统一驱动
+  DomSprig.define('spotlight', '.ds-spotlight', (el) => {
+    if (el.closest('.ds-spotlight-group')) return {}; // 由所在分组统一驱动
     return { destroy: bind(el, () => [el]) };
   });
 
-  Nova.define('spotlight-group', '.nv-spotlight-group', (el) => ({
-    destroy: bind(el, () => [...el.querySelectorAll('.nv-spotlight')]),
+  DomSprig.define('spotlight-group', '.ds-spotlight-group', (el) => ({
+    destroy: bind(el, () => [...el.querySelectorAll('.ds-spotlight')]),
   }));
 })();
 
@@ -9061,8 +9061,8 @@
  * - 每帧先读位置、后写样式；触屏指针与减少动态时不做任何运动。
  */
 (() => {
-  const { Nova } = window;
-  const { clamp } = Nova;
+  const { DomSprig } = window;
+  const { clamp } = DomSprig;
 
   /** 阻尼弹簧：stiffness 刚度，zeta 阻尼比（<1 会回弹） */
   const spring = (x0, stiffness, zeta) => {
@@ -9081,8 +9081,8 @@
   const frameDt = (now, last) => clamp((now - last) / 1000, 0.001, 0.032);
 
   /* ———————————————— 3D 倾斜 ———————————————— */
-  Nova.define('tilt', '[data-nv-tilt]', (el) => {
-    const o = Nova.opts(el, { max: 10, perspective: 900, scale: 1.03, spring: 0.5, reverse: false, glare: false });
+  DomSprig.define('tilt', '[data-ds-tilt]', (el) => {
+    const o = DomSprig.opts(el, { max: 10, perspective: 900, scale: 1.03, spring: 0.5, reverse: false, glare: false });
     const zeta = 1 - 0.75 * clamp(o.spring, 0, 1);
     const rx = spring(0, 170, zeta);
     const ry = spring(0, 170, zeta);
@@ -9090,8 +9090,8 @@
     let glare = null;
     let glareInner = null;
     if (o.glare) {
-      glareInner = Nova.h('span');
-      glare = Nova.h('span', { class: 'nv-tilt-glare', 'aria-hidden': 'true' }, glareInner);
+      glareInner = DomSprig.h('span');
+      glare = DomSprig.h('span', { class: 'ds-tilt-glare', 'aria-hidden': 'true' }, glareInner);
       el.append(glare);
     }
 
@@ -9143,7 +9143,7 @@
     };
 
     const onEnter = (e) => {
-      if (e.pointerType === 'touch' || Nova.reducedMotion()) return;
+      if (e.pointerType === 'touch' || DomSprig.reducedMotion()) return;
       hovering = true;
       w = el.offsetWidth || 1;
       h = el.offsetHeight || 1;
@@ -9197,7 +9197,7 @@
       const left = r.left - m.x.x; // 去掉自身位移，得到原始位置
       const top = r.top - m.y.x;
       const R = m.o.radius;
-      const near = !Nova.reducedMotion() && mx >= left - R && mx <= left + r.width + R && my >= top - R && my <= top + r.height + R;
+      const near = !DomSprig.reducedMotion() && mx >= left - R && mx <= left + r.width + R && my >= top - R && my <= top + r.height + R;
       const tx = near ? (mx - (left + r.width / 2)) * m.o.strength : 0;
       const ty = near ? (my - (top + r.height / 2)) * m.o.strength : 0;
       m.x.step(tx, dt);
@@ -9230,8 +9230,8 @@
     kick();
   };
 
-  Nova.define('magnetic', '[data-nv-magnetic]', (el) => {
-    const o = Nova.opts(el, { strength: 0.35, radius: 60 });
+  DomSprig.define('magnetic', '[data-ds-magnetic]', (el) => {
+    const o = DomSprig.opts(el, { strength: 0.35, radius: 60 });
     o.strength = clamp(o.strength, 0, 1);
     const m = { el, o, near: false, x: spring(0, 220, 0.55), y: spring(0, 220, 0.55) };
     if (!mags.size) {
@@ -9257,12 +9257,12 @@
 /* src/components/text-fx/text-fx.js */
 /* DomSprig-UI · Text FX
  * 拆分类特效（blur-in / scramble）共用一个模式：动画期间把原文节点暂存起来，显示拆分后的副本（aria-hidden），
- * 并放一份 .nv-sr-only 原文供读屏；动画结束后把原始节点放回去，DOM 恢复成作者写的样子（字距、换行、选中复制都正常）。
- * 打字机 / 轮换：读屏读 .nv-sr-only 中的完整文案（或 data-label），动画层 aria-hidden。
+ * 并放一份 .ds-sr-only 原文供读屏；动画结束后把原始节点放回去，DOM 恢复成作者写的样子（字距、换行、选中复制都正常）。
+ * 打字机 / 轮换：读屏读 .ds-sr-only 中的完整文案（或 data-label），动画层 aria-hidden。
  * 减少动态：blur-in / scramble 不拆分直接显示原文；打字机直接显示第一个词（不循环）；轮换停在第一个词。
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
   const segmenter = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'word' }) : null;
   const words = (s) => String(s || '').split('|').map((w) => w.trim()).filter(Boolean);
 
@@ -9280,7 +9280,7 @@
   function splitText(el, mode, makeUnit) {
     const original = document.createDocumentFragment();
     original.append(...el.childNodes);
-    const visual = Nova.h('span', { 'aria-hidden': 'true', class: 'nv-text-split' });
+    const visual = DomSprig.h('span', { 'aria-hidden': 'true', class: 'ds-text-split' });
     const copy = original.cloneNode(true);
     copy.querySelectorAll?.('[id]').forEach((n) => n.removeAttribute('id'));
     let i = 0;
@@ -9298,7 +9298,7 @@
     };
     walk(copy);
     visual.append(copy);
-    const sr = Nova.h('span', { class: 'nv-sr-only' }, original.textContent.replace(/\s+/g, ' ').trim());
+    const sr = DomSprig.h('span', { class: 'ds-sr-only' }, original.textContent.replace(/\s+/g, ' ').trim());
     el.append(sr, visual);
     return {
       count: i,
@@ -9312,15 +9312,15 @@
   }
 
   /* ———————————————— 逐词模糊淡入 ———————————————— */
-  Nova.define('text-blur-in', '[data-nv-text="blur-in"]', (el) => {
-    const o = Nova.opts(el, { split: 'word', duration: 700, stagger: 60, delay: 0, threshold: 0.3 });
-    if (Nova.reducedMotion()) { el.dataset.state = 'done'; return {}; }
+  DomSprig.define('text-blur-in', '[data-ds-text="blur-in"]', (el) => {
+    const o = DomSprig.opts(el, { split: 'word', duration: 700, stagger: 60, delay: 0, threshold: 0.3 });
+    if (DomSprig.reducedMotion()) { el.dataset.state = 'done'; return {}; }
     let split = null;
     let timer = 0;
     const prepare = () => {
       split && split.restore();
       el.dataset.state = 'reset';
-      split = splitText(el, o.split, (t, i) => Nova.h('span', { class: 'nv-text-unit', style: `--_i:${i}` }, t));
+      split = splitText(el, o.split, (t, i) => DomSprig.h('span', { class: 'ds-text-unit', style: `--_i:${i}` }, t));
       el.style.setProperty('--_d', `${o.duration}ms`);
       el.style.setProperty('--_stagger', `${o.stagger}ms`);
     };
@@ -9334,12 +9334,12 @@
           split.restore();
           split = null;
           el.dataset.state = 'done';
-          Nova.emit(el, 'nv:done');
+          DomSprig.emit(el, 'ds:done');
         }, o.duration + o.stagger * Math.max(0, split.count - 1) + 60);
       }, Math.max(0, o.delay));
     };
     prepare();
-    const stop = Nova.inView(el, play, { threshold: o.threshold });
+    const stop = DomSprig.inView(el, play, { threshold: o.threshold });
     return {
       replay() { prepare(); play(); },
       destroy() { stop(); clearTimeout(timer); split && split.restore(); split = null; delete el.dataset.state; },
@@ -9348,23 +9348,23 @@
 
   /* ———————————————— 乱码解码 ———————————————— */
   const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789#%&*+=?<>/\\{}[]';
-  Nova.define('text-scramble', '[data-nv-text="scramble"]', (el) => {
-    const o = Nova.opts(el, { duration: 900, delay: 0, chars: GLYPHS, replay: true, trigger: 'view' });
-    if (Nova.reducedMotion()) return {};
+  DomSprig.define('text-scramble', '[data-ds-text="scramble"]', (el) => {
+    const o = DomSprig.opts(el, { duration: 900, delay: 0, chars: GLYPHS, replay: true, trigger: 'view' });
+    if (DomSprig.reducedMotion()) return {};
     const pool = [...o.chars];
     const rand = () => pool[(Math.random() * pool.length) | 0];
     let raf = 0;
     let split = null;
 
     const run = () => {
-      if (raf || Nova.reducedMotion()) return;
+      if (raf || DomSprig.reducedMotion()) return;
       const cells = [];
       split = splitText(el, 'word', (t) => {
-        const word = Nova.h('span', { class: 'nv-scramble-word' });
+        const word = DomSprig.h('span', { class: 'ds-scramble-word' });
         for (const ch of t) {
-          const glyph = Nova.h('span', { class: 'nv-scramble-glyph' }, rand());
-          const ghost = Nova.h('span', { class: 'nv-scramble-ghost' }, ch);
-          const cell = Nova.h('span', { class: 'nv-scramble-ch', 'data-busy': '' }, ghost, glyph);
+          const glyph = DomSprig.h('span', { class: 'ds-scramble-glyph' }, rand());
+          const ghost = DomSprig.h('span', { class: 'ds-scramble-ghost' }, ch);
+          const cell = DomSprig.h('span', { class: 'ds-scramble-ch', 'data-busy': '' }, ghost, glyph);
           cells.push({ cell, glyph, ch });
           word.append(cell);
         }
@@ -9396,12 +9396,12 @@
         split.restore();
         split = null;
         el.dataset.state = 'done';
-        Nova.emit(el, 'nv:done');
+        DomSprig.emit(el, 'ds:done');
       };
       raf = requestAnimationFrame(step);
     };
 
-    const stop = o.trigger === 'view' ? Nova.inView(el, run, { threshold: 0.4 }) : () => {};
+    const stop = o.trigger === 'view' ? DomSprig.inView(el, run, { threshold: 0.4 }) : () => {};
     const onEnter = (e) => { if (e.pointerType !== 'touch') run(); };
     const replayTarget = el.closest('a, button, [tabindex]') || el;
     if (o.replay) {
@@ -9422,26 +9422,26 @@
   });
 
   /* ———————————————— 打字机 ———————————————— */
-  Nova.define('text-type', '[data-nv-text="type"]', (el) => {
-    const o = Nova.opts(el, {
+  DomSprig.define('text-type', '[data-ds-text="type"]', (el) => {
+    const o = DomSprig.opts(el, {
       words: '', speed: 70, deleteSpeed: 35, pause: 1600, delay: 300, loop: true, caret: true, reserve: false, label: '',
     });
     const list = words(o.words);
     if (!list.length) list.push(el.textContent.trim());
     const loop = o.loop && list.length > 1;
     const label = o.label || list.join('、');
-    const reduced = Nova.reducedMotion();
+    const reduced = DomSprig.reducedMotion();
 
     el.textContent = '';
-    const sr = Nova.h('span', { class: 'nv-sr-only' }, label);
-    const line = Nova.h('span', { class: 'nv-type-line', 'aria-hidden': 'true' });
+    const sr = DomSprig.h('span', { class: 'ds-sr-only' }, label);
+    const line = DomSprig.h('span', { class: 'ds-type-line', 'aria-hidden': 'true' });
     const text = document.createTextNode(reduced ? list[0] : '');
     line.append(text);
-    if (o.caret) line.append(Nova.h('span', { class: 'nv-type-caret' }));
+    if (o.caret) line.append(DomSprig.h('span', { class: 'ds-type-caret' }));
     el.append(sr);
     if (o.reserve) {
       const longest = list.reduce((a, b) => ([...b].length > [...a].length ? b : a), '');
-      el.append(Nova.h('span', { class: 'nv-type-ghost', 'aria-hidden': 'true' }, longest));
+      el.append(DomSprig.h('span', { class: 'ds-type-ghost', 'aria-hidden': 'true' }, longest));
     }
     el.append(line);
     if (reduced) { el.dataset.state = 'done'; return {}; }
@@ -9464,7 +9464,7 @@
         el.dataset.state = 'typing';
         if (ci < cs.length) { timer = setTimeout(tick, o.speed * (0.6 + Math.random() * 0.8)); return; }
         el.dataset.state = loop || wi < list.length - 1 ? 'pause' : 'done';
-        if (!loop && wi >= list.length - 1) { Nova.emit(el, 'nv:done'); return; }
+        if (!loop && wi >= list.length - 1) { DomSprig.emit(el, 'ds:done'); return; }
         deleting = true;
         timer = setTimeout(tick, o.pause);
         return;
@@ -9481,7 +9481,7 @@
 
     el.dataset.state = 'pause';
     let started = false;
-    const stop = Nova.inView(el, (v) => {
+    const stop = DomSprig.inView(el, (v) => {
       visible = v;
       if (!v || timer) return;
       if (waiting) { waiting = false; timer = setTimeout(tick, 0); }
@@ -9494,16 +9494,16 @@
   });
 
   /* ———————————————— 词语轮换 ———————————————— */
-  Nova.define('text-rotate', '[data-nv-text="rotate"]', (el) => {
-    const o = Nova.opts(el, { words: '', interval: 2200, label: '' });
+  DomSprig.define('text-rotate', '[data-ds-text="rotate"]', (el) => {
+    const o = DomSprig.opts(el, { words: '', interval: 2200, label: '' });
     const list = words(o.words);
     if (!list.length) list.push(...el.textContent.split('|').map((w) => w.trim()).filter(Boolean));
     if (!list.length) return {};
     el.textContent = '';
-    el.append(Nova.h('span', { class: 'nv-sr-only' }, o.label || list.join('、')));
-    const nodes = list.map((w, i) => Nova.h('span', { class: 'nv-rotate-word', 'aria-hidden': 'true', 'data-state': i === 0 ? 'active' : null }, w));
+    el.append(DomSprig.h('span', { class: 'ds-sr-only' }, o.label || list.join('、')));
+    const nodes = list.map((w, i) => DomSprig.h('span', { class: 'ds-rotate-word', 'aria-hidden': 'true', 'data-state': i === 0 ? 'active' : null }, w));
     el.append(...nodes);
-    if (Nova.reducedMotion() || list.length < 2) return {};
+    if (DomSprig.reducedMotion() || list.length < 2) return {};
 
     let i = 0;
     let timer = 0;
@@ -9521,10 +9521,10 @@
       timer = setTimeout(() => {
         if (cur.dataset.state === 'out') cur.removeAttribute('data-state');
       }, 700);
-      Nova.emit(el, 'nv:change', { index: i, word: list[i] });
+      DomSprig.emit(el, 'ds:change', { index: i, word: list[i] });
     };
     let iv = 0;
-    const stop = Nova.inView(el, (v) => {
+    const stop = DomSprig.inView(el, (v) => {
       clearInterval(iv);
       if (v) iv = setInterval(next, Math.max(800, o.interval));
     }, { once: false, threshold: 0 });
@@ -9534,11 +9534,11 @@
     };
   });
 
-  Nova.textFx = {
+  DomSprig.textFx = {
     /** 重播 blur-in / scramble */
     replay(el) {
       if (typeof el === 'string') el = document.querySelector(el);
-      const inst = Nova.get(el, 'text-blur-in') || Nova.get(el, 'text-scramble');
+      const inst = DomSprig.get(el, 'text-blur-in') || DomSprig.get(el, 'text-scramble');
       inst && inst.replay && inst.replay();
     },
   };
@@ -9547,24 +9547,24 @@
 ;
 /* src/components/marquee/marquee.js */
 /* DomSprig-UI · Marquee
- * - 首次初始化把子元素包进 .nv-marquee-track > .nv-marquee-group（也可以自己写好这两层）。
+ * - 首次初始化把子元素包进 .ds-marquee-track > .ds-marquee-group（也可以自己写好这两层）。
  * - ResizeObserver 在可见时测量：副本数 = ceil(容器 / 一组) + 1，至少 2 份；副本 aria-hidden + inert，并去掉 id。
  * - data-speed（px/s）按一组的长度换算动画时长。离开视口时暂停（data-paused）。
- * 实例：Nova.get(el, 'marquee').refresh() 内容变化后重建副本。
+ * 实例：DomSprig.get(el, 'marquee').refresh() 内容变化后重建副本。
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
 
-  Nova.define('marquee', '.nv-marquee', (el) => {
-    let track = el.querySelector(':scope > .nv-marquee-track');
+  DomSprig.define('marquee', '.ds-marquee', (el) => {
+    let track = el.querySelector(':scope > .ds-marquee-track');
     if (!track) {
-      const group = Nova.h('div', { class: 'nv-marquee-group' });
+      const group = DomSprig.h('div', { class: 'ds-marquee-group' });
       group.append(...el.childNodes);
-      track = Nova.h('div', { class: 'nv-marquee-track' }, group);
+      track = DomSprig.h('div', { class: 'ds-marquee-track' }, group);
       el.append(track);
     }
-    const group = track.querySelector(':scope > .nv-marquee-group:not([aria-hidden])') || track.firstElementChild;
-    const clones = () => [...track.querySelectorAll(':scope > .nv-marquee-group[aria-hidden="true"]')];
+    const group = track.querySelector(':scope > .ds-marquee-group:not([aria-hidden])') || track.firstElementChild;
+    const clones = () => [...track.querySelectorAll(':scope > .ds-marquee-group[aria-hidden="true"]')];
 
     const makeClone = () => {
       const c = group.cloneNode(true);
@@ -9593,7 +9593,7 @@
     setCopies(Math.max(2, clones().length + 1)); // 测量前先保证至少一份副本
     const ro = 'ResizeObserver' in window ? new ResizeObserver(() => fill()) : null;
     if (ro) { ro.observe(el); ro.observe(group); }
-    const stopView = Nova.inView(el, (visible) => el.toggleAttribute('data-paused', !visible), { once: false, threshold: 0 });
+    const stopView = DomSprig.inView(el, (visible) => el.toggleAttribute('data-paused', !visible), { once: false, threshold: 0 });
 
     return {
       refresh() {
@@ -9613,10 +9613,10 @@
 ;
 /* src/components/confetti/confetti.js */
 /* DomSprig-UI · Confetti 彩带
- * Nova.confetti({ x, y, particleCount, spread, angle, velocity, gravity, drag, scalar, colors, shapes }) → Promise
+ * DomSprig.confetti({ x, y, particleCount, spread, angle, velocity, gravity, drag, scalar, colors, shapes }) → Promise
  *   x / y 是视口比例（0–1），默认 0.5 / 0.6（屏幕中央偏下）；angle 90 表示朝上，spread 为扇形张角（度）。
- * Nova.confetti.burst(el, opts)   从元素中心喷出（颜色读取该元素所在处的 --nv-hue）
- * Nova.confetti.reset()           立即清空并移除画布
+ * DomSprig.confetti.burst(el, opts)   从元素中心喷出（颜色读取该元素所在处的 --ds-hue）
+ * DomSprig.confetti.reset()           立即清空并移除画布
  * <button data-confetti>          点击时从按钮喷出；data-confetti="screen" 从屏幕中央偏下喷出；
  *                                 其余配置写成 data-particle-count / data-spread / data-colors="a|b" 等
  * - 一张共享画布（按 devicePixelRatio 缩放，最高 2 倍），所有粒子落完即停止 rAF 并移除画布
@@ -9624,19 +9624,19 @@
  * - 减少动态偏好：不播放，Promise 立即 resolve
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
   const SHAPES = ['square', 'circle', 'strip'];
   const DEFAULTS = {
     x: 0.5, y: 0.6, particleCount: 80, spread: 60, angle: 90,
     velocity: 30, gravity: 1, drag: 0.92, scalar: 1, colors: null, shapes: SHAPES,
   };
-  // 默认配色：主色 + 主色相两侧偏移 + 语义色，全部从 token 推导，随 --nv-hue 与明暗主题变化
+  // 默认配色：主色 + 主色相两侧偏移 + 语义色，全部从 token 推导，随 --ds-hue 与明暗主题变化
   const PALETTE = [
-    'var(--nv-primary)',
-    'oklch(0.72 0.18 calc(var(--nv-hue) + 60))',
-    'oklch(0.68 0.19 calc(var(--nv-hue) - 60))',
-    'var(--nv-warning)',
-    'var(--nv-success)',
+    'var(--ds-primary)',
+    'oklch(0.72 0.18 calc(var(--ds-hue) + 60))',
+    'oklch(0.68 0.19 calc(var(--ds-hue) - 60))',
+    'var(--ds-warning)',
+    'var(--ds-success)',
   ];
   const FRAME = 1000 / 60;
   const MAX_DPR = 2;
@@ -9657,7 +9657,7 @@
   /** 把任意 CSS 颜色表达式（含 var() / light-dark()）解析成画布可用的颜色串 */
   function resolveColors(list, ctxEl) {
     const host = ctxEl && ctxEl.isConnected ? ctxEl : document.body;
-    const probe = Nova.h('span', { 'aria-hidden': 'true', hidden: true });
+    const probe = DomSprig.h('span', { 'aria-hidden': 'true', hidden: true });
     host.append(probe);
     const out = [];
     for (const c of list) {
@@ -9671,7 +9671,7 @@
 
   function ensureCanvas() {
     if (canvas) return;
-    canvas = Nova.h('canvas', { class: 'nv-confetti-canvas', 'aria-hidden': 'true', popover: 'manual' });
+    canvas = DomSprig.h('canvas', { class: 'ds-confetti-canvas', 'aria-hidden': 'true', popover: 'manual' });
     document.body.append(canvas);
     // 进入顶层，保证在模态对话框之上也可见；不支持 popover 时依赖 CSS 的 z-index
     try { canvas.showPopover && canvas.showPopover(); } catch (e) { /* 忽略 */ }
@@ -9752,8 +9752,8 @@
 
   function fire(opts = {}, ctxEl) {
     const o = { ...DEFAULTS, ...opts };
-    if (Nova.reducedMotion()) return Promise.resolve();
-    const count = Nova.clamp(Math.round(Number(o.particleCount) || 0), 0, 600);
+    if (DomSprig.reducedMotion()) return Promise.resolve();
+    const count = DomSprig.clamp(Math.round(Number(o.particleCount) || 0), 0, 600);
     if (!count) return Promise.resolve();
     const toList = (v) => (Array.isArray(v) ? v : String(v).split('|')).map((s) => String(s).trim()).filter(Boolean);
     const colors = resolveColors(o.colors ? toList(o.colors) : PALETTE, ctxEl);
@@ -9766,7 +9766,7 @@
     const oy = Number(o.y) * H;
     const angle = (Number(o.angle) * Math.PI) / 180;
     const spread = (Number(o.spread) * Math.PI) / 180;
-    const drag = Nova.clamp(Number(o.drag), 0.5, 0.995);
+    const drag = DomSprig.clamp(Number(o.drag), 0.5, 0.995);
     const g = 0.32 * Number(o.gravity);
     const scalar = Math.max(0.1, Number(o.scalar) || 1);
     for (let i = 0; i < count; i++) {
@@ -9812,14 +9812,14 @@
 
   confetti.reset = () => teardown();
 
-  Nova.confetti = confetti;
+  DomSprig.confetti = confetti;
 
   // 声明式：<button data-confetti>，配置从 data-* 读取
   const DATA = { particleCount: 0, spread: 0, angle: 0, velocity: 0, gravity: 0, drag: 0, scalar: 0, colors: '', shapes: '', x: 0, y: 0 };
   document.addEventListener('click', (e) => {
     const el = e.target.closest && e.target.closest('[data-confetti]');
     if (!el || el.matches(':disabled, [aria-disabled="true"]')) return;
-    const read = Nova.opts(el, DATA);
+    const read = DomSprig.opts(el, DATA);
     const o = {};
     for (const key in DATA) if (key in el.dataset && el.dataset[key] !== '') o[key] = read[key];
     if (el.dataset.confetti === 'screen') fire(o, el);
@@ -9830,18 +9830,18 @@
 ;
 /* src/components/backdrop/backdrop.js */
 /* DomSprig-UI · Backdrop
- * [data-nv-meteors="12"]  生成 12 颗流星（.nv-meteor，aria-hidden）；起点、时长、延迟随机，
+ * [data-ds-meteors="12"]  生成 12 颗流星（.ds-meteor，aria-hidden）；起点、时长、延迟随机，
  *                         飞行距离按容器尺寸计算（ResizeObserver 更新）；离开视口暂停（data-paused）。
  *                         可选 data-speed（时长倍率，默认 1，越大越慢）。实例方法：refresh() / destroy()
- * .nv-bg-aurora           纯 CSS；这里只负责离开视口时暂停动画。
+ * .ds-bg-aurora           纯 CSS；这里只负责离开视口时暂停动画。
  * 减少动态偏好：不生成流星，极光由 CSS 定格。
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
 
-  const pauseOffscreen = (el) => Nova.inView(el, (v) => el.toggleAttribute('data-paused', !v), { once: false, threshold: 0 });
+  const pauseOffscreen = (el) => DomSprig.inView(el, (v) => el.toggleAttribute('data-paused', !v), { once: false, threshold: 0 });
 
-  Nova.define('meteors', '[data-nv-meteors]', (el) => {
+  DomSprig.define('meteors', '[data-ds-meteors]', (el) => {
     el.setAttribute('aria-hidden', 'true');
     let ro = null;
     const stop = pauseOffscreen(el);
@@ -9853,13 +9853,13 @@
     };
 
     const refresh = () => {
-      el.querySelectorAll(':scope > .nv-meteor').forEach((m) => m.remove());
-      if (Nova.reducedMotion()) return;
-      const n = Nova.clamp(Math.round(Number(el.dataset.nvMeteors) || 12), 0, 60);
+      el.querySelectorAll(':scope > .ds-meteor').forEach((m) => m.remove());
+      if (DomSprig.reducedMotion()) return;
+      const n = DomSprig.clamp(Math.round(Number(el.dataset.dsMeteors) || 12), 0, 60);
       const speed = Math.max(0.2, Number(el.dataset.speed) || 1);
       const frag = document.createDocumentFragment();
       for (let i = 0; i < n; i++) {
-        const m = Nova.h('span', { class: 'nv-meteor' });
+        const m = DomSprig.h('span', { class: 'ds-meteor' });
         // 起点铺在顶边与右侧（含容器外），让流星从右上斜向划入
         const onTop = Math.random() < 0.7;
         m.style.setProperty('--_x', `${(onTop ? 10 + Math.random() * 100 : 100 + Math.random() * 15).toFixed(1)}%`);
@@ -9883,13 +9883,13 @@
       destroy() {
         stop();
         ro && ro.disconnect();
-        el.querySelectorAll(':scope > .nv-meteor').forEach((m) => m.remove());
+        el.querySelectorAll(':scope > .ds-meteor').forEach((m) => m.remove());
         el.removeAttribute('data-paused');
       },
     };
   });
 
-  Nova.define('aurora', '.nv-bg-aurora', (el) => {
+  DomSprig.define('aurora', '.ds-bg-aurora', (el) => {
     const stop = pauseOffscreen(el);
     return { destroy() { stop(); el.removeAttribute('data-paused'); } };
   });

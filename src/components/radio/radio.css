@@ -1,13 +1,13 @@
-/* DomSprig-UI · Radio 单选框（纯 CSS，依赖 checkbox.css 中的 .nv-check / .nv-check-group / .nv-check-card 与颜色变量）
- * <input type="radio" class="nv-radio" name="plan">     圆点弹性缩放动画
+/* DomSprig-UI · Radio 单选框（纯 CSS，依赖 checkbox.css 中的 .ds-check / .ds-check-group / .ds-check-card 与颜色变量）
+ * <input type="radio" class="ds-radio" name="plan">     圆点弹性缩放动画
  * data-size="sm|md|lg"（14 / 16 / 20px）  data-color="primary|success|warning|danger|neutral"
  */
-.nv-radio {
+.ds-radio {
   --_s: 16px;
-  --_c: var(--nv-primary);
-  --_c-hover: var(--nv-primary-hover);
-  --_on: var(--nv-primary-fg);
-  --_bd: color-mix(in oklab, var(--nv-fg-3) 72%, var(--nv-border-input));
+  --_c: var(--ds-primary);
+  --_c-hover: var(--ds-primary-hover);
+  --_on: var(--ds-primary-fg);
+  --_bd: color-mix(in oklab, var(--ds-fg-3) 72%, var(--ds-border-input));
   position: relative;
   flex: none;
   display: inline-grid;
@@ -17,45 +17,45 @@
   margin: 0;
   border: 1px solid var(--_bd);
   border-radius: 50%;
-  background: var(--nv-surface);
-  box-shadow: var(--nv-shadow-xs);
+  background: var(--ds-surface);
+  box-shadow: var(--ds-shadow-xs);
   vertical-align: middle;
   cursor: pointer;
   appearance: none;
   -webkit-tap-highlight-color: transparent;
   transition:
-    background-color var(--nv-dur-2) var(--nv-ease),
-    border-color var(--nv-dur-2) var(--nv-ease),
-    box-shadow var(--nv-dur-2) var(--nv-ease),
-    transform var(--nv-dur-3) var(--nv-ease-spring);
+    background-color var(--ds-dur-2) var(--ds-ease),
+    border-color var(--ds-dur-2) var(--ds-ease),
+    box-shadow var(--ds-dur-2) var(--ds-ease),
+    transform var(--ds-dur-3) var(--ds-ease-spring);
 }
-.nv-radio::before {
+.ds-radio::before {
   content: "";
   width: calc(var(--_s) * 0.4);
   height: calc(var(--_s) * 0.4);
   border-radius: 50%;
   background: var(--_on);
   transform: scale(0);
-  transition: transform var(--nv-dur-1) var(--nv-ease);
+  transition: transform var(--ds-dur-1) var(--ds-ease);
 }
-.nv-radio:hover { border-color: var(--nv-fg-3); }
-.nv-check:hover > .nv-radio:not(:checked, :disabled) { border-color: var(--nv-fg-3); }
-.nv-radio:active:not(:disabled) { transform: scale(0.88); transition-duration: var(--nv-dur-1); }
-.nv-radio:focus-visible { outline: 2px solid var(--nv-primary); outline-offset: 2px; }
-.nv-radio:checked {
+.ds-radio:hover { border-color: var(--ds-fg-3); }
+.ds-check:hover > .ds-radio:not(:checked, :disabled) { border-color: var(--ds-fg-3); }
+.ds-radio:active:not(:disabled) { transform: scale(0.88); transition-duration: var(--ds-dur-1); }
+.ds-radio:focus-visible { outline: 2px solid var(--ds-primary); outline-offset: 2px; }
+.ds-radio:checked {
   border-color: var(--_c);
   background: var(--_c);
   box-shadow: 0 1px 2px color-mix(in oklab, var(--_c) 30%, transparent);
 }
-.nv-radio:checked:hover { border-color: var(--_c-hover); background: var(--_c-hover); }
-.nv-radio:checked::before {
+.ds-radio:checked:hover { border-color: var(--_c-hover); background: var(--_c-hover); }
+.ds-radio:checked::before {
   transform: scale(1);
-  transition: transform var(--nv-dur-3) var(--nv-ease-spring);
+  transition: transform var(--ds-dur-3) var(--ds-ease-spring);
 }
-.nv-radio[aria-invalid="true"]:not(:checked) { border-color: var(--nv-danger); }
-.nv-radio:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
-.nv-radio:disabled:not(:checked) { background: var(--nv-surface-2); border-color: var(--nv-border-strong); }
-.nv-radio[data-size="sm"] { --_s: 14px; }
-.nv-radio[data-size="lg"] { --_s: 20px; }
-/* 组内任意一项出错时整组标红：<fieldset class="nv-check-group" aria-invalid="true"> */
-.nv-check-group[aria-invalid="true"] .nv-radio:not(:checked) { border-color: var(--nv-danger); }
+.ds-radio[aria-invalid="true"]:not(:checked) { border-color: var(--ds-danger); }
+.ds-radio:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
+.ds-radio:disabled:not(:checked) { background: var(--ds-surface-2); border-color: var(--ds-border-strong); }
+.ds-radio[data-size="sm"] { --_s: 14px; }
+.ds-radio[data-size="lg"] { --_s: 20px; }
+/* 组内任意一项出错时整组标红：<fieldset class="ds-check-group" aria-invalid="true"> */
+.ds-check-group[aria-invalid="true"] .ds-radio:not(:checked) { border-color: var(--ds-danger); }

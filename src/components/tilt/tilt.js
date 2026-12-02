@@ -4,8 +4,8 @@
  * - 每帧先读位置、后写样式；触屏指针与减少动态时不做任何运动。
  */
 (() => {
-  const { Nova } = window;
-  const { clamp } = Nova;
+  const { DomSprig } = window;
+  const { clamp } = DomSprig;
 
   /** 阻尼弹簧：stiffness 刚度，zeta 阻尼比（<1 会回弹） */
   const spring = (x0, stiffness, zeta) => {
@@ -24,8 +24,8 @@
   const frameDt = (now, last) => clamp((now - last) / 1000, 0.001, 0.032);
 
   /* ———————————————— 3D 倾斜 ———————————————— */
-  Nova.define('tilt', '[data-nv-tilt]', (el) => {
-    const o = Nova.opts(el, { max: 10, perspective: 900, scale: 1.03, spring: 0.5, reverse: false, glare: false });
+  DomSprig.define('tilt', '[data-ds-tilt]', (el) => {
+    const o = DomSprig.opts(el, { max: 10, perspective: 900, scale: 1.03, spring: 0.5, reverse: false, glare: false });
     const zeta = 1 - 0.75 * clamp(o.spring, 0, 1);
     const rx = spring(0, 170, zeta);
     const ry = spring(0, 170, zeta);
@@ -33,8 +33,8 @@
     let glare = null;
     let glareInner = null;
     if (o.glare) {
-      glareInner = Nova.h('span');
-      glare = Nova.h('span', { class: 'nv-tilt-glare', 'aria-hidden': 'true' }, glareInner);
+      glareInner = DomSprig.h('span');
+      glare = DomSprig.h('span', { class: 'ds-tilt-glare', 'aria-hidden': 'true' }, glareInner);
       el.append(glare);
     }
 
@@ -86,7 +86,7 @@
     };
 
     const onEnter = (e) => {
-      if (e.pointerType === 'touch' || Nova.reducedMotion()) return;
+      if (e.pointerType === 'touch' || DomSprig.reducedMotion()) return;
       hovering = true;
       w = el.offsetWidth || 1;
       h = el.offsetHeight || 1;
@@ -140,7 +140,7 @@
       const left = r.left - m.x.x; // 去掉自身位移，得到原始位置
       const top = r.top - m.y.x;
       const R = m.o.radius;
-      const near = !Nova.reducedMotion() && mx >= left - R && mx <= left + r.width + R && my >= top - R && my <= top + r.height + R;
+      const near = !DomSprig.reducedMotion() && mx >= left - R && mx <= left + r.width + R && my >= top - R && my <= top + r.height + R;
       const tx = near ? (mx - (left + r.width / 2)) * m.o.strength : 0;
       const ty = near ? (my - (top + r.height / 2)) * m.o.strength : 0;
       m.x.step(tx, dt);
@@ -173,8 +173,8 @@
     kick();
   };
 
-  Nova.define('magnetic', '[data-nv-magnetic]', (el) => {
-    const o = Nova.opts(el, { strength: 0.35, radius: 60 });
+  DomSprig.define('magnetic', '[data-ds-magnetic]', (el) => {
+    const o = DomSprig.opts(el, { strength: 0.35, radius: 60 });
     o.strength = clamp(o.strength, 0, 1);
     const m = { el, o, near: false, x: spring(0, 220, 0.55), y: spring(0, 220, 0.55) };
     if (!mags.size) {

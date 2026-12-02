@@ -1,17 +1,17 @@
 /* DomSprig-UI · Tag Input
- * <div class="nv-tag-input" data-name="tags" data-value="设计,前端" data-placeholder="输入后回车" aria-label="标签"></div>
+ * <div class="ds-tag-input" data-name="tags" data-value="设计,前端" data-placeholder="输入后回车" aria-label="标签"></div>
  * 回车或分隔符（默认逗号，中文逗号同样生效）把输入变成标签；输入框为空时按退格先选中最后一个标签，再按一次删除。
  * 每个标签对应一个隐藏 input[name]，表单提交得到 tags=设计&tags=前端；没有 data-name 时不生成隐藏域。
  * 粘贴 "a, b, c" 或多行文字一次变多个标签。容器加 aria-disabled="true" 或 .is-disabled 时禁用。
- * 事件：nv:add { value, values }（可取消）、nv:remove { value, values }（可取消）、nv:change { values }、
- *       nv:invalid { value, reason }，reason 取 duplicate | pattern | max | maxlength。
- * 实例：Nova.get(el, 'tag-input') → { value, add(v), remove(v), clear(), focus(), destroy() }
+ * 事件：ds:add { value, values }（可取消）、ds:remove { value, values }（可取消）、ds:change { values }、
+ *       ds:invalid { value, reason }，reason 取 duplicate | pattern | max | maxlength。
+ * 实例：DomSprig.get(el, 'tag-input') → { value, add(v), remove(v), clear(), focus(), destroy() }
  */
 (() => {
   const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&');
 
-  Nova.define('tag-input', '.nv-tag-input', (el) => {
-    const o = Nova.opts(el, {
+  DomSprig.define('tag-input', '.ds-tag-input', (el) => {
+    const o = DomSprig.opts(el, {
       name: '', value: '', placeholder: '', separator: ',', max: 0, maxLength: 0,
       duplicates: false, caseSensitive: false, pattern: '', variant: 'soft', color: '', size: '',
     });
@@ -23,14 +23,14 @@
     const key = (s) => (o.caseSensitive ? s : s.toLocaleLowerCase());
     const split = (s) => String(s ?? '').split(splitRe).map((x) => x.trim()).filter(Boolean);
 
-    el.classList.add('nv-control');
+    el.classList.add('ds-control');
     if (o.size) el.dataset.size = o.size;
     if (!el.hasAttribute('role')) el.setAttribute('role', 'group');
     const disabled = el.classList.contains('is-disabled') || el.getAttribute('aria-disabled') === 'true';
 
-    const input = Nova.h('input', {
+    const input = DomSprig.h('input', {
       type: 'text',
-      class: 'nv-tag-input-field',
+      class: 'ds-tag-input-field',
       placeholder: o.placeholder || null,
       autocomplete: 'off',
       spellcheck: 'false',
@@ -42,16 +42,16 @@
 
     const items = []; // { value, tag, hidden }
     const values = () => items.map((it) => it.value);
-    const emitChange = () => Nova.emit(el, 'nv:change', { values: values() });
+    const emitChange = () => DomSprig.emit(el, 'ds:change', { values: values() });
     const syncFull = () => el.classList.toggle('is-full', o.max > 0 && items.length >= o.max);
 
     const removeAt = (i, emit = true) => {
       const it = items[i];
       if (!it) return false;
-      if (emit && !Nova.emit(el, 'nv:remove', { value: it.value, values: values().filter((_, k) => k !== i) })) return false;
+      if (emit && !DomSprig.emit(el, 'ds:remove', { value: it.value, values: values().filter((_, k) => k !== i) })) return false;
       items.splice(i, 1);
       it.hidden?.remove();
-      if (emit) Nova.animateOut(it.tag, () => it.tag.remove());
+      if (emit) DomSprig.animateOut(it.tag, () => it.tag.remove());
       else it.tag.remove();
       syncFull();
       if (emit) emitChange();
@@ -59,19 +59,19 @@
     };
 
     const makeTag = (value) => {
-      const btn = Nova.h('button', {
+      const btn = DomSprig.h('button', {
         type: 'button',
-        class: 'nv-tag-close',
+        class: 'ds-tag-close',
         'aria-label': `移除 ${value}`,
         disabled: disabled || null,
-        html: Nova.icon('x', { size: 11, stroke: 2.25 }),
+        html: DomSprig.icon('x', { size: 11, stroke: 2.25 }),
       });
-      const tag = Nova.h('span', {
-        class: 'nv-tag',
+      const tag = DomSprig.h('span', {
+        class: 'ds-tag',
         'data-variant': o.variant,
         'data-color': o.color || null,
         'data-value': value,
-      }, Nova.h('span', { class: 'nv-tag-label', title: value }, value), btn);
+      }, DomSprig.h('span', { class: 'ds-tag-label', title: value }, value), btn);
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         if (removeAt(items.findIndex((it) => it.tag === tag))) input.focus();
@@ -82,14 +82,14 @@
     const add = (raw, emit = true) => {
       const value = String(raw ?? '').trim();
       if (!value) return false;
-      const reject = (reason) => { if (emit) Nova.emit(el, 'nv:invalid', { value, reason }); return false; };
+      const reject = (reason) => { if (emit) DomSprig.emit(el, 'ds:invalid', { value, reason }); return false; };
       if (o.max > 0 && items.length >= o.max) return reject('max');
       if (o.maxLength > 0 && [...value].length > o.maxLength) return reject('maxlength');
       if (pattern && !pattern.test(value)) return reject('pattern');
       if (!o.duplicates && items.some((it) => key(it.value) === key(value))) return reject('duplicate');
-      if (emit && !Nova.emit(el, 'nv:add', { value, values: [...values(), value] })) return false;
+      if (emit && !DomSprig.emit(el, 'ds:add', { value, values: [...values(), value] })) return false;
       const tag = makeTag(value);
-      const hidden = o.name ? Nova.h('input', { type: 'hidden', name: o.name, value }) : null;
+      const hidden = o.name ? DomSprig.h('input', { type: 'hidden', name: o.name, value }) : null;
       input.before(tag);
       if (hidden) el.append(hidden);
       items.push({ value, tag, hidden });
@@ -171,7 +171,7 @@
         form?.removeEventListener('reset', onReset);
         reset([]);
         input.remove();
-        el.classList.remove('nv-control', 'is-full');
+        el.classList.remove('ds-control', 'is-full');
       },
     };
   });

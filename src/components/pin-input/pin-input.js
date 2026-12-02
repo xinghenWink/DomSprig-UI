@@ -1,5 +1,5 @@
 /* DomSprig-UI · Pin Input
- * <input class="nv-pin" name="code" data-length="6" aria-label="验证码">
+ * <input class="ds-pin" name="code" data-length="6" aria-label="验证码">
  * 只有一个真实 input（透明地盖在格子上），所以下面这些都由浏览器原生完成：
  *   表单提交与校验、短信验证码自动填充（autocomplete="one-time-code"）、撤销、读屏朗读。
  * - data-length   位数，默认取 maxlength，再没有时为 6
@@ -7,8 +7,8 @@
  * - data-group    每 n 格插一个分隔符；data-mask 用圆点显示；placeholder 的第 i 个字符显示在第 i 个空格子里
  * - data-autosubmit 填满后自动提交所在表单
  * - 光标始终在末尾：输入向后填、退格从后删；Ctrl/⌘ + A 全选后输入会整体替换。
- * 事件：原生 input / change；另外派发 nv:change { value, complete }，填满时派发 nv:complete { value }。
- * 实例：Nova.get(input, 'pin-input') → { value, clear(), focus(), destroy() }
+ * 事件：原生 input / change；另外派发 ds:change { value, complete }，填满时派发 ds:complete { value }。
+ * 实例：DomSprig.get(input, 'pin-input') → { value, clear(), focus(), destroy() }
  */
 (() => {
   const FILTERS = {
@@ -18,8 +18,8 @@
   };
   const PATTERNS = { numeric: '[0-9]', alphanumeric: '[0-9A-Za-z]', any: '\\S' };
 
-  Nova.define('pin-input', 'input.nv-pin', (input) => {
-    const o = Nova.opts(input, { length: 0, type: 'numeric', group: 0, mask: false, autosubmit: false });
+  DomSprig.define('pin-input', 'input.ds-pin', (input) => {
+    const o = DomSprig.opts(input, { length: 0, type: 'numeric', group: 0, mask: false, autosubmit: false });
     const n = Math.max(1, o.length || (input.maxLength > 0 ? input.maxLength : 6));
     const type = FILTERS[o.type] ? o.type : 'numeric';
     const clean = (s) => String(s ?? '').replace(FILTERS[type], '').slice(0, n);
@@ -40,13 +40,13 @@
     ensure('autocorrect', 'off');
 
     /* —— 结构 —— */
-    const box = Nova.h('div', { class: 'nv-pin-box' });
+    const box = DomSprig.h('div', { class: 'ds-pin-box' });
     for (const k of ['size', 'variant']) if (input.dataset[k]) box.dataset[k] = input.dataset[k];
-    const slotsEl = Nova.h('div', { class: 'nv-pin-slots', 'aria-hidden': 'true' });
+    const slotsEl = DomSprig.h('div', { class: 'ds-pin-slots', 'aria-hidden': 'true' });
     const slots = [];
     for (let i = 0; i < n; i++) {
-      if (o.group > 0 && i > 0 && i % o.group === 0) slotsEl.append(Nova.h('span', { class: 'nv-pin-sep' }));
-      const s = Nova.h('span', { class: 'nv-pin-slot' });
+      if (o.group > 0 && i > 0 && i % o.group === 0) slotsEl.append(DomSprig.h('span', { class: 'ds-pin-sep' }));
+      const s = DomSprig.h('span', { class: 'ds-pin-slot' });
       slots.push(s);
       slotsEl.append(s);
     }
@@ -92,9 +92,9 @@
     const emitChange = (prevComplete) => {
       const value = input.value;
       const complete = value.length === n;
-      Nova.emit(input, 'nv:change', { value, complete });
+      DomSprig.emit(input, 'ds:change', { value, complete });
       if (complete && !prevComplete) {
-        Nova.emit(input, 'nv:complete', { value });
+        DomSprig.emit(input, 'ds:complete', { value });
         if (o.autosubmit && input.form) {
           if (input.form.requestSubmit) input.form.requestSubmit();
           else input.form.submit();

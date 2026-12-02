@@ -1,11 +1,11 @@
 /* DomSprig-UI · Text FX
  * 拆分类特效（blur-in / scramble）共用一个模式：动画期间把原文节点暂存起来，显示拆分后的副本（aria-hidden），
- * 并放一份 .nv-sr-only 原文供读屏；动画结束后把原始节点放回去，DOM 恢复成作者写的样子（字距、换行、选中复制都正常）。
- * 打字机 / 轮换：读屏读 .nv-sr-only 中的完整文案（或 data-label），动画层 aria-hidden。
+ * 并放一份 .ds-sr-only 原文供读屏；动画结束后把原始节点放回去，DOM 恢复成作者写的样子（字距、换行、选中复制都正常）。
+ * 打字机 / 轮换：读屏读 .ds-sr-only 中的完整文案（或 data-label），动画层 aria-hidden。
  * 减少动态：blur-in / scramble 不拆分直接显示原文；打字机直接显示第一个词（不循环）；轮换停在第一个词。
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
   const segmenter = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'word' }) : null;
   const words = (s) => String(s || '').split('|').map((w) => w.trim()).filter(Boolean);
 
@@ -23,7 +23,7 @@
   function splitText(el, mode, makeUnit) {
     const original = document.createDocumentFragment();
     original.append(...el.childNodes);
-    const visual = Nova.h('span', { 'aria-hidden': 'true', class: 'nv-text-split' });
+    const visual = DomSprig.h('span', { 'aria-hidden': 'true', class: 'ds-text-split' });
     const copy = original.cloneNode(true);
     copy.querySelectorAll?.('[id]').forEach((n) => n.removeAttribute('id'));
     let i = 0;
@@ -41,7 +41,7 @@
     };
     walk(copy);
     visual.append(copy);
-    const sr = Nova.h('span', { class: 'nv-sr-only' }, original.textContent.replace(/\s+/g, ' ').trim());
+    const sr = DomSprig.h('span', { class: 'ds-sr-only' }, original.textContent.replace(/\s+/g, ' ').trim());
     el.append(sr, visual);
     return {
       count: i,
@@ -55,15 +55,15 @@
   }
 
   /* ———————————————— 逐词模糊淡入 ———————————————— */
-  Nova.define('text-blur-in', '[data-nv-text="blur-in"]', (el) => {
-    const o = Nova.opts(el, { split: 'word', duration: 700, stagger: 60, delay: 0, threshold: 0.3 });
-    if (Nova.reducedMotion()) { el.dataset.state = 'done'; return {}; }
+  DomSprig.define('text-blur-in', '[data-ds-text="blur-in"]', (el) => {
+    const o = DomSprig.opts(el, { split: 'word', duration: 700, stagger: 60, delay: 0, threshold: 0.3 });
+    if (DomSprig.reducedMotion()) { el.dataset.state = 'done'; return {}; }
     let split = null;
     let timer = 0;
     const prepare = () => {
       split && split.restore();
       el.dataset.state = 'reset';
-      split = splitText(el, o.split, (t, i) => Nova.h('span', { class: 'nv-text-unit', style: `--_i:${i}` }, t));
+      split = splitText(el, o.split, (t, i) => DomSprig.h('span', { class: 'ds-text-unit', style: `--_i:${i}` }, t));
       el.style.setProperty('--_d', `${o.duration}ms`);
       el.style.setProperty('--_stagger', `${o.stagger}ms`);
     };
@@ -77,12 +77,12 @@
           split.restore();
           split = null;
           el.dataset.state = 'done';
-          Nova.emit(el, 'nv:done');
+          DomSprig.emit(el, 'ds:done');
         }, o.duration + o.stagger * Math.max(0, split.count - 1) + 60);
       }, Math.max(0, o.delay));
     };
     prepare();
-    const stop = Nova.inView(el, play, { threshold: o.threshold });
+    const stop = DomSprig.inView(el, play, { threshold: o.threshold });
     return {
       replay() { prepare(); play(); },
       destroy() { stop(); clearTimeout(timer); split && split.restore(); split = null; delete el.dataset.state; },
@@ -91,23 +91,23 @@
 
   /* ———————————————— 乱码解码 ———————————————— */
   const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789#%&*+=?<>/\\{}[]';
-  Nova.define('text-scramble', '[data-nv-text="scramble"]', (el) => {
-    const o = Nova.opts(el, { duration: 900, delay: 0, chars: GLYPHS, replay: true, trigger: 'view' });
-    if (Nova.reducedMotion()) return {};
+  DomSprig.define('text-scramble', '[data-ds-text="scramble"]', (el) => {
+    const o = DomSprig.opts(el, { duration: 900, delay: 0, chars: GLYPHS, replay: true, trigger: 'view' });
+    if (DomSprig.reducedMotion()) return {};
     const pool = [...o.chars];
     const rand = () => pool[(Math.random() * pool.length) | 0];
     let raf = 0;
     let split = null;
 
     const run = () => {
-      if (raf || Nova.reducedMotion()) return;
+      if (raf || DomSprig.reducedMotion()) return;
       const cells = [];
       split = splitText(el, 'word', (t) => {
-        const word = Nova.h('span', { class: 'nv-scramble-word' });
+        const word = DomSprig.h('span', { class: 'ds-scramble-word' });
         for (const ch of t) {
-          const glyph = Nova.h('span', { class: 'nv-scramble-glyph' }, rand());
-          const ghost = Nova.h('span', { class: 'nv-scramble-ghost' }, ch);
-          const cell = Nova.h('span', { class: 'nv-scramble-ch', 'data-busy': '' }, ghost, glyph);
+          const glyph = DomSprig.h('span', { class: 'ds-scramble-glyph' }, rand());
+          const ghost = DomSprig.h('span', { class: 'ds-scramble-ghost' }, ch);
+          const cell = DomSprig.h('span', { class: 'ds-scramble-ch', 'data-busy': '' }, ghost, glyph);
           cells.push({ cell, glyph, ch });
           word.append(cell);
         }
@@ -139,12 +139,12 @@
         split.restore();
         split = null;
         el.dataset.state = 'done';
-        Nova.emit(el, 'nv:done');
+        DomSprig.emit(el, 'ds:done');
       };
       raf = requestAnimationFrame(step);
     };
 
-    const stop = o.trigger === 'view' ? Nova.inView(el, run, { threshold: 0.4 }) : () => {};
+    const stop = o.trigger === 'view' ? DomSprig.inView(el, run, { threshold: 0.4 }) : () => {};
     const onEnter = (e) => { if (e.pointerType !== 'touch') run(); };
     const replayTarget = el.closest('a, button, [tabindex]') || el;
     if (o.replay) {
@@ -165,26 +165,26 @@
   });
 
   /* ———————————————— 打字机 ———————————————— */
-  Nova.define('text-type', '[data-nv-text="type"]', (el) => {
-    const o = Nova.opts(el, {
+  DomSprig.define('text-type', '[data-ds-text="type"]', (el) => {
+    const o = DomSprig.opts(el, {
       words: '', speed: 70, deleteSpeed: 35, pause: 1600, delay: 300, loop: true, caret: true, reserve: false, label: '',
     });
     const list = words(o.words);
     if (!list.length) list.push(el.textContent.trim());
     const loop = o.loop && list.length > 1;
     const label = o.label || list.join('、');
-    const reduced = Nova.reducedMotion();
+    const reduced = DomSprig.reducedMotion();
 
     el.textContent = '';
-    const sr = Nova.h('span', { class: 'nv-sr-only' }, label);
-    const line = Nova.h('span', { class: 'nv-type-line', 'aria-hidden': 'true' });
+    const sr = DomSprig.h('span', { class: 'ds-sr-only' }, label);
+    const line = DomSprig.h('span', { class: 'ds-type-line', 'aria-hidden': 'true' });
     const text = document.createTextNode(reduced ? list[0] : '');
     line.append(text);
-    if (o.caret) line.append(Nova.h('span', { class: 'nv-type-caret' }));
+    if (o.caret) line.append(DomSprig.h('span', { class: 'ds-type-caret' }));
     el.append(sr);
     if (o.reserve) {
       const longest = list.reduce((a, b) => ([...b].length > [...a].length ? b : a), '');
-      el.append(Nova.h('span', { class: 'nv-type-ghost', 'aria-hidden': 'true' }, longest));
+      el.append(DomSprig.h('span', { class: 'ds-type-ghost', 'aria-hidden': 'true' }, longest));
     }
     el.append(line);
     if (reduced) { el.dataset.state = 'done'; return {}; }
@@ -207,7 +207,7 @@
         el.dataset.state = 'typing';
         if (ci < cs.length) { timer = setTimeout(tick, o.speed * (0.6 + Math.random() * 0.8)); return; }
         el.dataset.state = loop || wi < list.length - 1 ? 'pause' : 'done';
-        if (!loop && wi >= list.length - 1) { Nova.emit(el, 'nv:done'); return; }
+        if (!loop && wi >= list.length - 1) { DomSprig.emit(el, 'ds:done'); return; }
         deleting = true;
         timer = setTimeout(tick, o.pause);
         return;
@@ -224,7 +224,7 @@
 
     el.dataset.state = 'pause';
     let started = false;
-    const stop = Nova.inView(el, (v) => {
+    const stop = DomSprig.inView(el, (v) => {
       visible = v;
       if (!v || timer) return;
       if (waiting) { waiting = false; timer = setTimeout(tick, 0); }
@@ -237,16 +237,16 @@
   });
 
   /* ———————————————— 词语轮换 ———————————————— */
-  Nova.define('text-rotate', '[data-nv-text="rotate"]', (el) => {
-    const o = Nova.opts(el, { words: '', interval: 2200, label: '' });
+  DomSprig.define('text-rotate', '[data-ds-text="rotate"]', (el) => {
+    const o = DomSprig.opts(el, { words: '', interval: 2200, label: '' });
     const list = words(o.words);
     if (!list.length) list.push(...el.textContent.split('|').map((w) => w.trim()).filter(Boolean));
     if (!list.length) return {};
     el.textContent = '';
-    el.append(Nova.h('span', { class: 'nv-sr-only' }, o.label || list.join('、')));
-    const nodes = list.map((w, i) => Nova.h('span', { class: 'nv-rotate-word', 'aria-hidden': 'true', 'data-state': i === 0 ? 'active' : null }, w));
+    el.append(DomSprig.h('span', { class: 'ds-sr-only' }, o.label || list.join('、')));
+    const nodes = list.map((w, i) => DomSprig.h('span', { class: 'ds-rotate-word', 'aria-hidden': 'true', 'data-state': i === 0 ? 'active' : null }, w));
     el.append(...nodes);
-    if (Nova.reducedMotion() || list.length < 2) return {};
+    if (DomSprig.reducedMotion() || list.length < 2) return {};
 
     let i = 0;
     let timer = 0;
@@ -264,10 +264,10 @@
       timer = setTimeout(() => {
         if (cur.dataset.state === 'out') cur.removeAttribute('data-state');
       }, 700);
-      Nova.emit(el, 'nv:change', { index: i, word: list[i] });
+      DomSprig.emit(el, 'ds:change', { index: i, word: list[i] });
     };
     let iv = 0;
-    const stop = Nova.inView(el, (v) => {
+    const stop = DomSprig.inView(el, (v) => {
       clearInterval(iv);
       if (v) iv = setInterval(next, Math.max(800, o.interval));
     }, { once: false, threshold: 0 });
@@ -277,11 +277,11 @@
     };
   });
 
-  Nova.textFx = {
+  DomSprig.textFx = {
     /** 重播 blur-in / scramble */
     replay(el) {
       if (typeof el === 'string') el = document.querySelector(el);
-      const inst = Nova.get(el, 'text-blur-in') || Nova.get(el, 'text-scramble');
+      const inst = DomSprig.get(el, 'text-blur-in') || DomSprig.get(el, 'text-scramble');
       inst && inst.replay && inst.replay();
     },
   };

@@ -1,30 +1,30 @@
 /* DomSprig-UI · Modal 对话框
- * 声明式：<div class="nv-modal" id="m1" hidden aria-labelledby="m1-title"><div class="nv-modal-panel">…</div></div>
- *   打开：[data-nv-modal-open="#m1"]；关闭：[data-nv-modal-close] / .nv-modal-close、Esc、点击遮罩（data-static 时不关闭）
- * 命令式：Nova.modal.open(el) / close(el) / toggle(el) / isOpen(el)
- *         Nova.confirm(opts) → Promise<boolean>     Nova.alert(opts) → Promise<void>
- * 事件（在 .nv-modal 上）：nv:open；nv:close（detail.reason：escape | outside | close-button | confirm | cancel | api）
+ * 声明式：<div class="ds-modal" id="m1" hidden aria-labelledby="m1-title"><div class="ds-modal-panel">…</div></div>
+ *   打开：[data-ds-modal-open="#m1"]；关闭：[data-ds-modal-close] / .ds-modal-close、Esc、点击遮罩（data-static 时不关闭）
+ * 命令式：DomSprig.modal.open(el) / close(el) / toggle(el) / isOpen(el)
+ *         DomSprig.confirm(opts) → Promise<boolean>     DomSprig.alert(opts) → Promise<void>
+ * 事件（在 .ds-modal 上）：ds:open；ds:close（detail.reason：escape | outside | close-button | confirm | cancel | api）
  *
- * 内部接口（Drawer 等复用）：Nova.modal._register(kind)
- *   按约定 .nv-<kind> / .nv-<kind>-panel / -body / -title / -desc / -close 与 [data-nv-<kind>-open] / [data-nv-<kind>-close]
+ * 内部接口（Drawer 等复用）：DomSprig.modal._register(kind)
+ *   按约定 .ds-<kind> / .ds-<kind>-panel / -body / -title / -desc / -close 与 [data-ds-<kind>-open] / [data-ds-<kind>-close]
  *   注册一类模态容器（初始化、焦点陷阱、滚动锁定、浮层栈、嵌套层次、退场动画），返回 { open, close, toggle, isOpen, get }。
  *   实例额外字段：busy（为 true 时忽略 Esc / 遮罩关闭）、onAfterClose（退场动画结束后回调）。
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
   const stack = []; // 打开中的模态实例（modal 与 drawer 共用），决定嵌套层次
 
   const $el = (t) => (typeof t === 'string' ? document.querySelector(t) : t);
 
   function register(kind) {
-    const sel = (part) => `.nv-${kind}${part ? `-${part}` : ''}`;
-    const openAttr = `data-nv-${kind}-open`;
-    const closeAttr = `data-nv-${kind}-close`;
+    const sel = (part) => `.ds-${kind}${part ? `-${part}` : ''}`;
+    const openAttr = `data-ds-${kind}-open`;
+    const closeAttr = `data-ds-${kind}-close`;
 
     function setup(el) {
       const panel = el.querySelector(sel('panel')) || el.firstElementChild || el;
       const body = () => panel.querySelector(`:scope > ${sel('body')}`);
-      if (!el.id) el.id = Nova.uid(kind);
+      if (!el.id) el.id = DomSprig.uid(kind);
       if (!el.hasAttribute('role')) el.setAttribute('role', 'dialog');
       el.setAttribute('aria-modal', 'true');
       const title = el.querySelector(sel('title'));
@@ -40,7 +40,7 @@
       if (!panel.hasAttribute('tabindex')) panel.setAttribute('tabindex', '-1');
       for (const b of el.querySelectorAll(sel('close'))) {
         if (!b.hasAttribute('aria-label') && !b.textContent.trim()) b.setAttribute('aria-label', el.dataset.closeLabel || '关闭');
-        if (!b.children.length && !b.textContent.trim()) b.innerHTML = Nova.icon('x', { size: 18 });
+        if (!b.children.length && !b.textContent.trim()) b.innerHTML = DomSprig.icon('x', { size: 18 });
         if (b.tagName === 'BUTTON' && !b.hasAttribute('type')) b.type = 'button';
       }
       const startOpen = el.hasAttribute('data-open');
@@ -54,7 +54,7 @@
         panel.toggleAttribute('data-scroll-bottom', b.scrollHeight - b.clientHeight - b.scrollTop > 1);
       };
       const bounce = () => {
-        if (Nova.reducedMotion()) return;
+        if (DomSprig.reducedMotion()) return;
         panel.removeAttribute('data-bounce');
         void panel.offsetWidth; // 重新触发动画
         panel.setAttribute('data-bounce', '');
@@ -71,7 +71,7 @@
       const initialFocus = () => {
         const auto = panel.querySelector('[data-autofocus], [autofocus]');
         if (auto) return auto;
-        return Nova.focusables(panel).filter((n) => !n.matches(sel('close')))[0] || panel;
+        return DomSprig.focusables(panel).filter((n) => !n.matches(sel('close')))[0] || panel;
       };
 
       function open() {
@@ -86,14 +86,14 @@
         if (b) b.addEventListener('scroll', edges, { passive: true });
         window.addEventListener('resize', edges);
         st = {
-          unlock: Nova.lockScroll(),
+          unlock: DomSprig.lockScroll(),
           // 点在叠在上方的其它模态（含其遮罩）上：对本层不算「外部」，避免嵌套时一次点击关掉多层
-          pop: Nova.layer.push({ el: panel, inside: (t) => { const m = t.closest && t.closest('[aria-modal="true"]'); return !!m && m !== el; }, onDismiss: dismiss }),
-          release: Nova.trapFocus(panel, { initial: initialFocus() }),
+          pop: DomSprig.layer.push({ el: panel, inside: (t) => { const m = t.closest && t.closest('[aria-modal="true"]'); return !!m && m !== el; }, onDismiss: dismiss }),
+          release: DomSprig.trapFocus(panel, { initial: initialFocus() }),
           body: b,
         };
         requestAnimationFrame(edges);
-        Nova.emit(el, 'nv:open');
+        DomSprig.emit(el, 'ds:open');
         return inst;
       }
 
@@ -111,13 +111,13 @@
         const top = stack[stack.length - 1];
         if (top) top.el.removeAttribute('data-behind');
         s.release(); // 还焦给打开前的元素
-        Nova.animateOut(el, () => {
+        DomSprig.animateOut(el, () => {
           el.hidden = true;
           el.removeAttribute('data-state');
           panel.removeAttribute('data-bounce');
           if (inst.onAfterClose) inst.onAfterClose();
         });
-        Nova.emit(el, 'nv:close', { reason });
+        DomSprig.emit(el, 'ds:close', { reason });
         return inst;
       }
 
@@ -136,9 +136,9 @@
       return inst;
     }
 
-    Nova.define(kind, sel(), setup);
+    DomSprig.define(kind, sel(), setup);
     // 打开按钮：补充 aria-haspopup / aria-controls
-    Nova.define(`${kind}-trigger`, `[${openAttr}]`, (t) => {
+    DomSprig.define(`${kind}-trigger`, `[${openAttr}]`, (t) => {
       if (!t.hasAttribute('aria-haspopup')) t.setAttribute('aria-haspopup', 'dialog');
       const v = t.getAttribute(openAttr);
       if (v && v.startsWith('#') && !t.hasAttribute('aria-controls')) t.setAttribute('aria-controls', v.slice(1));
@@ -147,7 +147,7 @@
     const get = (t) => {
       const el = $el(t);
       if (!el) return null;
-      return Nova.get(el, kind) || (Nova.init(el), Nova.get(el, kind));
+      return DomSprig.get(el, kind) || (DomSprig.init(el), DomSprig.get(el, kind));
     };
     document.addEventListener('click', (e) => {
       const t = e.target.closest && e.target.closest(`[${openAttr}], [${closeAttr}], ${sel('close')}`);
@@ -182,39 +182,39 @@
     return new Promise((resolve) => {
       const color = o.color || (o.danger ? 'danger' : isConfirm ? 'primary' : 'info');
       const iconName = o.icon === false ? null : o.icon || (o.danger ? 'triangle-alert' : isConfirm ? 'circle-help' : 'info');
-      const tid = Nova.uid('nv-dialog-title');
-      const did = Nova.uid('nv-dialog-desc');
+      const tid = DomSprig.uid('ds-dialog-title');
+      const did = DomSprig.uid('ds-dialog-desc');
       const hasContent = o.content != null && o.content !== '';
-      const okBtn = Nova.h('button', { type: 'button', class: 'nv-btn', 'data-color': o.danger ? 'danger' : null },
+      const okBtn = DomSprig.h('button', { type: 'button', class: 'ds-btn', 'data-color': o.danger ? 'danger' : null },
         o.confirmText || (isConfirm ? '确定' : '知道了'));
       const cancelBtn = isConfirm
-        ? Nova.h('button', { type: 'button', class: 'nv-btn', 'data-variant': 'outline' }, o.cancelText || '取消')
+        ? DomSprig.h('button', { type: 'button', class: 'ds-btn', 'data-variant': 'outline' }, o.cancelText || '取消')
         : null;
       // 危险操作默认聚焦「取消」，其余聚焦主按钮
       (o.danger && cancelBtn ? cancelBtn : okBtn).setAttribute('data-autofocus', '');
-      const root = Nova.h('div', {
-        class: 'nv-modal',
+      const root = DomSprig.h('div', {
+        class: 'ds-modal',
         role: 'alertdialog',
         'aria-labelledby': tid,
         'aria-describedby': hasContent ? did : null,
         'data-size': o.size || 'sm',
         'data-static': o.maskClosable ? null : '',
-        'data-nv-dialog': mode,
+        'data-ds-dialog': mode,
         hidden: true,
       },
-      Nova.h('div', { class: 'nv-modal-panel' },
-        Nova.h('div', { class: 'nv-modal-header' },
-          iconName ? Nova.h('span', { class: 'nv-modal-icon', 'data-color': color, html: Nova.icon(iconName, { size: 20 }) }) : null,
-          Nova.h('h2', { class: 'nv-modal-title', id: tid }, o.title || (isConfirm ? '确认操作' : '提示')),
-          hasContent ? Nova.h('div', { class: 'nv-modal-desc', id: did }, o.content.nodeType ? o.content : String(o.content)) : null),
-        Nova.h('div', { class: 'nv-modal-footer' }, cancelBtn, okBtn)));
+      DomSprig.h('div', { class: 'ds-modal-panel' },
+        DomSprig.h('div', { class: 'ds-modal-header' },
+          iconName ? DomSprig.h('span', { class: 'ds-modal-icon', 'data-color': color, html: DomSprig.icon(iconName, { size: 20 }) }) : null,
+          DomSprig.h('h2', { class: 'ds-modal-title', id: tid }, o.title || (isConfirm ? '确认操作' : '提示')),
+          hasContent ? DomSprig.h('div', { class: 'ds-modal-desc', id: did }, o.content.nodeType ? o.content : String(o.content)) : null),
+        DomSprig.h('div', { class: 'ds-modal-footer' }, cancelBtn, okBtn)));
       document.body.appendChild(root);
-      Nova.init(root);
-      const m = Nova.get(root, 'modal');
+      DomSprig.init(root);
+      const m = DomSprig.get(root, 'modal');
       let result = false;
       m.onAfterClose = () => root.remove();
-      // 事件会冒泡：只处理对话框自身的关闭（content 里若有下拉菜单等，其 nv:close 也会冒泡上来）
-      root.addEventListener('nv:close', (e) => { if (e.target === root) resolve(isConfirm ? result : undefined); });
+      // 事件会冒泡：只处理对话框自身的关闭（content 里若有下拉菜单等，其 ds:close 也会冒泡上来）
+      root.addEventListener('ds:close', (e) => { if (e.target === root) resolve(isConfirm ? result : undefined); });
 
       const setBusy = (on) => {
         m.busy = on;
@@ -236,7 +236,7 @@
           try {
             r = await r;
           } catch (_) {
-            setBusy(false); // 失败：保持打开，可在 onConfirm 内自行提示（如 Nova.toast.error）
+            setBusy(false); // 失败：保持打开，可在 onConfirm 内自行提示（如 DomSprig.toast.error）
             return;
           }
           setBusy(false);
@@ -250,12 +250,12 @@
     });
   }
 
-  Nova.modal = {
+  DomSprig.modal = {
     ...register('modal'),
     confirm: (o) => quick('confirm', o),
     alert: (o) => quick('alert', o),
     _register: register,
   };
-  Nova.confirm = Nova.modal.confirm;
-  Nova.alert = Nova.modal.alert;
+  DomSprig.confirm = DomSprig.modal.confirm;
+  DomSprig.alert = DomSprig.modal.alert;
 })();

@@ -26,19 +26,19 @@ export default async ({ page, assert, sleep }) => {
   const box = await rp.boundingBox();
   await page.mouse.move(box.x + 10, box.y + 10);
   await page.mouse.down();
-  const n = await rp.evaluate((b) => b.querySelectorAll('.nv-ripple').length);
+  const n = await rp.evaluate((b) => b.querySelectorAll('.ds-ripple').length);
   assert.equal(n, 1, '按下时生成水波纹');
   const clip = await rp.evaluate((b) => getComputedStyle(b).overflow);
   assert.equal(clip, 'hidden', '水波纹被按钮裁切');
   await page.mouse.up();
   await sleep(900);
-  assert.equal(await rp.evaluate((b) => b.querySelectorAll('.nv-ripple').length), 0, '动画结束后移除');
+  assert.equal(await rp.evaluate((b) => b.querySelectorAll('.ds-ripple').length), 0, '动画结束后移除');
 
   // —— 尺寸 —— //
   const sizes = await page.evaluate(() => {
-    const get = (s) => document.querySelector(`.nv-btn[data-size="${s}"]`)?.getBoundingClientRect().height;
-    const md = [...document.querySelectorAll('.nv-btn:not([data-size])')][0].getBoundingClientRect().height;
-    const icon = document.querySelector('.nv-btn[data-icon]').getBoundingClientRect();
+    const get = (s) => document.querySelector(`.ds-btn[data-size="${s}"]`)?.getBoundingClientRect().height;
+    const md = [...document.querySelectorAll('.ds-btn:not([data-size])')][0].getBoundingClientRect().height;
+    const icon = document.querySelector('.ds-btn[data-icon]').getBoundingClientRect();
     return { sm: get('sm'), md, lg: get('lg'), iconW: icon.width, iconH: icon.height };
   });
   assert.equal(sizes.sm, 32, 'sm 高 32');

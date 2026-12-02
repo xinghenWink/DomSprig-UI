@@ -3,11 +3,11 @@
  * - 悬停 / 键盘聚焦 300ms 后显示（data-tip-delay 覆盖）；刚关闭 500ms 内移到下一个目标立即显示。
  * - 移出、失焦、Esc、按下、滚动、缩放时立即隐藏；全页只有一个提示节点（role=tooltip）。
  * - (hover:none) 的触摸设备不显示，关键信息不要只放在提示里。
- * Nova.tooltip.show(el) / .hide() / .config({ delay, skipDelay, offset }) / .current
+ * DomSprig.tooltip.show(el) / .hide() / .config({ delay, skipDelay, offset }) / .current
  */
 (() => {
-  const { Nova } = window;
-  const ID = 'nv-tooltip';
+  const { DomSprig } = window;
+  const ID = 'ds-tooltip';
   const SEL = '[data-tip], [data-tip-overflow]';
   const cfg = { delay: 300, skipDelay: 500, offset: 9 };
   const noHover = window.matchMedia('(hover: none)');
@@ -33,7 +33,7 @@
 
   function ensure() {
     if (!node) {
-      node = Nova.h('div', { class: 'nv-tooltip', id: ID, role: 'tooltip', 'data-nv-layer-ignore': '', hidden: true });
+      node = DomSprig.h('div', { class: 'ds-tooltip', id: ID, role: 'tooltip', 'data-ds-layer-ignore': '', hidden: true });
     }
     if (!node.isConnected) document.body.appendChild(node);
     return node;
@@ -54,8 +54,8 @@
     const n = ensure();
     const title = t.getAttribute('data-tip-title');
     n.replaceChildren(
-      ...(title ? [Nova.h('span', { class: 'nv-tooltip-title', text: title })] : []),
-      Nova.h('span', { class: 'nv-tooltip-text', text: content(t) })
+      ...(title ? [DomSprig.h('span', { class: 'ds-tooltip-title', text: title })] : []),
+      DomSprig.h('span', { class: 'ds-tooltip-text', text: content(t) })
     );
     n.toggleAttribute('data-titled', !!title);
   }
@@ -65,14 +65,14 @@
     const t = cur;
     if (!t || !t.isConnected) { hide(); return; }
     const n = ensure();
-    Nova.portal(n, t); // 在 <dialog open> 内时挂到 dialog，避免被顶层遮住
+    DomSprig.portal(n, t); // 在 <dialog open> 内时挂到 dialog，避免被顶层遮住
     n.hidden = false;
     // 先回到原点再测量，避免上次的 left 压缩 max-content 宽度
     n.style.left = '0px';
     n.style.top = '0px';
     n.toggleAttribute('data-instant', !!instant);
     n.dataset.state = 'open';
-    Nova.position(n, t, { placement: t.getAttribute('data-tip-placement') || 'top', offset: cfg.offset, padding: 8, arrow: true });
+    DomSprig.position(n, t, { placement: t.getAttribute('data-tip-placement') || 'top', offset: cfg.offset, padding: 8, arrow: true });
     visible = true;
     watch();
   }
@@ -93,7 +93,7 @@
     visible = false;
     lastHide = Date.now();
     const n = node;
-    Nova.animateOut(n, () => { n.hidden = true; });
+    DomSprig.animateOut(n, () => { n.hidden = true; });
     return true;
   }
 
@@ -157,13 +157,13 @@
   window.addEventListener('scroll', onViewportChange, true);
   window.addEventListener('resize', onViewportChange);
 
-  /* .nv-tip-icon 为空时填入 info 图标 */
-  Nova.define('tip-icon', '.nv-tip-icon', (el) => {
-    if (!el.firstElementChild && !el.textContent.trim()) el.innerHTML = Nova.icon('info', { size: 16, stroke: 1.8 });
+  /* .ds-tip-icon 为空时填入 info 图标 */
+  DomSprig.define('tip-icon', '.ds-tip-icon', (el) => {
+    if (!el.firstElementChild && !el.textContent.trim()) el.innerHTML = DomSprig.icon('info', { size: 16, stroke: 1.8 });
     if (el.tagName === 'BUTTON' && !el.hasAttribute('type')) el.type = 'button';
   });
 
-  Nova.tooltip = {
+  DomSprig.tooltip = {
     /** 立即为 el 显示提示（忽略延迟与触摸设备限制，适合引导/演示） */
     show(el) {
       if (typeof el === 'string') el = document.querySelector(el);

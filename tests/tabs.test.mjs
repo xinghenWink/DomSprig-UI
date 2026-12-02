@@ -4,10 +4,10 @@ export const components = ['tabs'];
 export default async ({ page, assert, sleep }) => {
   // 结构与 ARIA
   const aria = await page.evaluate(() => {
-    const root = document.querySelector('.nv-tabs');
-    const list = root.querySelector('.nv-tabs-list');
-    const tabs = [...list.querySelectorAll('.nv-tab')];
-    const panels = [...root.querySelectorAll(':scope > .nv-tab-panel')];
+    const root = document.querySelector('.ds-tabs');
+    const list = root.querySelector('.ds-tabs-list');
+    const tabs = [...list.querySelectorAll('.ds-tab')];
+    const panels = [...root.querySelectorAll(':scope > .ds-tab-panel')];
     return {
       listRole: list.getAttribute('role'),
       orient: list.getAttribute('aria-orientation'),
@@ -33,15 +33,15 @@ export default async ({ page, assert, sleep }) => {
   // 点击切换 + 事件 + 指示器移动
   await page.evaluate(() => {
     window.__ev = [];
-    document.addEventListener('nv:change', (e) => window.__ev.push(e.detail.value + '<' + e.detail.previous));
+    document.addEventListener('ds:change', (e) => window.__ev.push(e.detail.value + '<' + e.detail.previous));
   });
-  const ind0 = await page.evaluate(() => document.querySelector('.nv-tabs .nv-tabs-indicator').style.getPropertyValue('--_ix'));
-  await page.click('.nv-tabs .nv-tab[data-value="members"]');
+  const ind0 = await page.evaluate(() => document.querySelector('.ds-tabs .ds-tabs-indicator').style.getPropertyValue('--_ix'));
+  await page.click('.ds-tabs .ds-tab[data-value="members"]');
   await sleep(320);
   const click = await page.evaluate(() => {
-    const root = document.querySelector('.nv-tabs');
-    const tab = root.querySelector('.nv-tab[data-value="members"]');
-    const ind = root.querySelector('.nv-tabs-indicator');
+    const root = document.querySelector('.ds-tabs');
+    const tab = root.querySelector('.ds-tab[data-value="members"]');
+    const ind = root.querySelector('.ds-tabs-indicator');
     return {
       sel: tab.getAttribute('aria-selected'),
       panel: document.getElementById(tab.getAttribute('aria-controls')).hidden,
@@ -58,12 +58,12 @@ export default async ({ page, assert, sleep }) => {
   assert.equal(click.value, 'members', 'data-value 同步');
   assert(click.ix !== ind0 && click.ix === click.left, `指示器移到标签处（${click.ix} vs ${click.left}）`);
   assert.equal(click.width, click.tabW, '指示器宽度等于标签');
-  assert.equal(click.ev, 'members<overview', 'nv:change detail');
+  assert.equal(click.ev, 'members<overview', 'ds:change detail');
 
   // 键盘：→ 自动激活、循环、Home/End
-  await page.focus('.nv-tabs .nv-tab[data-value="members"]');
+  await page.focus('.ds-tabs .ds-tab[data-value="members"]');
   await page.keyboard.press('ArrowRight');
-  let st = await page.evaluate(() => [document.activeElement.dataset.value, document.querySelector('.nv-tabs').dataset.value]);
+  let st = await page.evaluate(() => [document.activeElement.dataset.value, document.querySelector('.ds-tabs').dataset.value]);
   assert.equal(st.join(), 'settings,settings', '→ 移动并激活');
   await page.keyboard.press('ArrowRight');
   st = await page.evaluate(() => document.activeElement.dataset.value);
@@ -84,7 +84,7 @@ export default async ({ page, assert, sleep }) => {
   assert.equal(st, 'tabpanel', 'Tab 进入面板');
 
   // 禁用：跳过 + 不可点击（邮箱示例：trash 禁用且在末尾）
-  const mail = '.nv-tabs[data-value] .nv-tab[data-value="drafts"]';
+  const mail = '.ds-tabs[data-value] .ds-tab[data-value="drafts"]';
   await page.focus(mail);
   await page.keyboard.press('ArrowRight');
   st = await page.evaluate(() => document.activeElement.dataset.value);
@@ -93,56 +93,56 @@ export default async ({ page, assert, sleep }) => {
   st = await page.evaluate(() => document.activeElement.dataset.value);
   assert.equal(st, 'drafts', 'End 到最后一个可用标签');
   const disabledClick = await page.evaluate(() => {
-    const t = document.querySelector('.nv-tab[data-value="trash"]');
+    const t = document.querySelector('.ds-tab[data-value="trash"]');
     t.removeAttribute('disabled'); t.setAttribute('aria-disabled', 'true'); // 让点击能落到元素上
     t.click();
-    return [t.getAttribute('aria-selected'), Nova.tabs.select(t.closest('.nv-tabs'), 'trash')];
+    return [t.getAttribute('aria-selected'), DomSprig.tabs.select(t.closest('.ds-tabs'), 'trash')];
   });
   assert.equal(disabledClick.join(), 'false,false', '禁用标签不可选中');
 
   // 纵向：↑ ↓
-  await page.focus('#tabs-settings .nv-tab[data-value="profile"]');
+  await page.focus('#tabs-settings .ds-tab[data-value="profile"]');
   await page.keyboard.press('ArrowDown');
-  st = await page.evaluate(() => [document.activeElement.dataset.value, document.querySelector('#tabs-settings .nv-tabs-list').getAttribute('aria-orientation')]);
+  st = await page.evaluate(() => [document.activeElement.dataset.value, document.querySelector('#tabs-settings .ds-tabs-list').getAttribute('aria-orientation')]);
   assert.equal(st.join(), 'security,vertical', '纵向 ↓');
   await page.keyboard.press('ArrowRight');
   st = await page.evaluate(() => document.activeElement.dataset.value);
   assert.equal(st, 'security', '纵向时 → 不移动');
 
   // 手动激活：方向键只移焦点，Enter 才切换
-  await page.focus('#tabs-manual .nv-tab[data-value="sales"]');
+  await page.focus('#tabs-manual .ds-tab[data-value="sales"]');
   await page.keyboard.press('ArrowRight');
-  st = await page.evaluate(() => [document.activeElement.dataset.value, Nova.tabs.value('#tabs-manual')]);
+  st = await page.evaluate(() => [document.activeElement.dataset.value, DomSprig.tabs.value('#tabs-manual')]);
   assert.equal(st.join(), 'traffic,sales', '手动：只移动焦点');
   await page.keyboard.press('Enter');
-  st = await page.evaluate(() => [Nova.tabs.value('#tabs-manual'), document.getElementById('tabs-manual-log').textContent]);
+  st = await page.evaluate(() => [DomSprig.tabs.value('#tabs-manual'), document.getElementById('tabs-manual-log').textContent]);
   assert.equal(st[0], 'traffic', '手动：Enter 激活');
   assert(st[1].includes('traffic'), '示例日志收到事件');
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press(' ');
-  st = await page.evaluate(() => Nova.tabs.value('#tabs-manual'));
+  st = await page.evaluate(() => DomSprig.tabs.value('#tabs-manual'));
   assert.equal(st, 'retention', '手动：空格激活');
 
   // 方法
   await page.click('#tabs-manual-go');
   st = await page.evaluate(() => {
-    Nova.tabs.select('#tabs-manual', 'sales', { focus: true });
-    return [Nova.tabs.value('#tabs-manual'), document.activeElement.dataset.value, Nova.tabs.select('#tabs-manual', 'nope')];
+    DomSprig.tabs.select('#tabs-manual', 'sales', { focus: true });
+    return [DomSprig.tabs.value('#tabs-manual'), document.activeElement.dataset.value, DomSprig.tabs.select('#tabs-manual', 'nope')];
   });
   assert.equal(st.join(), 'sales,sales,false', 'select 方法');
 
   // 隐藏容器里初始化：可见后指示器自动落位
   const hiddenInit = await page.evaluate(async () => {
-    const box = Nova.h('div', { hidden: true });
-    box.innerHTML = '<div class="nv-tabs" id="tabs-t-hidden"><div class="nv-tabs-list"><button class="nv-tab">甲</button><button class="nv-tab">乙乙乙乙</button></div><div class="nv-tab-panel">1</div><div class="nv-tab-panel">2</div></div>';
+    const box = DomSprig.h('div', { hidden: true });
+    box.innerHTML = '<div class="ds-tabs" id="tabs-t-hidden"><div class="ds-tabs-list"><button class="ds-tab">甲</button><button class="ds-tab">乙乙乙乙</button></div><div class="ds-tab-panel">1</div><div class="ds-tab-panel">2</div></div>';
     document.body.append(box);
     await new Promise((r) => setTimeout(r, 50));
     const root = document.getElementById('tabs-t-hidden');
     const before = root.hasAttribute('data-ready');
     box.hidden = false;
     await new Promise((r) => setTimeout(r, 80));
-    const tab = root.querySelector('.nv-tab');
-    const ind = root.querySelector('.nv-tabs-indicator');
+    const tab = root.querySelector('.ds-tab');
+    const ind = root.querySelector('.ds-tabs-indicator');
     return { before, after: root.hasAttribute('data-ready'), w: ind.style.width, tw: `${tab.offsetWidth}px`, sel: tab.getAttribute('aria-selected') };
   });
   assert.equal(hiddenInit.before, false, '隐藏时不测量');
@@ -153,22 +153,22 @@ export default async ({ page, assert, sleep }) => {
   // 动态新增标签与面板
   const dyn = await page.evaluate(async () => {
     const root = document.getElementById('tabs-t-hidden');
-    root.querySelector('.nv-tabs-list').append(Nova.h('button', { class: 'nv-tab', 'data-value': 'c' }, '丙'));
-    root.append(Nova.h('div', { class: 'nv-tab-panel', 'data-value': 'c' }, '3'));
+    root.querySelector('.ds-tabs-list').append(DomSprig.h('button', { class: 'ds-tab', 'data-value': 'c' }, '丙'));
+    root.append(DomSprig.h('div', { class: 'ds-tab-panel', 'data-value': 'c' }, '3'));
     await new Promise((r) => setTimeout(r, 30));
-    const t = root.querySelector('[data-value="c"].nv-tab');
-    return [t.getAttribute('role'), t.getAttribute('aria-controls') === root.querySelector('.nv-tab-panel[data-value="c"]').id, Nova.tabs.select(root, 'c')];
+    const t = root.querySelector('[data-value="c"].ds-tab');
+    return [t.getAttribute('role'), t.getAttribute('aria-controls') === root.querySelector('.ds-tab-panel[data-value="c"]').id, DomSprig.tabs.select(root, 'c')];
   });
   assert.equal(dyn.join(), 'tab,true,true', '动态标签被接管');
 
   // 溢出：渐隐边缘与滚动到选中项
   const ov = await page.evaluate(async () => {
-    const root = document.querySelector('.nv-tabs.doc-mid');
-    const list = root.querySelector('.nv-tabs-list');
+    const root = document.querySelector('.ds-tabs.doc-mid');
+    const list = root.querySelector('.ds-tabs-list');
     const r1 = { overflow: list.hasAttribute('data-overflow'), right: list.hasAttribute('data-fade-right') };
-    Nova.tabs.select(root, 'health');
+    DomSprig.tabs.select(root, 'health');
     await new Promise((r) => setTimeout(r, 600));
-    const tab = root.querySelector('.nv-tab[data-value="health"]');
+    const tab = root.querySelector('.ds-tab[data-value="health"]');
     const lr = list.getBoundingClientRect();
     const tr = tab.getBoundingClientRect();
     return { ...r1, left: list.hasAttribute('data-fade-left'), rightAfter: list.hasAttribute('data-fade-right'), visible: tr.right <= lr.right + 0.5 && tr.left >= lr.left - 0.5 };
@@ -180,7 +180,7 @@ export default async ({ page, assert, sleep }) => {
 
   // 超长文本不撑破容器
   const long = await page.evaluate(() => {
-    const root = document.querySelector('.nv-tabs.doc-mid');
+    const root = document.querySelector('.ds-tabs.doc-mid');
     return root.scrollWidth <= root.clientWidth + 1;
   });
   assert(long, '标签栏不撑破容器');

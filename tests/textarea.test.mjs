@@ -15,7 +15,7 @@ export default async ({ page, assert, sleep }) => {
   assert.equal(h3, h2.h, '达到最大行数后高度不再增加');
 
   // 字数统计
-  const count = await page.$eval(sel, (el) => el.parentElement.querySelector('.nv-textarea-count').textContent);
+  const count = await page.$eval(sel, (el) => el.parentElement.querySelector('.ds-textarea-count').textContent);
   assert(/^\d+\/500$/.test(count), `字数统计格式（${count}）`);
 
   // Ctrl+Enter 发送后清空并回落到最小高度
@@ -28,8 +28,8 @@ export default async ({ page, assert, sleep }) => {
 
   // 在 display:none 容器内初始化，显示后由 ResizeObserver 计算高度
   const hidden = await page.evaluate(async () => {
-    const box = Nova.h('div', { style: { display: 'none', width: '400px' } });
-    const ta = Nova.h('textarea', { class: 'nv-textarea', 'data-autosize': '', 'data-min-rows': '1' });
+    const box = DomSprig.h('div', { style: { display: 'none', width: '400px' } });
+    const ta = DomSprig.h('textarea', { class: 'ds-textarea', 'data-autosize': '', 'data-min-rows': '1' });
     ta.value = 'a\nb\nc\nd';
     box.append(ta);
     document.body.append(box);

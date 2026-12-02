@@ -1,8 +1,8 @@
 // Timeline（纯 CSS）：节点与连接线、pending 虚线与呼吸、时间栏对齐、左右交替及窄屏回到单侧
 export default async ({ page, assert }) => {
   const r = await page.evaluate(() => {
-    const tl = document.querySelector('.nv-timeline');
-    const items = [...tl.querySelectorAll('.nv-timeline-item')];
+    const tl = document.querySelector('.ds-timeline');
+    const items = [...tl.querySelectorAll('.ds-timeline-item')];
     const line = (li) => getComputedStyle(li, '::after');
     const last = items[items.length - 1];
     const prev = items[items.length - 2];
@@ -17,22 +17,22 @@ export default async ({ page, assert }) => {
   assert(r.dashed, 'pending 前的连接线变虚线');
 
   const time = await page.evaluate(() => {
-    const tl = document.querySelector('.nv-timeline[data-time="left"]');
-    const ts = [...tl.querySelectorAll(':scope > li > .nv-timeline-time')].map((t) => Math.round(t.getBoundingClientRect().right));
+    const tl = document.querySelector('.ds-timeline[data-time="left"]');
+    const ts = [...tl.querySelectorAll(':scope > li > .ds-timeline-time')].map((t) => Math.round(t.getBoundingClientRect().right));
     return new Set(ts).size === 1;
   });
   assert(time, '时间栏右对齐成一列');
 
   const alt = await page.evaluate(() => {
-    const tl = document.querySelector('.nv-timeline[data-align="alternate"]');
-    const cs = [...tl.querySelectorAll('.nv-timeline-content')].map((c) => Math.round(c.getBoundingClientRect().left));
+    const tl = document.querySelector('.ds-timeline[data-align="alternate"]');
+    const cs = [...tl.querySelectorAll('.ds-timeline-content')].map((c) => Math.round(c.getBoundingClientRect().left));
     return { sides: new Set(cs).size };
   });
   assert(alt.sides >= 2, '左右交替');
   await page.setViewport({ width: 390, height: 860 });
   const narrow = await page.evaluate(() => {
-    const tl = document.querySelector('.nv-timeline[data-align="alternate"]');
-    const cs = [...tl.querySelectorAll('.nv-timeline-content')].map((c) => Math.round(c.getBoundingClientRect().left));
+    const tl = document.querySelector('.ds-timeline[data-align="alternate"]');
+    const cs = [...tl.querySelectorAll('.ds-timeline-content')].map((c) => Math.round(c.getBoundingClientRect().left));
     return { sides: new Set(cs).size, overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth };
   });
   assert.equal(narrow.sides, 1, '窄屏回到单侧');

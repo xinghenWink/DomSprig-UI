@@ -1,17 +1,17 @@
 /* DomSprig-UI · Table（数据表格）
- * 纯 CSS 用法无需本文件：<div class="nv-table-wrap"><table class="nv-table" data-hover>…</table></div>
- * JS 用法：const t = Nova.table(el, { columns, data, rowKey, selectable, pagination, … })
+ * 纯 CSS 用法无需本文件：<div class="ds-table-wrap"><table class="ds-table" data-hover>…</table></div>
+ * JS 用法：const t = DomSprig.table(el, { columns, data, rowKey, selectable, pagination, … })
  *   排序（三态、aria-sort）· 勾选（表头半选、跨页保持、Shift 连选、「已选 N 项」操作栏）· 分页（pagination 组件）
  *   表头吸顶 · 固定列与滚动阴影 · 加载遮罩/骨架 · 空状态 · 可展开行 · 远程数据（remote）
  * 安全：render 返回字符串一律按纯文本插入，只有返回 Node 才插入节点。
  */
 (() => {
-  const { Nova } = window;
-  const { h } = Nova;
+  const { DomSprig } = window;
+  const { h } = DomSprig;
   const store = new WeakMap();
   const collator = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' });
 
-  const SORT_ICON = '<svg class="nv-table-sort-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="nv-table-sort-up" d="m7.5 10 4.5-4.5 4.5 4.5"/><path class="nv-table-sort-down" d="m7.5 14 4.5 4.5 4.5-4.5"/></svg>';
+  const SORT_ICON = '<svg class="ds-table-sort-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ds-table-sort-up" d="m7.5 10 4.5-4.5 4.5 4.5"/><path class="ds-table-sort-down" d="m7.5 14 4.5 4.5 4.5-4.5"/></svg>';
 
   const DEFAULTS = {
     columns: [],
@@ -99,17 +99,17 @@
     const expIds = new Map();
     let lastCheck = -1;
     let reqSeq = 0;
-    const idBase = Nova.uid('nv-table');
+    const idBase = DomSprig.uid('ds-table');
 
-    el.classList.add('nv-table-root');
-    const live = h('div', { class: 'nv-sr-only', 'aria-live': 'polite' });
-    const table = h('table', { class: 'nv-table' });
-    const wrap = h('div', { class: 'nv-table-wrap' }, table);
+    el.classList.add('ds-table-root');
+    const live = h('div', { class: 'ds-sr-only', 'aria-live': 'polite' });
+    const table = h('table', { class: 'ds-table' });
+    const wrap = h('div', { class: 'ds-table-wrap' }, table);
     const thead = h('thead');
     const tbody = h('tbody');
-    const maskText = h('span', { class: 'nv-table-mask-text' });
-    const mask = h('div', { class: 'nv-table-mask', hidden: true }, h('div', { class: 'nv-table-mask-box' }, h('span', { class: 'nv-spinner', 'aria-hidden': 'true' }), maskText));
-    const container = h('div', { class: 'nv-table-container' }, wrap, mask);
+    const maskText = h('span', { class: 'ds-table-mask-text' });
+    const mask = h('div', { class: 'ds-table-mask', hidden: true }, h('div', { class: 'ds-table-mask-box' }, h('span', { class: 'ds-spinner', 'aria-hidden': 'true' }), maskText));
+    const container = h('div', { class: 'ds-table-container' }, wrap, mask);
     let headRow = null;
     let headCheck = null;
     let bar = null;
@@ -165,19 +165,19 @@
       for (const c of cols) {
         let th;
         if (c.type === 'check') {
-          headCheck = h('input', { type: 'checkbox', class: 'nv-checkbox', 'aria-label': o.selectAllText });
-          th = h('th', { scope: 'col', class: 'nv-table-check' }, headCheck);
+          headCheck = h('input', { type: 'checkbox', class: 'ds-checkbox', 'aria-label': o.selectAllText });
+          th = h('th', { scope: 'col', class: 'ds-table-check' }, headCheck);
         } else if (c.type === 'expand') {
-          th = h('th', { scope: 'col', class: 'nv-table-expand' }, h('span', { class: 'nv-sr-only' }, o.expandColumnText));
+          th = h('th', { scope: 'col', class: 'ds-table-expand' }, h('span', { class: 'ds-sr-only' }, o.expandColumnText));
         } else {
           th = h('th', { scope: 'col' });
           if (c.width != null) th.style.width = px(c.width);
           if (c.minWidth != null) th.style.minWidth = px(c.minWidth);
           if (c.sortable || typeof c.sorter === 'function') {
-            th.classList.add('nv-table-sortable');
+            th.classList.add('ds-table-sortable');
             th.dataset.sortKey = String(c.key);
             th.setAttribute('aria-sort', 'none');
-            const btn = h('button', { type: 'button', class: 'nv-table-sort' });
+            const btn = h('button', { type: 'button', class: 'ds-table-sort' });
             put(btn, c.title);
             btn.insertAdjacentHTML('beforeend', SORT_ICON);
             th.append(btn);
@@ -189,10 +189,10 @@
       thead.replaceChildren(headRow);
     }
     function syncHead() {
-      for (const th of headRow.querySelectorAll('th.nv-table-sortable')) {
+      for (const th of headRow.querySelectorAll('th.ds-table-sortable')) {
         const active = st.sort && String(st.sort.key) === th.dataset.sortKey ? st.sort.dir : null;
         th.setAttribute('aria-sort', active === 'asc' ? 'ascending' : active === 'desc' ? 'descending' : 'none');
-        const btn = th.querySelector('.nv-table-sort');
+        const btn = th.querySelector('.ds-table-sort');
         btn.title = active === 'asc' ? o.sortDescText : active === 'desc' ? o.sortClearText : o.sortAscText;
       }
     }
@@ -219,7 +219,7 @@
       const total = o.remote ? Math.max(0, Number(o.total ?? data.length) || 0) : rows.length;
       const paged = !!o.pagination;
       const count = paged ? Math.max(1, Math.ceil(total / st.pageSize)) : 1;
-      st.page = Nova.clamp(st.page, 1, count);
+      st.page = DomSprig.clamp(st.page, 1, count);
       st.total = total;
       const offset = paged ? (st.page - 1) * st.pageSize : 0;
       const list = paged && !o.remote ? rows.slice(offset, offset + st.pageSize) : rows;
@@ -239,17 +239,17 @@
         if (c.type === 'check') {
           const label = typeof o.rowLabel === 'function' ? o.rowLabel(row, index)
             : (() => { const first = cols.find((x) => x.type === 'data'); const v = first && getPath(row, first.key); return isEmpty(v) || typeof v === 'object' ? `第 ${index + 1} 行` : v; })();
-          td = h('td', { class: 'nv-table-check' }, h('input', {
-            type: 'checkbox', class: 'nv-checkbox', 'aria-label': fill(o.selectRowText, { label, index: index + 1 }),
+          td = h('td', { class: 'ds-table-check' }, h('input', {
+            type: 'checkbox', class: 'ds-checkbox', 'aria-label': fill(o.selectRowText, { label, index: index + 1 }),
             checked: selected.has(key), disabled: !canSelect(row),
           }));
         } else if (c.type === 'expand') {
-          td = h('td', { class: 'nv-table-expand' });
+          td = h('td', { class: 'ds-table-expand' });
           if (canExpand(row)) {
             const open = expanded.has(key);
             td.append(h('button', {
-              type: 'button', class: 'nv-table-expand-btn', 'aria-expanded': String(open), 'aria-controls': expId(key),
-              'aria-label': open ? o.collapseText : o.expandText, html: Nova.icon('chevron-right', { size: 16 }),
+              type: 'button', class: 'ds-table-expand-btn', 'aria-expanded': String(open), 'aria-controls': expId(key),
+              'aria-label': open ? o.collapseText : o.expandText, html: DomSprig.icon('chevron-right', { size: 16 }),
             }));
           }
         } else {
@@ -257,7 +257,7 @@
           const value = getPath(row, c.key);
           const out = typeof c.render === 'function' ? c.render(row, value, index) : value;
           if (c.ellipsis) {
-            const span = h('span', { class: 'nv-table-ellipsis' });
+            const span = h('span', { class: 'ds-table-ellipsis' });
             if (c.width != null) span.style.setProperty('--_w', px(c.width));
             put(span, out);
             if (span.textContent) span.title = span.textContent;
@@ -271,24 +271,24 @@
     }
     function expandedEl(entry, animate) {
       const e = ex();
-      const inner = h('div', { class: 'nv-table-expanded-inner' });
+      const inner = h('div', { class: 'ds-table-expanded-inner' });
       put(inner, e.render(entry.row, entry.index));
-      const clip = h('div', { class: 'nv-table-expanded-clip' }, h('div', { class: 'nv-table-expanded-body' }, inner));
-      if (animate && !Nova.reducedMotion()) clip.dataset.state = 'open';
-      return h('tr', { class: 'nv-table-expanded-row', id: expId(entry.key), 'data-for': String(entry.key) },
+      const clip = h('div', { class: 'ds-table-expanded-clip' }, h('div', { class: 'ds-table-expanded-body' }, inner));
+      if (animate && !DomSprig.reducedMotion()) clip.dataset.state = 'open';
+      return h('tr', { class: 'ds-table-expanded-row', id: expId(entry.key), 'data-for': String(entry.key) },
         h('td', { colspan: cols.length }, clip));
     }
     function emptyEl() {
-      const box = h('div', { class: 'nv-table-empty' });
+      const box = h('div', { class: 'ds-table-empty' });
       const content = typeof o.emptyText === 'function' ? o.emptyText() : o.emptyText;
       if (content && content.nodeType) box.append(content);
-      else box.append(h('span', { class: 'nv-table-empty-icon', 'aria-hidden': 'true', html: Nova.icon('inbox', { size: 22, stroke: 1.6 }) }), h('span', null, String(content ?? '')));
-      return h('tr', { class: 'nv-table-empty-row' }, h('td', { colspan: cols.length }, box));
+      else box.append(h('span', { class: 'ds-table-empty-icon', 'aria-hidden': 'true', html: DomSprig.icon('inbox', { size: 22, stroke: 1.6 }) }), h('span', null, String(content ?? '')));
+      return h('tr', { class: 'ds-table-empty-row' }, h('td', { colspan: cols.length }, box));
     }
     function skeletonRows() {
       const n = Math.max(1, Math.min(st.pageSize || 5, 5));
-      return Array.from({ length: n }, () => h('tr', { class: 'nv-table-skeleton-row', 'aria-hidden': 'true' },
-        cols.map((c) => { const td = h('td', { class: c.type === 'data' ? null : `nv-table-${c.type}` }, h('span', { class: 'nv-table-skeleton' })); decorate(td, c); return td; })));
+      return Array.from({ length: n }, () => h('tr', { class: 'ds-table-skeleton-row', 'aria-hidden': 'true' },
+        cols.map((c) => { const td = h('td', { class: c.type === 'data' ? null : `ds-table-${c.type}` }, h('span', { class: 'ds-table-skeleton' })); decorate(td, c); return td; })));
     }
 
     function renderBody() {
@@ -335,7 +335,7 @@
         if (!entry) continue;
         const on = selected.has(entry.key);
         tr.setAttribute('aria-selected', String(on));
-        const cb = tr.querySelector(':scope > .nv-table-check input');
+        const cb = tr.querySelector(':scope > .ds-table-check input');
         if (cb) cb.checked = on;
       }
       if (headCheck) {
@@ -360,7 +360,7 @@
         const keys = [...selected];
         const rows = getSelected();
         if (typeof o.onSelect === 'function') o.onSelect(keys, rows);
-        Nova.emit(el, 'nv:select', { keys, rows });
+        DomSprig.emit(el, 'ds:select', { keys, rows });
       }
     }
     function setRowsSelected(entries, on) {
@@ -378,26 +378,26 @@
       if (open) expanded.add(key); else expanded.delete(key);
       if (entry) {
         const tr = tbody.querySelector(`:scope > tr[data-key="${CSS.escape(String(key))}"]`);
-        const btn = tr && tr.querySelector('.nv-table-expand-btn');
+        const btn = tr && tr.querySelector('.ds-table-expand-btn');
         if (btn) { btn.setAttribute('aria-expanded', String(open)); btn.setAttribute('aria-label', open ? o.collapseText : o.expandText); }
         const existing = document.getElementById(expId(key));
         if (open && tr) { if (existing) existing.remove(); tr.after(expandedEl(entry, true)); }
         else if (!open && existing) {
-          const clip = existing.querySelector('.nv-table-expanded-clip');
-          Nova.animateOut(clip, () => existing.remove());
+          const clip = existing.querySelector('.ds-table-expanded-clip');
+          DomSprig.animateOut(clip, () => existing.remove());
         }
         scheduleLayout();
       }
       const e = ex();
       if (e && typeof e.onExpand === 'function') e.onExpand(entry ? entry.row : null, open);
       if (typeof o.onExpand === 'function') o.onExpand(entry ? entry.row : null, open);
-      Nova.emit(el, 'nv:expand', { key, row: entry ? entry.row : null, expanded: open });
+      DomSprig.emit(el, 'ds:expand', { key, row: entry ? entry.row : null, expanded: open });
     }
 
     /* ———————————— 排序 / 分页 / 远程 ———————————— */
     function emitChange() {
       const detail = { page: st.page, pageSize: st.pageSize, sort: st.sort ? { ...st.sort } : null };
-      Nova.emit(el, 'nv:change', detail);
+      DomSprig.emit(el, 'ds:change', detail);
       if (typeof o.onChange !== 'function') return;
       const ret = o.onChange(detail);
       // 远程模式：onChange 返回 Promise<{ data, total }> 时自动处理加载态与回填
@@ -411,7 +411,7 @@
         }, (err) => {
           if (seq !== reqSeq) return;
           setLoading(false);
-          console.warn('[Nova] table 远程加载失败', err);
+          console.warn('[DomSprig] table 远程加载失败', err);
         });
       }
     }
@@ -496,7 +496,7 @@
         syncSelection(true);
         return;
       }
-      const th = e.target.closest('th.nv-table-sortable');
+      const th = e.target.closest('th.ds-table-sortable');
       if (th && headRow.contains(th)) cycleSort(th.dataset.sortKey);
     });
 
@@ -506,14 +506,14 @@
       const x = ex();
       if (x && x.expandOnRowClick && canExpand(entry.row)) toggleExpand(entry.key);
       if (typeof o.onRowClick === 'function') o.onRowClick(entry.row, entry.index, e);
-      Nova.emit(el, 'nv:rowclick', { row: entry.row, key: entry.key, index: entry.index });
+      DomSprig.emit(el, 'ds:rowclick', { row: entry.row, key: entry.key, index: entry.index });
     }
     tbody.addEventListener('click', (e) => {
       const tr = e.target.closest('tr[data-key]');
       if (!tr || tr.parentNode !== tbody) return;
       const entry = byDomKey.get(tr.dataset.key);
       if (!entry) return;
-      const cb = e.target.closest('.nv-table-check input');
+      const cb = e.target.closest('.ds-table-check input');
       if (cb && tr.contains(cb)) {
         const idx = pageRows.indexOf(entry);
         if (e.shiftKey && lastCheck >= 0 && lastCheck !== idx) {
@@ -524,7 +524,7 @@
         syncSelection(true);
         return;
       }
-      if (e.target.closest('.nv-table-expand-btn')) { toggleExpand(entry.key); return; }
+      if (e.target.closest('.ds-table-expand-btn')) { toggleExpand(entry.key); return; }
       const hit = e.target.closest(INTERACTIVE);
       if (hit && tr.contains(hit)) return;
       if (String(window.getSelection && window.getSelection()).length) return; // 正在选中文字
@@ -532,7 +532,7 @@
     });
     // Shift 连选时阻止浏览器选中文字
     tbody.addEventListener('mousedown', (e) => {
-      if (e.shiftKey && e.target.closest('.nv-table-check')) e.preventDefault();
+      if (e.shiftKey && e.target.closest('.ds-table-check')) e.preventDefault();
     });
     // 可点击行：行级漫游焦点（↑ ↓ Home End），Enter 触发，空格勾选
     tbody.addEventListener('keydown', (e) => {
@@ -548,7 +548,7 @@
         case 'End': next = rows[rows.length - 1]; break;
         case 'Enter': e.preventDefault(); rowActivate(tr, e); return;
         case ' ': {
-          const cb = tr.querySelector(':scope > .nv-table-check input');
+          const cb = tr.querySelector(':scope > .ds-table-check input');
           if (cb && !cb.disabled) { e.preventDefault(); cb.click(); }
           return;
         }
@@ -565,36 +565,36 @@
 
     /* ———————————— 构建 ———————————— */
     function buildBar() {
-      barCount = h('span', { class: 'nv-table-bar-count' });
-      const actions = h('div', { class: 'nv-table-bar-actions' });
+      barCount = h('span', { class: 'ds-table-bar-count' });
+      const actions = h('div', { class: 'ds-table-bar-actions' });
       for (const a of o.actions || []) {
         if (!a) continue;
         if (a.nodeType) { actions.append(a); continue; }
-        const btn = h('button', { type: 'button', class: 'nv-table-bar-btn', 'data-color': a.color || null, disabled: a.disabled });
-        if (a.icon) btn.insertAdjacentHTML('beforeend', Nova.icon(a.icon, { size: 15 }));
+        const btn = h('button', { type: 'button', class: 'ds-table-bar-btn', 'data-color': a.color || null, disabled: a.disabled });
+        if (a.icon) btn.insertAdjacentHTML('beforeend', DomSprig.icon(a.icon, { size: 15 }));
         put(btn, a.text);
         btn.addEventListener('click', () => a.onClick && a.onClick(getSelected(), [...selected]));
         actions.append(btn);
       }
-      const clear = h('button', { type: 'button', class: 'nv-table-bar-btn nv-table-bar-clear' }, o.clearText);
+      const clear = h('button', { type: 'button', class: 'ds-table-bar-btn ds-table-bar-clear' }, o.clearText);
       clear.addEventListener('click', () => {
         selected.clear();
         syncSelection(true);
         const target = headCheck && !headCheck.disabled ? headCheck : null;
         if (target) target.focus();
       });
-      bar = h('div', { class: 'nv-table-bar', 'data-state': 'closed', inert: true },
-        h('div', { class: 'nv-table-bar-clip' }, h('div', { class: 'nv-table-bar-inner' }, barCount, actions, clear)));
+      bar = h('div', { class: 'ds-table-bar', 'data-state': 'closed', inert: true },
+        h('div', { class: 'ds-table-bar-clip' }, h('div', { class: 'ds-table-bar-inner' }, barCount, actions, clear)));
       el.append(bar);
     }
     function buildFooter() {
-      if (!o.pagination || !Nova.pagination) return;
+      if (!o.pagination || !DomSprig.pagination) return;
       const p = typeof o.pagination === 'object' ? o.pagination : {};
       const nav = h('nav', { 'aria-label': p.label || o.paginationLabel, 'data-size': p.size || null, 'data-variant': p.variant || null, 'data-align': p.align || null });
-      nav.addEventListener('nv:change', (e) => e.stopPropagation()); // 表格自己派发 nv:change，避免与分页事件混淆
-      el.append(h('div', { class: 'nv-table-footer' }, nav));
+      nav.addEventListener('ds:change', (e) => e.stopPropagation()); // 表格自己派发 ds:change，避免与分页事件混淆
+      el.append(h('div', { class: 'ds-table-footer' }, nav));
       const { size, variant, align, label, ...rest } = p;
-      pager = Nova.pagination(nav, {
+      pager = DomSprig.pagination(nav, {
         showTotal: true,
         ...rest,
         total: 0,
@@ -617,7 +617,7 @@
       table.replaceChildren();
       for (const [attr, on] of [['data-striped', o.striped], ['data-bordered', o.bordered], ['data-hover', o.hover]]) table.toggleAttribute(attr, !!on);
       if (o.size && o.size !== 'md') table.dataset.size = o.size; else delete table.dataset.size;
-      if (o.caption) table.append(h('caption', { class: 'nv-sr-only' }, o.caption));
+      if (o.caption) table.append(h('caption', { class: 'ds-sr-only' }, o.caption));
       table.append(thead, tbody);
       buildHead();
       wrap.style.maxHeight = px(o.maxHeight);
@@ -670,7 +670,7 @@
         cancelAnimationFrame(layoutRaf);
         if (pager) pager.destroy();
         el.replaceChildren();
-        el.classList.remove('nv-table-root');
+        el.classList.remove('ds-table-root');
         el.removeAttribute('data-loading');
         store.delete(el);
       },
@@ -681,16 +681,16 @@
     return inst;
   }
 
-  Nova.define('table', '.nv-table-root', (el) => store.get(el) || {});
+  DomSprig.define('table', '.ds-table-root', (el) => store.get(el) || {});
 
-  /** Nova.table(el, opts) → 实例；对同一元素再次调用等同于 update(opts) */
-  Nova.table = (el, opts = {}) => {
+  /** DomSprig.table(el, opts) → 实例；对同一元素再次调用等同于 update(opts) */
+  DomSprig.table = (el, opts = {}) => {
     if (typeof el === 'string') el = document.querySelector(el);
     if (!el) return null;
     const existing = store.get(el);
     if (existing) return existing.update(opts);
     const inst = create(el, opts);
-    Nova.init(el);
+    DomSprig.init(el);
     return inst;
   };
 })();

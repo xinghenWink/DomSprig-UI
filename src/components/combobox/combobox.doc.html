@@ -6,9 +6,9 @@
 @desc 输入时按关联的 datalist 过滤出建议，方向键选择、回车确认。选中后写回 input 并派发原生 input / change，表单提交照常工作。
 -->
 
-<!-- @demo 基础 | 输入「北」或「沪」过滤，↓ 打开建议，↑ ↓ 移动，Enter 选中，Esc 关闭。选中后派发 `nv:select { value }`。 | col -->
+<!-- @demo 基础 | 输入「北」或「沪」过滤，↓ 打开建议，↑ ↓ 移动，Enter 选中，Esc 关闭。选中后派发 `ds:select { value }`。 | col -->
 <div class="doc-narrow doc-stack">
-  <input class="nv-combobox" id="cb-basic" list="cb-cities" placeholder="搜索城市" aria-label="城市">
+  <input class="ds-combobox" id="cb-basic" list="cb-cities" placeholder="搜索城市" aria-label="城市">
   <datalist id="cb-cities">
     <option value="北京">首都</option>
     <option value="上海">直辖市</option>
@@ -22,14 +22,14 @@
   <div class="doc-log" id="cb-log">未选择</div>
 </div>
 <script>
-  document.getElementById('cb-basic').addEventListener('nv:select', (e) => {
+  document.getElementById('cb-basic').addEventListener('ds:select', (e) => {
     document.getElementById('cb-log').textContent = `选中：${e.detail.value}${e.detail.label ? '（' + e.detail.label + '）' : ''}`;
   });
 </script>
 
 <!-- @demo 带图标与说明 | option 的文字或 label 显示在右侧作为说明；`data-icon` 显示图标。匹配的那段文字会加粗。 | col -->
 <div class="doc-narrow">
-  <input class="nv-combobox" list="cb-cmds" data-clearable placeholder="搜索命令" aria-label="命令">
+  <input class="ds-combobox" list="cb-cmds" data-clearable placeholder="搜索命令" aria-label="命令">
   <datalist id="cb-cmds">
     <option value="新建文件" data-icon="file">Ctrl N</option>
     <option value="打开文件夹" data-icon="folder">Ctrl O</option>
@@ -42,13 +42,13 @@
 
 <!-- @demo 尺寸与清除 | `data-size` 取 sm / md / lg；`data-clearable` 有值时显示清除按钮。 | col -->
 <div class="doc-narrow doc-stack">
-  <input class="nv-combobox" data-size="sm" list="cb-cities" data-clearable placeholder="小号" aria-label="小号城市">
-  <input class="nv-combobox" data-size="lg" list="cb-cities" value="杭州" data-clearable aria-label="大号城市">
+  <input class="ds-combobox" data-size="sm" list="cb-cities" data-clearable placeholder="小号" aria-label="小号城市">
+  <input class="ds-combobox" data-size="lg" list="cb-cities" value="杭州" data-clearable aria-label="大号城市">
 </div>
 
 <!-- @demo 最少字符 | `data-min-length` 至少输入几个字符才弹出建议，适合选项很多的场景。 | col -->
 <div class="doc-narrow">
-  <input class="nv-combobox" list="cb-cities" data-min-length="1" placeholder="至少输入 1 个字符" aria-label="城市搜索">
+  <input class="ds-combobox" list="cb-cities" data-min-length="1" placeholder="至少输入 1 个字符" aria-label="城市搜索">
 </div>
 
 <!-- @api
@@ -75,10 +75,10 @@ datalist 的 option：`value` 是写入输入框的值，文字或 `label` 作�
 | 事件 | 说明 |
 |---|---|
 | `input` / `change` | 选中建议或清除时派发原生事件 |
-| `nv:select` | 选中一项时派发，`detail: { value, label }` |
+| `ds:select` | 选中一项时派发，`detail: { value, label }` |
 
 ### 实例
-`Nova.get(input, 'combobox')`：
+`DomSprig.get(input, 'combobox')`：
 
 | 成员 | 说明 |
 |---|---|

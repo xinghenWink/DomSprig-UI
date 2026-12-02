@@ -7,60 +7,60 @@
 @desc 单行文本输入。独立写法或带前后缀图标的包装写法，附加块组合、清除按钮、密码显示切换、字数统计、填充变体与完整状态；外观与所有表单控件统一。
 -->
 
-<!-- @demo 基础用法 | 独立的 `<input class="nv-input">` 即可使用；需要图标时用 `.nv-control` 包装，图标放进 `.nv-control-affix`。 | col -->
+<!-- @demo 基础用法 | 独立的 `<input class="ds-input">` 即可使用；需要图标时用 `.ds-control` 包装，图标放进 `.ds-control-affix`。 | col -->
 <div class="doc-stack doc-narrow">
   <div>
     <label class="doc-label" for="input-basic">昵称</label>
-    <input class="nv-input" id="input-basic" placeholder="请输入昵称">
+    <input class="ds-input" id="input-basic" placeholder="请输入昵称">
   </div>
   <div>
     <label class="doc-label" for="input-email">工作邮箱</label>
-    <div class="nv-control">
-      <span class="nv-control-affix"><i data-nv-icon="mail"></i></span>
+    <div class="ds-control">
+      <span class="ds-control-affix"><i data-ds-icon="mail"></i></span>
       <input id="input-email" type="email" placeholder="name@company.com" autocomplete="email">
     </div>
   </div>
   <div>
     <label class="doc-label" for="input-site">个人主页</label>
-    <div class="nv-control">
-      <span class="nv-control-affix"><i data-nv-icon="globe"></i></span>
+    <div class="ds-control">
+      <span class="ds-control-affix"><i data-ds-icon="globe"></i></span>
       <input id="input-site" type="url" placeholder="https://">
-      <span class="nv-control-affix"><i data-nv-icon="external"></i></span>
+      <span class="ds-control-affix"><i data-ds-icon="external"></i></span>
     </div>
   </div>
 </div>
 
 <!-- @demo 尺寸与变体 | `data-size="sm|md|lg"` 对应 32 / 38 / 44px，与按钮、选择器等同高；`data-variant="filled"` 为无边框填充风格。 | col -->
 <div class="doc-stack doc-mid">
-  <input class="nv-input" data-size="sm" placeholder="小号 32px" aria-label="小号输入框">
-  <input class="nv-input" placeholder="默认 38px" aria-label="默认输入框">
-  <input class="nv-input" data-size="lg" placeholder="大号 44px" aria-label="大号输入框">
-  <div class="nv-input-group" data-size="sm">
-    <input class="nv-input" placeholder="与同尺寸按钮等高" aria-label="搜索关键词">
-    <button class="nv-btn" data-size="sm" type="button">搜索</button>
+  <input class="ds-input" data-size="sm" placeholder="小号 32px" aria-label="小号输入框">
+  <input class="ds-input" placeholder="默认 38px" aria-label="默认输入框">
+  <input class="ds-input" data-size="lg" placeholder="大号 44px" aria-label="大号输入框">
+  <div class="ds-input-group" data-size="sm">
+    <input class="ds-input" placeholder="与同尺寸按钮等高" aria-label="搜索关键词">
+    <button class="ds-btn" data-size="sm" type="button">搜索</button>
   </div>
-  <div class="nv-control" data-variant="filled">
-    <span class="nv-control-affix"><i data-nv-icon="search"></i></span>
+  <div class="ds-control" data-variant="filled">
+    <span class="ds-control-affix"><i data-ds-icon="search"></i></span>
     <input placeholder="填充变体：搜索文档、组件…" aria-label="搜索">
     <kbd>Ctrl K</kbd>
   </div>
 </div>
 
-<!-- @demo 前后置附加块 | `.nv-input-group` 内放 `.nv-input-addon`、输入框或按钮，相邻元素自动合并圆角；尺寸写在组上。 | col -->
+<!-- @demo 前后置附加块 | `.ds-input-group` 内放 `.ds-input-addon`、输入框或按钮，相邻元素自动合并圆角；尺寸写在组上。 | col -->
 <div class="doc-stack doc-mid">
-  <div class="nv-input-group">
-    <span class="nv-input-addon">https://</span>
-    <input class="nv-input" placeholder="your-site" aria-label="站点域名">
-    <span class="nv-input-addon">.com</span>
+  <div class="ds-input-group">
+    <span class="ds-input-addon">https://</span>
+    <input class="ds-input" placeholder="your-site" aria-label="站点域名">
+    <span class="ds-input-addon">.com</span>
   </div>
-  <div class="nv-input-group">
-    <span class="nv-input-addon">¥</span>
-    <input class="nv-input" inputmode="decimal" placeholder="0.00" aria-label="金额">
-    <span class="nv-input-addon">元</span>
+  <div class="ds-input-group">
+    <span class="ds-input-addon">¥</span>
+    <input class="ds-input" inputmode="decimal" placeholder="0.00" aria-label="金额">
+    <span class="ds-input-addon">元</span>
   </div>
-  <div class="nv-input-group" data-size="sm">
-    <input class="nv-input" id="input-invite" value="https://nova.dev/invite/7f3a9c" readonly aria-label="邀请链接">
-    <button class="nv-btn" data-variant="outline" type="button" id="input-copy"><i data-nv-icon="copy"></i>复制</button>
+  <div class="ds-input-group" data-size="sm">
+    <input class="ds-input" id="input-invite" value="https://domsprig-ui.dev/invite/7f3a9c" readonly aria-label="邀请链接">
+    <button class="ds-btn" data-variant="outline" type="button" id="input-copy"><i data-ds-icon="copy"></i>复制</button>
   </div>
 </div>
 <script>
@@ -78,26 +78,26 @@
 <div class="doc-stack doc-narrow">
   <div>
     <label class="doc-label" for="input-clear">收件人</label>
-    <input class="nv-input" id="input-clear" data-clearable value="林晓 <lin@nova.dev>">
+    <input class="ds-input" id="input-clear" data-clearable value="林晓 <lin@domsprig-ui.dev>">
   </div>
   <div>
     <label class="doc-label" for="input-pwd">密码</label>
-    <div class="nv-control">
-      <span class="nv-control-affix"><i data-nv-icon="lock"></i></span>
-      <input id="input-pwd" type="password" data-toggle value="nova-2026" autocomplete="new-password">
+    <div class="ds-control">
+      <span class="ds-control-affix"><i data-ds-icon="lock"></i></span>
+      <input id="input-pwd" type="password" data-toggle value="domsprig-ui-2026" autocomplete="new-password">
     </div>
   </div>
   <div>
     <label class="doc-label" for="input-title">文章标题</label>
-    <input class="nv-input" id="input-title" maxlength="30" data-count data-clearable value="原生 JS 也能写出精致的组件">
+    <input class="ds-input" id="input-title" maxlength="30" data-count data-clearable value="原生 JS 也能写出精致的组件">
   </div>
   <div class="doc-log" id="input-log">清除事件：—</div>
 </div>
 <script>
   {
     const log = document.getElementById('input-log');
-    document.getElementById('input-clear').addEventListener('nv:clear', () => {
-      log.textContent = `清除事件：nv:clear @ ${new Date().toLocaleTimeString()}`;
+    document.getElementById('input-clear').addEventListener('ds:clear', () => {
+      log.textContent = `清除事件：ds:clear @ ${new Date().toLocaleTimeString()}`;
     });
   }
 </script>
@@ -106,23 +106,23 @@
 <div class="doc-stack doc-narrow">
   <div>
     <label class="doc-label" for="input-err">手机号</label>
-    <input class="nv-input" id="input-err" value="1380013" aria-invalid="true" aria-describedby="input-err-msg">
+    <input class="ds-input" id="input-err" value="1380013" aria-invalid="true" aria-describedby="input-err-msg">
     <div class="doc-hint" id="input-err-msg">请输入 11 位手机号</div>
   </div>
-  <div class="nv-control">
-    <span class="nv-control-affix"><i data-nv-icon="user"></i></span>
+  <div class="ds-control">
+    <span class="ds-control-affix"><i data-ds-icon="user"></i></span>
     <input value="system-admin" disabled aria-label="用户名（禁用）">
   </div>
-  <input class="nv-input" value="NV-2026-000318" readonly aria-label="订单号（只读）">
-  <div class="nv-control" data-variant="filled">
+  <input class="ds-input" value="DS-2026-000318" readonly aria-label="订单号（只读）">
+  <div class="ds-control" data-variant="filled">
     <input value="填充变体 · 禁用" disabled aria-label="填充禁用">
   </div>
 </div>
 
 <!-- @demo 实战：搜索栏 | 包装写法组合图标、清除按钮与快捷键提示；按 `/` 聚焦，`Esc` 清空。 | col -->
 <div class="doc-stack doc-mid">
-  <div class="nv-control" data-size="lg">
-    <span class="nv-control-affix"><i data-nv-icon="search"></i></span>
+  <div class="ds-control" data-size="lg">
+    <span class="ds-control-affix"><i data-ds-icon="search"></i></span>
     <input id="input-search" type="search" data-clearable placeholder="搜索订单号、客户或商品" aria-label="搜索订单" enterkeyhint="search">
     <kbd>/</kbd>
   </div>
@@ -134,7 +134,7 @@
     const log = document.getElementById('input-search-log');
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') log.textContent = input.value ? `搜索「${input.value}」` : '请输入关键词';
-      if (e.key === 'Escape') Nova.input.clear(input);
+      if (e.key === 'Escape') DomSprig.input.clear(input);
     });
     document.addEventListener('keydown', (e) => {
       const typing = e.target.closest('input, textarea, select, [contenteditable]');
@@ -147,9 +147,9 @@
 ### 属性（写在 `<input>` 上）
 | 属性 | 说明 | 取值 | 默认 |
 |---|---|---|---|
-| `class="nv-input"` | 独立写法，外观同 `.nv-control` | — | — |
-| `data-size` | 尺寸，32 / 38 / 44px（包装写法写在 `.nv-control` 上） | `sm` `md` `lg` | `md` |
-| `data-variant` | 填充变体（包装写法写在 `.nv-control` 上） | `filled` | — |
+| `class="ds-input"` | 独立写法，外观同 `.ds-control` | — | — |
+| `data-size` | 尺寸，32 / 38 / 44px（包装写法写在 `.ds-control` 上） | `sm` `md` `lg` | `md` |
+| `data-variant` | 填充变体（包装写法写在 `.ds-control` 上） | `filled` | — |
 | `data-clearable` | 有内容时显示清除按钮（需 input.js） | 布尔 | — |
 | `data-toggle` | 配合 `type="password"`，显示/隐藏密码 | 布尔 | — |
 | `data-count` | 显示字数；有 `maxlength` 时显示「当前/上限」 | 布尔 | — |
@@ -161,30 +161,30 @@
 ### 结构
 | 类名 | 说明 |
 |---|---|
-| `.nv-control` | 包装容器，内含 `<input>` 与前后缀 |
-| `.nv-control-affix` | 前后缀图标或文字 |
-| `.nv-control-btn` | 包装内的小图标按钮 |
-| `.nv-input-group` | 附加块组合，`data-size` 写在组上 |
-| `.nv-input-addon` | 灰底附加块（如 `https://`、`.com`） |
+| `.ds-control` | 包装容器，内含 `<input>` 与前后缀 |
+| `.ds-control-affix` | 前后缀图标或文字 |
+| `.ds-control-btn` | 包装内的小图标按钮 |
+| `.ds-input-group` | 附加块组合，`data-size` 写在组上 |
+| `.ds-input-addon` | 灰底附加块（如 `https://`、`.com`） |
 
 ### 事件
 | 事件 | 说明 |
 |---|---|
 | `input` / `change` | 原生事件；点击清除按钮时也会依次派发 |
-| `nv:clear` | 点击清除按钮后在 `<input>` 上派发 |
+| `ds:clear` | 点击清除按钮后在 `<input>` 上派发 |
 
 ### 方法
 | 方法 | 说明 |
 |---|---|
-| `Nova.input.clear(el)` | 清空并派发 `input`、`change` |
-| `Nova.input.refresh(el)` | 脚本修改 `value` 后刷新清除按钮与字数 |
-| `Nova.get(el, 'input')` | 实例：`clear()` `refresh()` `destroy()` |
+| `DomSprig.input.clear(el)` | 清空并派发 `input`、`change` |
+| `DomSprig.input.refresh(el)` | 脚本修改 `value` 后刷新清除按钮与字数 |
+| `DomSprig.get(el, 'input')` | 实例：`clear()` `refresh()` `destroy()` |
 
 ### 可定制变量
 | 变量 | 说明 |
 |---|---|
-| `--nv-h-sm` `--nv-h-md` `--nv-h-lg` | 控件高度 |
-| `--nv-border-input` | 边框颜色 |
-| `--nv-ring` / `--nv-danger-ring` | 聚焦环 / 错误聚焦环 |
-| `--nv-radius` | 圆角基准 |
+| `--ds-h-sm` `--ds-h-md` `--ds-h-lg` | 控件高度 |
+| `--ds-border-input` | 边框颜色 |
+| `--ds-ring` / `--ds-danger-ring` | 聚焦环 / 错误聚焦环 |
+| `--ds-radius` | 圆角基准 |
 -->

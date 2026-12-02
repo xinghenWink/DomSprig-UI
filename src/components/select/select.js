@@ -1,12 +1,12 @@
 /* DomSprig-UI · Select
- * 增强 <select data-nv-select>：原生 select 保留（视觉隐藏）并双向同步，表单提交与 input/change 事件照常。
+ * 增强 <select data-ds-select>：原生 select 保留（视觉隐藏）并双向同步，表单提交与 input/change 事件照常。
  * 单选 / 多选（multiple）、占位、说明（option[data-desc]）、图标（option[data-icon]）、分组（optgroup）、
  * 禁用项、搜索（data-search）、清除（data-clearable）、尺寸（data-size）、错误（aria-invalid）、禁用。
- * 程序化改值后调用 Nova.select.refresh(el)；增删 option、改 disabled 会自动同步。
+ * 程序化改值后调用 DomSprig.select.refresh(el)；增删 option、改 disabled 会自动同步。
  */
 (() => {
-  const { Nova } = window;
-  const { h } = Nova;
+  const { DomSprig } = window;
+  const { h } = DomSprig;
 
   const DEFAULTS = {
     placeholder: '',
@@ -25,20 +25,20 @@
   const labelOf = (o) => (o.label || o.textContent || '').trim();
   const isPlaceholder = (o) => o.value === '';
 
-  Nova.define('select', 'select[data-nv-select]', (sel) => {
-    const id = Nova.uid('nv-select');
+  DomSprig.define('select', 'select[data-ds-select]', (sel) => {
+    const id = DomSprig.uid('ds-select');
     const listId = `${id}-list`;
-    let opt = Nova.opts(sel, DEFAULTS);
+    let opt = DomSprig.opts(sel, DEFAULTS);
     let multiple = sel.multiple;
 
     /* —— 触发器 —— */
-    const valueBox = h('span', { class: 'nv-select-value', id: `${id}-value` });
-    const clearBtn = h('span', { class: 'nv-control-btn nv-select-clear', 'aria-hidden': 'true', html: Nova.icon('x', { size: 14 }), hidden: true });
-    const arrow = h('span', { class: 'nv-select-arrow', 'aria-hidden': 'true', html: Nova.icon('chevron-down') });
+    const valueBox = h('span', { class: 'ds-select-value', id: `${id}-value` });
+    const clearBtn = h('span', { class: 'ds-control-btn ds-select-clear', 'aria-hidden': 'true', html: DomSprig.icon('x', { size: 14 }), hidden: true });
+    const arrow = h('span', { class: 'ds-select-arrow', 'aria-hidden': 'true', html: DomSprig.icon('chevron-down') });
     const trigger = h('button', {
       type: 'button',
       id: `${id}-trigger`,
-      class: 'nv-control nv-select-trigger',
+      class: 'ds-control ds-select-trigger',
       role: 'combobox',
       'aria-haspopup': 'listbox',
       'aria-expanded': 'false',
@@ -47,7 +47,7 @@
 
     // 可访问名称 = 标签 + 当前值（aria-labelledby 引用自身时取自身的 aria-label）
     const labels = [...(sel.labels || [])];
-    labels.forEach((l) => { if (!l.id) l.id = Nova.uid('nv-label'); });
+    labels.forEach((l) => { if (!l.id) l.id = DomSprig.uid('ds-label'); });
     const ownLabel = sel.getAttribute('aria-label');
     if (ownLabel) trigger.setAttribute('aria-label', ownLabel);
     const nameIds = labels.length ? labels.map((l) => l.id) : ownLabel ? [trigger.id] : [];
@@ -56,7 +56,7 @@
 
     const prevTabIndex = sel.getAttribute('tabindex');
     sel.after(trigger);
-    sel.classList.add('nv-select-native');
+    sel.classList.add('ds-select-native');
     sel.setAttribute('tabindex', '-1');
     sel.setAttribute('aria-hidden', 'true');
 
@@ -71,7 +71,7 @@
     let suppressClick = false;
 
     const activeTargets = () => [trigger, searchInput].filter(Boolean);
-    const nav = Nova.roving(() => (list ? list.querySelectorAll('[role="option"]') : []), {
+    const nav = DomSprig.roving(() => (list ? list.querySelectorAll('[role="option"]') : []), {
       onChange(el) {
         for (const t of activeTargets()) {
           if (el) t.setAttribute('aria-activedescendant', el.id);
@@ -92,27 +92,27 @@
       const list = chosen();
       const parts = [];
       if (!list.length) {
-        parts.push(h('span', { class: 'nv-select-placeholder' }, placeholderText()));
+        parts.push(h('span', { class: 'ds-select-placeholder' }, placeholderText()));
       } else if (!multiple) {
         const o = list[0];
-        const icon = o.dataset.icon && Nova.icon(o.dataset.icon);
-        if (icon) parts.push(h('span', { class: 'nv-select-icon', html: icon }));
-        parts.push(h('span', { class: 'nv-select-label', title: labelOf(o) }, labelOf(o)));
+        const icon = o.dataset.icon && DomSprig.icon(o.dataset.icon);
+        if (icon) parts.push(h('span', { class: 'ds-select-icon', html: icon }));
+        parts.push(h('span', { class: 'ds-select-label', title: labelOf(o) }, labelOf(o)));
       } else {
         const max = opt.maxTags > 0 ? opt.maxTags : Infinity;
         list.slice(0, max).forEach((o) => {
           const locked = o.disabled || (o.parentElement && o.parentElement.disabled);
-          parts.push(h('span', { class: 'nv-select-tag', title: labelOf(o) },
-            h('span', { class: 'nv-select-tag-text' }, labelOf(o)),
+          parts.push(h('span', { class: 'ds-select-tag', title: labelOf(o) },
+            h('span', { class: 'ds-select-tag-text' }, labelOf(o)),
             !locked && !trigger.disabled && h('span', {
-              class: 'nv-select-tag-remove',
+              class: 'ds-select-tag-remove',
               'aria-hidden': 'true',
               title: `${opt.removeText} ${labelOf(o)}`,
               'data-index': o.index,
-              html: Nova.icon('x', { size: 12, stroke: 2.5 }),
+              html: DomSprig.icon('x', { size: 12, stroke: 2.5 }),
             })));
         });
-        if (list.length > max) parts.push(h('span', { class: 'nv-select-tag', 'data-more': '' }, `+${list.length - max}`));
+        if (list.length > max) parts.push(h('span', { class: 'ds-select-tag', 'data-more': '' }, `+${list.length - max}`));
       }
       valueBox.replaceChildren(...parts);
       trigger.toggleAttribute('data-multiple', multiple);
@@ -122,7 +122,7 @@
     }
 
     function sync() {
-      opt = Nova.opts(sel, DEFAULTS);
+      opt = DomSprig.opts(sel, DEFAULTS);
       const wasMultiple = multiple;
       multiple = sel.multiple;
       trigger.disabled = sel.matches(':disabled');
@@ -144,20 +144,20 @@
       if (isPlaceholder(o) || o.hidden) return null;
       const label = labelOf(o);
       const disabled = o.disabled || groupDisabled;
-      const icon = o.dataset.icon && Nova.icon(o.dataset.icon);
+      const icon = o.dataset.icon && DomSprig.icon(o.dataset.icon);
       const el = h('div', {
-        class: 'nv-item nv-select-option',
+        class: 'ds-item ds-select-option',
         role: 'option',
         id: `${id}-opt-${o.index}`,
         'aria-selected': String(o.selected),
         'aria-disabled': disabled ? 'true' : null,
         'data-text': label,
       },
-        multiple && h('span', { class: 'nv-select-checkbox', 'aria-hidden': 'true', html: Nova.icon('check', { size: 12, stroke: 3 }) }),
-        icon && h('span', { class: 'nv-item-icon', html: icon }),
-        h('span', { class: 'nv-item-label', title: label }, label),
-        o.dataset.desc && h('span', { class: 'nv-item-desc' }, o.dataset.desc),
-        !multiple && h('span', { class: 'nv-item-check', 'aria-hidden': 'true', html: Nova.icon('check') }));
+        multiple && h('span', { class: 'ds-select-checkbox', 'aria-hidden': 'true', html: DomSprig.icon('check', { size: 12, stroke: 3 }) }),
+        icon && h('span', { class: 'ds-item-icon', html: icon }),
+        h('span', { class: 'ds-item-label', title: label }, label),
+        o.dataset.desc && h('span', { class: 'ds-item-desc' }, o.dataset.desc),
+        !multiple && h('span', { class: 'ds-item-check', 'aria-hidden': 'true', html: DomSprig.icon('check') }));
       itemMap.set(el, o);
       return el;
     }
@@ -168,11 +168,11 @@
       const nodes = [];
       for (const child of sel.children) {
         if (child.tagName === 'OPTGROUP') {
-          const gid = Nova.uid('nv-select-group');
+          const gid = DomSprig.uid('ds-select-group');
           const items = [...child.children].filter((c) => c.tagName === 'OPTION').map((o) => makeItem(o, child.disabled)).filter(Boolean);
           if (!items.length) continue;
-          nodes.push(h('div', { class: 'nv-select-group', role: 'group', 'aria-labelledby': gid },
-            h('div', { class: 'nv-panel-label', id: gid, role: 'presentation' }, child.label), items));
+          nodes.push(h('div', { class: 'ds-select-group', role: 'group', 'aria-labelledby': gid },
+            h('div', { class: 'ds-panel-label', id: gid, role: 'presentation' }, child.label), items));
         } else if (child.tagName === 'OPTION') {
           const el = makeItem(child, false);
           if (el) nodes.push(el);
@@ -196,7 +196,7 @@
         const hay = `${labelOf(o)} ${o.dataset.desc || ''} ${o.value}`.toLowerCase();
         el.hidden = !!q && !hay.includes(q);
       }
-      list.querySelectorAll('.nv-select-group').forEach((g) => {
+      list.querySelectorAll('.ds-select-group').forEach((g) => {
         g.hidden = ![...g.querySelectorAll('[role="option"]')].some((x) => !x.hidden);
       });
       updateEmpty();
@@ -204,12 +204,12 @@
       floating && floating.update();
     }
     function build() {
-      panel = h('div', { class: 'nv-panel nv-select-panel', 'data-size': opt.size || null });
+      panel = h('div', { class: 'ds-panel ds-select-panel', 'data-size': opt.size || null });
       searchInput = null;
       if (opt.search) {
         searchInput = h('input', {
           type: 'text',
-          class: 'nv-select-search-input',
+          class: 'ds-select-search-input',
           role: 'combobox',
           'aria-autocomplete': 'list',
           'aria-expanded': 'true',
@@ -221,18 +221,18 @@
         });
         searchInput.addEventListener('input', () => filter());
         searchInput.addEventListener('keydown', (e) => onOpenKey(e, true));
-        panel.append(h('div', { class: 'nv-select-search' },
-          h('span', { class: 'nv-select-search-icon', 'aria-hidden': 'true', html: Nova.icon('search') }), searchInput));
+        panel.append(h('div', { class: 'ds-select-search' },
+          h('span', { class: 'ds-select-search-icon', 'aria-hidden': 'true', html: DomSprig.icon('search') }), searchInput));
       }
       list = h('div', {
-        class: 'nv-select-list nv-scroll',
+        class: 'ds-select-list ds-scroll',
         role: 'listbox',
         id: listId,
         tabindex: '-1',
         'aria-labelledby': nameIds.length ? nameIds.join(' ') : null,
         'aria-multiselectable': multiple ? 'true' : null,
       });
-      empty = h('div', { class: 'nv-panel-empty nv-select-empty' });
+      empty = h('div', { class: 'ds-panel-empty ds-select-empty' });
       panel.append(list, empty);
       rebuildList();
       // 保持焦点在触发器 / 搜索框，点击选项不抢焦点
@@ -256,7 +256,7 @@
         offset: 6,
         onDismiss: (reason) => close({ restoreFocus: reason === 'escape' }),
       };
-      floating = Nova.floating(panel, trigger, floatOpts);
+      floating = DomSprig.floating(panel, trigger, floatOpts);
       // 记住首次展开的方向：搜索过滤导致高度变化时不来回跳
       floatOpts.placement = `${panel.dataset.side || 'bottom'}-${opt.placement.split('-')[1] || 'start'}`;
       trigger.setAttribute('aria-expanded', 'true');
@@ -268,7 +268,7 @@
         searchInput.focus({ preventScroll: true });
         if (char) { searchInput.value = char; filter(); }
       } else if (char) nav.type(char);
-      Nova.emit(sel, 'nv:open');
+      DomSprig.emit(sel, 'ds:open');
     }
     function close({ restoreFocus = false } = {}) {
       if (!floating) return;
@@ -278,7 +278,7 @@
       floating = null;
       trigger.setAttribute('aria-expanded', 'false');
       if (restoreFocus || focusInside) trigger.focus({ preventScroll: true });
-      Nova.emit(sel, 'nv:close');
+      DomSprig.emit(sel, 'ds:close');
     }
     const toggle = () => (floating ? close() : open());
 
@@ -377,9 +377,9 @@
     });
     trigger.addEventListener('click', (e) => {
       if (suppressClick) { suppressClick = false; return; }
-      const rm = e.target.closest('.nv-select-tag-remove');
+      const rm = e.target.closest('.ds-select-tag-remove');
       if (rm) { removeOption(sel.options[Number(rm.dataset.index)]); return; }
-      if (e.target.closest('.nv-select-clear')) { clear(); return; }
+      if (e.target.closest('.ds-select-clear')) { clear(); return; }
       toggle();
     });
 
@@ -418,7 +418,7 @@
         sel.removeEventListener('change', onNativeChange);
         form && form.removeEventListener('reset', onReset);
         trigger.remove();
-        sel.classList.remove('nv-select-native');
+        sel.classList.remove('ds-select-native');
         sel.removeAttribute('aria-hidden');
         if (prevTabIndex == null) sel.removeAttribute('tabindex');
         else sel.setAttribute('tabindex', prevTabIndex);
@@ -426,8 +426,8 @@
     };
   });
 
-  const inst = (el) => Nova.get(el, 'select');
-  Nova.select = {
+  const inst = (el) => DomSprig.get(el, 'select');
+  DomSprig.select = {
     /** 程序化修改 select 的值 / 选项后调用，同步触发器与面板 */
     refresh: (el) => inst(el) && inst(el).refresh(),
     open: (el) => inst(el) && inst(el).open(),

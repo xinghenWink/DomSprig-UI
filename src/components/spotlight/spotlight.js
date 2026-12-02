@@ -1,10 +1,10 @@
 /* DomSprig-UI · Spotlight
- * - 单张 .nv-spotlight：监听自身指针。
- * - .nv-spotlight-group：监听容器，一帧内先批量读取所有卡片位置、再批量写入 --_x/--_y，避免读写交错导致布局抖动。
+ * - 单张 .ds-spotlight：监听自身指针。
+ * - .ds-spotlight-group：监听容器，一帧内先批量读取所有卡片位置、再批量写入 --_x/--_y，避免读写交错导致布局抖动。
  * - 指针移动与滚动都用 rAF 合并为每帧一次。
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
 
   function bind(root, getCards) {
     let raf = 0;
@@ -50,12 +50,12 @@
     };
   }
 
-  Nova.define('spotlight', '.nv-spotlight', (el) => {
-    if (el.closest('.nv-spotlight-group')) return {}; // 由所在分组统一驱动
+  DomSprig.define('spotlight', '.ds-spotlight', (el) => {
+    if (el.closest('.ds-spotlight-group')) return {}; // 由所在分组统一驱动
     return { destroy: bind(el, () => [el]) };
   });
 
-  Nova.define('spotlight-group', '.nv-spotlight-group', (el) => ({
-    destroy: bind(el, () => [...el.querySelectorAll('.nv-spotlight')]),
+  DomSprig.define('spotlight-group', '.ds-spotlight-group', (el) => ({
+    destroy: bind(el, () => [...el.querySelectorAll('.ds-spotlight')]),
   }));
 })();

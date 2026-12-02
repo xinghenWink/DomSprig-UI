@@ -1,21 +1,21 @@
-// Tag：关闭按钮生成与 aria-label、nv:close 可取消、关闭后焦点转移、hide 模式、可选标签组多选/单选/必选、Nova.tag API
+// Tag：关闭按钮生成与 aria-label、ds:close 可取消、关闭后焦点转移、hide 模式、可选标签组多选/单选/必选、DomSprig.tag API
 export default async ({ page, assert, sleep }) => {
-  const live = (sel) => page.$eval(sel, (g) => [...g.querySelectorAll('.nv-tag')].filter((t) => !t.hidden && t.isConnected && t.dataset.state !== 'closed').map((t) => { const c = t.cloneNode(true); c.querySelectorAll('.nv-avatar, .nv-tag-close').forEach((n) => n.remove()); return c.textContent.trim(); }));
+  const live = (sel) => page.$eval(sel, (g) => [...g.querySelectorAll('.ds-tag')].filter((t) => !t.hidden && t.isConnected && t.dataset.state !== 'closed').map((t) => { const c = t.cloneNode(true); c.querySelectorAll('.ds-avatar, .ds-tag-close').forEach((n) => n.remove()); return c.textContent.trim(); }));
 
   // —— 关闭按钮 —— //
-  const btns = await page.$$eval('#tag-close-demo .nv-tag-close', (b) => b.map((x) => x.getAttribute('aria-label')));
+  const btns = await page.$$eval('#tag-close-demo .ds-tag-close', (b) => b.map((x) => x.getAttribute('aria-label')));
   assert.equal(btns.length, 5, '每个 data-closable 标签都有关闭按钮');
   assert.equal(btns[0], '移除 设计系统', '关闭按钮 aria-label');
   assert.equal(btns[3], '移除 周屿', '头像文字不进 aria-label');
 
-  await page.click('#tag-close-demo .nv-tag:nth-child(2) .nv-tag-close');
+  await page.click('#tag-close-demo .ds-tag:nth-child(2) .ds-tag-close');
   await sleep(400);
   assert.equal((await live('#tag-close-demo')).join('|'), '设计系统|国际化|周屿|不可删除', '点击关闭移除标签');
-  assert.equal(await page.$eval('#tag-close-log', (el) => el.textContent), 'nv:close → 组件库', 'nv:close 带 value');
+  assert.equal(await page.$eval('#tag-close-log', (el) => el.textContent), 'ds:close → 组件库', 'ds:close 带 value');
   const focus = await page.evaluate(() => document.activeElement.getAttribute('aria-label'));
   assert.equal(focus, '移除 国际化', '关闭后焦点移到相邻标签的关闭按钮');
 
-  await page.click('#tag-close-demo .nv-tag[data-locked] .nv-tag-close');
+  await page.click('#tag-close-demo .ds-tag[data-locked] .ds-tag-close');
   await sleep(400);
   assert((await live('#tag-close-demo')).includes('不可删除'), 'preventDefault 阻止关闭');
   assert.equal(await page.$eval('#tag-close-log', (el) => el.textContent), '已阻止关闭：不可删除', '阻止时日志');
@@ -23,25 +23,25 @@ export default async ({ page, assert, sleep }) => {
   // —— hide 模式与 API —— //
   const hide = await page.evaluate(async () => {
     const t = document.createElement('span');
-    t.className = 'nv-tag';
+    t.className = 'ds-tag';
     t.dataset.closable = 'hide';
     t.textContent = '临时';
     document.getElementById('tag-close-demo').append(t);
-    Nova.init(t);
-    t.querySelector('.nv-tag-close').click();
+    DomSprig.init(t);
+    t.querySelector('.ds-tag-close').click();
     await new Promise((r) => setTimeout(r, 400));
     return { connected: t.isConnected, hidden: t.hidden || getComputedStyle(t).display === 'none' };
   });
   assert(hide.connected && hide.hidden, 'data-closable="hide" 只隐藏不移除');
 
   // —— 多选组 —— //
-  const pressed = (sel) => page.$eval(sel, (g) => [...g.querySelectorAll('.nv-tag[aria-pressed="true"]')].map((t) => t.dataset.value));
+  const pressed = (sel) => page.$eval(sel, (g) => [...g.querySelectorAll('.ds-tag[aria-pressed="true"]')].map((t) => t.dataset.value));
   await page.click('#tag-filter [data-value="vue"]');
   await page.click('#tag-filter [data-value="svelte"]');
   await page.click('#tag-filter [data-value="react"]');
   await sleep(50);
   assert.equal((await pressed('#tag-filter')).join(','), 'vue,svelte', '多选切换');
-  assert.equal(await page.$eval('#tag-filter-log', (el) => el.textContent), 'value: ["vue","svelte"]', '组派发 nv:change');
+  assert.equal(await page.$eval('#tag-filter-log', (el) => el.textContent), 'value: ["vue","svelte"]', '组派发 ds:change');
   await page.$eval('#tag-filter [data-value="angular"]', (b) => b.click());
   assert(!(await pressed('#tag-filter')).includes('angular'), '禁用标签不可选');
   await page.focus('#tag-filter [data-value="solid"]');
@@ -60,7 +60,7 @@ export default async ({ page, assert, sleep }) => {
 
   // —— group.value 读写 —— //
   const v = await page.evaluate(() => {
-    const g = Nova.get(document.getElementById('tag-filter'), 'tag-group');
+    const g = DomSprig.get(document.getElementById('tag-filter'), 'tag-group');
     g.value = ['react', 'solid'];
     const pressedNow = [...document.querySelectorAll('#tag-filter [aria-pressed="true"]')].map((t) => t.dataset.value).join(',');
     return { read: g.value.join(','), pressedNow };
@@ -70,10 +70,10 @@ export default async ({ page, assert, sleep }) => {
 
   const tog = await page.evaluate(() => {
     const t = document.querySelector('#tag-filter [data-value="vue"]');
-    Nova.tag.toggle(t, true);
+    DomSprig.tag.toggle(t, true);
     const a = t.getAttribute('aria-pressed');
-    Nova.tag.toggle(t);
+    DomSprig.tag.toggle(t);
     return a + ',' + t.getAttribute('aria-pressed');
   });
-  assert.equal(tog, 'true,false', 'Nova.tag.toggle');
+  assert.equal(tog, 'true,false', 'DomSprig.tag.toggle');
 };

@@ -1,31 +1,31 @@
 /* DomSprig-UI · Tabs
- * 作者只写 .nv-tabs > .nv-tabs-list > .nv-tab[data-value] 与 .nv-tab-panel[data-value]；
+ * 作者只写 .ds-tabs > .ds-tabs-list > .ds-tab[data-value] 与 .ds-tab-panel[data-value]；
  * 本文件补齐 role / id / aria-*、滑动指示器、WAI-ARIA APG 键盘、溢出渐隐与面板淡入。
  *
- * 配置（写在 .nv-tabs 上）：data-value 初始值 · data-activation="manual" 手动激活 · data-orientation="vertical"
- * 事件：nv:change { value, previous, tab, panel }
- * 实例：Nova.get(el, 'tabs') → { select(value, { focus }), value, refresh(), destroy() }
+ * 配置（写在 .ds-tabs 上）：data-value 初始值 · data-activation="manual" 手动激活 · data-orientation="vertical"
+ * 事件：ds:change { value, previous, tab, panel }
+ * 实例：DomSprig.get(el, 'tabs') → { select(value, { focus }), value, refresh(), destroy() }
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
 
-  Nova.icons.send = Nova.icons.send || '<path d="M21.5 2.5 10.5 13.5M21.5 2.5l-7 19-4-8-8-4z"/>';
+  DomSprig.icons.send = DomSprig.icons.send || '<path d="M21.5 2.5 10.5 13.5M21.5 2.5l-7 19-4-8-8-4z"/>';
 
   const isDisabled = (t) => t.disabled || t.getAttribute('aria-disabled') === 'true';
 
-  Nova.define('tabs', '.nv-tabs', (root) => {
-    const list = root.querySelector(':scope > .nv-tabs-list');
+  DomSprig.define('tabs', '.ds-tabs', (root) => {
+    const list = root.querySelector(':scope > .ds-tabs-list');
     if (!list) return {};
-    const o = Nova.opts(root, { value: '', activation: 'auto' });
+    const o = DomSprig.opts(root, { value: '', activation: 'auto' });
     const ac = new AbortController();
     const on = (el, type, fn, opt) => el.addEventListener(type, fn, { signal: ac.signal, ...opt });
 
-    const indicator = Nova.h('span', { class: 'nv-tabs-indicator', 'aria-hidden': 'true' });
+    const indicator = DomSprig.h('span', { class: 'ds-tabs-indicator', 'aria-hidden': 'true' });
     list.prepend(indicator);
     list.setAttribute('role', 'tablist');
 
-    const tabs = () => [...list.querySelectorAll(':scope > .nv-tab')];
-    const panels = () => [...root.querySelectorAll(':scope > .nv-tab-panel')];
+    const tabs = () => [...list.querySelectorAll(':scope > .ds-tab')];
+    const panels = () => [...root.querySelectorAll(':scope > .ds-tab-panel')];
     const vertical = () => root.dataset.orientation === 'vertical';
     const rtl = () => getComputedStyle(list).direction === 'rtl';
     const find = (value) => tabs().find((t) => t.dataset.value === String(value));
@@ -41,10 +41,10 @@
         const panel = ps.find((p, j) => (p.dataset.value ?? String(j)) === tab.dataset.value);
         tab.setAttribute('role', 'tab');
         if (tab.tagName === 'BUTTON' && !tab.hasAttribute('type')) tab.type = 'button';
-        if (!tab.id) tab.id = Nova.uid('nv-tab');
+        if (!tab.id) tab.id = DomSprig.uid('ds-tab');
         if (!tab.hasAttribute('aria-selected')) tab.setAttribute('aria-selected', 'false');
         if (panel) {
-          if (!panel.id) panel.id = Nova.uid('nv-tabpanel');
+          if (!panel.id) panel.id = DomSprig.uid('ds-tabpanel');
           panel.setAttribute('role', 'tabpanel');
           panel.setAttribute('aria-labelledby', tab.id);
           if (!panel.hasAttribute('tabindex')) panel.tabIndex = 0;
@@ -95,11 +95,11 @@
       let to = null;
       if (left - pad < list.scrollLeft) to = left - pad;
       else if (right + pad > list.scrollLeft + list.clientWidth) to = right + pad - list.clientWidth;
-      if (to != null) list.scrollTo({ left: Math.max(0, to), behavior: smooth && !Nova.reducedMotion() ? 'smooth' : 'auto' });
+      if (to != null) list.scrollTo({ left: Math.max(0, to), behavior: smooth && !DomSprig.reducedMotion() ? 'smooth' : 'auto' });
     }
 
     function enter(panel) {
-      if (Nova.reducedMotion()) return;
+      if (DomSprig.reducedMotion()) return;
       panel.removeAttribute('data-enter');
       void panel.offsetWidth;
       panel.setAttribute('data-enter', '');
@@ -135,13 +135,13 @@
       place();
       reveal(tab, previous != null);
       if (focus) tab.focus({ preventScroll: true });
-      if (changed && previous != null && !silent) Nova.emit(root, 'nv:change', { value: current, previous, tab, panel });
+      if (changed && previous != null && !silent) DomSprig.emit(root, 'ds:change', { value: current, previous, tab, panel });
       return true;
     }
 
     /* —— 鼠标 —— */
     on(list, 'click', (e) => {
-      const tab = e.target.closest('.nv-tab');
+      const tab = e.target.closest('.ds-tab');
       if (!tab || tab.parentElement !== list || isDisabled(tab)) return;
       select(tab.dataset.value);
     });
@@ -149,7 +149,7 @@
     /* —— 键盘（APG Tabs）：方向键在标签间移动并循环，Home/End 到首尾；
      *   自动激活：聚焦即切换；手动激活：Enter / Space 才切换 —— */
     on(list, 'keydown', (e) => {
-      const tab = e.target.closest('.nv-tab');
+      const tab = e.target.closest('.ds-tab');
       if (!tab || tab.parentElement !== list || e.altKey || e.ctrlKey || e.metaKey) return;
       const all = tabs();
       const enabled = all.filter((t) => !isDisabled(t));
@@ -195,7 +195,7 @@
 
     /* —— 动态增删标签/面板 —— */
     const mo = new MutationObserver((records) => {
-      if (!records.some((r) => [...r.addedNodes, ...r.removedNodes].some((n) => n.nodeType === 1 && n.matches('.nv-tab, .nv-tab-panel')))) return;
+      if (!records.some((r) => [...r.addedNodes, ...r.removedNodes].some((n) => n.nodeType === 1 && n.matches('.ds-tab, .ds-tab-panel')))) return;
       refresh();
     });
     mo.observe(list, { childList: true });
@@ -228,9 +228,9 @@
     };
   });
 
-  /** 命令式：Nova.tabs.select('#settings-tabs', 'billing') */
-  Nova.tabs = {
-    select: (el, value, opts) => { const inst = Nova.get(el, 'tabs'); return inst ? inst.select(value, opts) : false; },
-    value: (el) => { const inst = Nova.get(el, 'tabs'); return inst ? inst.value : null; },
+  /** 命令式：DomSprig.tabs.select('#settings-tabs', 'billing') */
+  DomSprig.tabs = {
+    select: (el, value, opts) => { const inst = DomSprig.get(el, 'tabs'); return inst ? inst.select(value, opts) : false; },
+    value: (el) => { const inst = DomSprig.get(el, 'tabs'); return inst ? inst.value : null; },
   };
 })();

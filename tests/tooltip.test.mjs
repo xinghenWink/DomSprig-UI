@@ -3,7 +3,7 @@ export default async ({ page, assert, sleep }) => {
   // 准备固定位置的测试目标，避免依赖文档示例布局
   await page.evaluate(() => {
     const mk = (id, attrs, style) => {
-      const b = Nova.h('button', { id, type: 'button', ...attrs, style: { position: 'fixed', width: '80px', height: '32px', ...style } }, id);
+      const b = DomSprig.h('button', { id, type: 'button', ...attrs, style: { position: 'fixed', width: '80px', height: '32px', ...style } }, id);
       document.body.append(b);
       return b;
     };
@@ -13,14 +13,14 @@ export default async ({ page, assert, sleep }) => {
     mk('t-left', { 'data-tip': '贴左边，应翻到右侧', 'data-tip-placement': 'left' }, { left: '2px', top: '500px' });
     mk('t-zero', { 'data-tip': '立即', 'data-tip-delay': '0' }, { left: '700px', top: '300px' });
     mk('t-xss', { 'data-tip': '<img src=x onerror="window.__xss=1">' }, { left: '800px', top: '300px' });
-    const long = Nova.h('span', { id: 't-trunc', class: 'nv-tip-truncate', tabindex: '0', 'data-tip-overflow': '', style: { position: 'fixed', left: '300px', top: '420px', width: '120px' } },
+    const long = DomSprig.h('span', { id: 't-trunc', class: 'ds-tip-truncate', tabindex: '0', 'data-tip-overflow': '', style: { position: 'fixed', left: '300px', top: '420px', width: '120px' } },
       '一段很长很长很长很长很长很长的文件名称.pdf');
-    const short = Nova.h('span', { id: 't-short', class: 'nv-tip-truncate', tabindex: '0', 'data-tip-overflow': '', style: { position: 'fixed', left: '300px', top: '460px', width: '200px' } }, '短文本');
+    const short = DomSprig.h('span', { id: 't-short', class: 'ds-tip-truncate', tabindex: '0', 'data-tip-overflow': '', style: { position: 'fixed', left: '300px', top: '460px', width: '200px' } }, '短文本');
     document.body.append(long, short);
   });
   const state = () => page.evaluate(() => {
-    const n = document.getElementById('nv-tooltip');
-    return n ? { hidden: n.hidden, state: n.dataset.state, text: n.textContent, side: n.dataset.side, count: document.querySelectorAll('.nv-tooltip').length } : null;
+    const n = document.getElementById('ds-tooltip');
+    return n ? { hidden: n.hidden, state: n.dataset.state, text: n.textContent, side: n.dataset.side, count: document.querySelectorAll('.ds-tooltip').length } : null;
   });
   const center = (id) => page.evaluate((i) => { const r = document.getElementById(i).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, id);
   const hoverId = async (id) => { const c = await center(id); await page.mouse.move(c.x, c.y); };
@@ -35,22 +35,22 @@ export default async ({ page, assert, sleep }) => {
   assert(await visibleNow(), '300ms 后显示');
   assert.equal(s.text, '提示 A', '内容来自 data-tip');
   const aria = await page.evaluate(() => ({
-    role: document.getElementById('nv-tooltip').getAttribute('role'),
-    ignore: document.getElementById('nv-tooltip').hasAttribute('data-nv-layer-ignore'),
-    pe: getComputedStyle(document.getElementById('nv-tooltip')).pointerEvents,
+    role: document.getElementById('ds-tooltip').getAttribute('role'),
+    ignore: document.getElementById('ds-tooltip').hasAttribute('data-ds-layer-ignore'),
+    pe: getComputedStyle(document.getElementById('ds-tooltip')).pointerEvents,
     desc: document.getElementById('t-a').getAttribute('aria-describedby'),
   }));
   assert.equal(aria.role, 'tooltip', 'role=tooltip');
-  assert(aria.ignore, '提示节点带 data-nv-layer-ignore');
+  assert(aria.ignore, '提示节点带 data-ds-layer-ignore');
   assert.equal(aria.pe, 'none', 'pointer-events:none');
-  assert.equal(aria.desc, 'keep-me nv-tooltip', '追加 aria-describedby 并保留原值');
+  assert.equal(aria.desc, 'keep-me ds-tooltip', '追加 aria-describedby 并保留原值');
 
   // 箭头指向锚点中心
   const arrow = await page.evaluate(() => {
-    const n = document.getElementById('nv-tooltip');
+    const n = document.getElementById('ds-tooltip');
     const r = n.getBoundingClientRect();
     const a = document.getElementById('t-a').getBoundingClientRect();
-    return { arrowX: r.left + parseFloat(n.style.getPropertyValue('--nv-arrow-x')), cx: a.left + a.width / 2, side: n.dataset.side, below: r.bottom <= a.top };
+    return { arrowX: r.left + parseFloat(n.style.getPropertyValue('--ds-arrow-x')), cx: a.left + a.width / 2, side: n.dataset.side, below: r.bottom <= a.top };
   });
   assert.equal(arrow.side, 'top', '默认在上方');
   assert(arrow.below, '提示在元素上方');
@@ -64,7 +64,7 @@ export default async ({ page, assert, sleep }) => {
   assert.equal(s.text, '标题 B提示 B', '标题 + 描述');
   assert.equal(s.count, 1, '全页只有一个提示节点');
   assert.equal(await page.evaluate(() => document.getElementById('t-a').getAttribute('aria-describedby')), 'keep-me', '离开后恢复原 aria-describedby');
-  assert(await page.evaluate(() => !!document.querySelector('#nv-tooltip .nv-tooltip-title')), '标题节点');
+  assert(await page.evaluate(() => !!document.querySelector('#ds-tooltip .ds-tooltip-title')), '标题节点');
 
   // 3. 移出立即隐藏
   await page.mouse.move(1000, 700);
@@ -86,7 +86,7 @@ export default async ({ page, assert, sleep }) => {
   // 5. Esc：只关提示，不连带关闭下层浮层
   await page.evaluate(() => {
     window.__dismissed = 0;
-    window.__pop = Nova.layer.push({ el: document.createElement('div'), onDismiss: () => { window.__dismissed++; } });
+    window.__pop = DomSprig.layer.push({ el: document.createElement('div'), onDismiss: () => { window.__dismissed++; } });
   });
   await page.keyboard.press('Escape');
   await sleep(20);
@@ -114,13 +114,13 @@ export default async ({ page, assert, sleep }) => {
   // 7. 滚动立即隐藏
   await page.mouse.move(1000, 700);
   await sleep(600);
-  await page.evaluate(() => Nova.tooltip.show('#t-a'));
-  assert(await visibleNow(), 'Nova.tooltip.show 立即显示');
+  await page.evaluate(() => DomSprig.tooltip.show('#t-a'));
+  assert(await visibleNow(), 'DomSprig.tooltip.show 立即显示');
   await page.evaluate(() => window.dispatchEvent(new Event('scroll')));
   await sleep(20);
   assert.equal((await state()).state, 'closed', '滚动时隐藏');
   // 缩放
-  await page.evaluate(() => Nova.tooltip.show('#t-a'));
+  await page.evaluate(() => DomSprig.tooltip.show('#t-a'));
   await page.evaluate(() => window.dispatchEvent(new Event('resize')));
   await sleep(20);
   assert.equal((await state()).state, 'closed', '缩放时隐藏');
@@ -132,36 +132,36 @@ export default async ({ page, assert, sleep }) => {
   assert(!(await visibleNow()), '聚焦同样有延迟');
   await sleep(250);
   assert(await visibleNow(), '键盘聚焦后显示');
-  assert(await page.evaluate(() => document.getElementById('t-b').getAttribute('aria-describedby') === 'nv-tooltip'), '聚焦时关联描述');
+  assert(await page.evaluate(() => document.getElementById('t-b').getAttribute('aria-describedby') === 'ds-tooltip'), '聚焦时关联描述');
   await page.evaluate(() => document.getElementById('t-b').blur());
   await sleep(20);
   assert.equal((await state()).state, 'closed', '失焦隐藏');
 
   // 9. 翻转：贴顶部 → 下方；贴左边 → 右侧
   await sleep(600);
-  await page.evaluate(() => Nova.tooltip.show('#t-top'));
+  await page.evaluate(() => DomSprig.tooltip.show('#t-top'));
   s = await state();
   assert.equal(s.side, 'bottom', `贴顶部时翻到下方（${s.side}）`);
-  await page.evaluate(() => Nova.tooltip.show('#t-left'));
+  await page.evaluate(() => DomSprig.tooltip.show('#t-left'));
   s = await state();
   assert.equal(s.side, 'right', `贴左边时翻到右侧（${s.side}）`);
-  const inView = await page.evaluate(() => { const r = document.getElementById('nv-tooltip').getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth; });
+  const inView = await page.evaluate(() => { const r = document.getElementById('ds-tooltip').getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth; });
   assert(inView, '提示在视口内');
-  await page.evaluate(() => Nova.tooltip.hide());
+  await page.evaluate(() => DomSprig.tooltip.hide());
 
   // 10. data-tip-overflow：只在截断时显示
   await sleep(600);
-  await page.evaluate(() => Nova.tooltip.show('#t-short'));
+  await page.evaluate(() => DomSprig.tooltip.show('#t-short'));
   assert(!(await visibleNow()), '未截断时不显示');
-  await page.evaluate(() => Nova.tooltip.show('#t-trunc'));
+  await page.evaluate(() => DomSprig.tooltip.show('#t-trunc'));
   s = await state();
   assert(await visibleNow(), '截断时显示');
   assert.equal(s.text, '一段很长很长很长很长很长很长的文件名称.pdf', '内容取完整原文');
-  await page.evaluate(() => Nova.tooltip.hide());
+  await page.evaluate(() => DomSprig.tooltip.hide());
 
   // 11. 安全：data-tip 按纯文本渲染
-  await page.evaluate(() => Nova.tooltip.show('#t-xss'));
-  const xss = await page.evaluate(() => ({ img: !!document.querySelector('#nv-tooltip img'), flag: window.__xss }));
+  await page.evaluate(() => DomSprig.tooltip.show('#t-xss'));
+  const xss = await page.evaluate(() => ({ img: !!document.querySelector('#ds-tooltip img'), flag: window.__xss }));
   assert(!xss.img && !xss.flag, '不解析 HTML');
 
   // 12. 目标被移除时自动隐藏
@@ -169,6 +169,6 @@ export default async ({ page, assert, sleep }) => {
   await sleep(50);
   assert.equal((await state()).state, 'closed', '目标移除后隐藏');
 
-  // 13. 辅助类：.nv-tip-icon 自动填充图标
-  assert(await page.evaluate(() => !!document.querySelector('.nv-tip-icon svg')), 'nv-tip-icon 填充图标');
+  // 13. 辅助类：.ds-tip-icon 自动填充图标
+  assert(await page.evaluate(() => !!document.querySelector('.ds-tip-icon svg')), 'ds-tip-icon 填充图标');
 };

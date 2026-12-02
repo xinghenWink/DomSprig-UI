@@ -1,14 +1,14 @@
 /* DomSprig-UI · Number Ticker
- * <span data-nv-ticker data-value="12890" data-from="0" data-duration="1600" data-decimals="0" data-prefix="¥" data-suffix="+">
- * - 进入视口（Nova.inView）时开始；计数模式用 rAF，结束即停止；里程表模式只切换 transform（CSS 过渡）。
+ * <span data-ds-ticker data-value="12890" data-from="0" data-duration="1600" data-decimals="0" data-prefix="¥" data-suffix="+">
+ * - 进入视口（DomSprig.inView）时开始；计数模式用 rAF，结束即停止；里程表模式只切换 transform（CSS 过渡）。
  * - 格式化：Intl.NumberFormat（data-locale，默认 zh-CN，千分位；data-notation="compact" 得到「1.3万」）。
- * - 读屏只读 .nv-sr-only 中的终值，动画层 aria-hidden。
+ * - 读屏只读 .ds-sr-only 中的终值，动画层 aria-hidden。
  * - 减少动态：直接显示终值。
- * API：Nova.ticker.set(el, value, { duration })  Nova.ticker.play(el)  Nova.ticker.get(el)
- * 事件：nv:done（detail: { value }）动画结束时派发。
+ * API：DomSprig.ticker.set(el, value, { duration })  DomSprig.ticker.play(el)  DomSprig.ticker.get(el)
+ * 事件：ds:done（detail: { value }）动画结束时派发。
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
   const ROLL = 20; // 里程表每列 0–9 两轮，保证任意两位数字之间都能单向滚动
   const fmtCache = new Map();
   const easeOut = (t) => 1 - Math.pow(1 - t, 4);
@@ -33,12 +33,12 @@
     return Number.isFinite(n) ? n : fallback;
   };
 
-  Nova.define('ticker', '[data-nv-ticker]', (el) => {
-    const o = Nova.opts(el, {
+  DomSprig.define('ticker', '[data-ds-ticker]', (el) => {
+    const o = DomSprig.opts(el, {
       value: NaN, from: 0, duration: 1600, delay: 0, decimals: 0, prefix: '', suffix: '',
       locale: 'zh-CN', grouping: true, notation: 'standard', variant: '',
     });
-    o.decimals = Nova.clamp(Math.round(o.decimals) || 0, 0, 20);
+    o.decimals = DomSprig.clamp(Math.round(o.decimals) || 0, 0, 20);
     const odometer = o.variant === 'odometer';
     const nf = formatter(o);
     const num = (v) => nf.format(v);
@@ -50,11 +50,11 @@
     let raf = 0;
     let doneTimer = 0;
 
-    el.classList.add('nv-ticker');
+    el.classList.add('ds-ticker');
     el.textContent = '';
-    const sr = Nova.h('span', { class: 'nv-sr-only' });
-    const ghost = Nova.h('span', { class: 'nv-ticker-ghost', 'aria-hidden': 'true' });
-    const vis = Nova.h('span', { class: 'nv-ticker-value', 'aria-hidden': 'true' });
+    const sr = DomSprig.h('span', { class: 'ds-sr-only' });
+    const ghost = DomSprig.h('span', { class: 'ds-ticker-ghost', 'aria-hidden': 'true' });
+    const vis = DomSprig.h('span', { class: 'ds-ticker-value', 'aria-hidden': 'true' });
     el.append(sr, ghost, vis);
     el.style.setProperty('--_dur', `${Math.max(0, o.duration)}ms`);
 
@@ -64,13 +64,13 @@
     };
     const finish = () => {
       el.removeAttribute('data-rolling');
-      Nova.emit(el, 'nv:done', { value: target });
+      DomSprig.emit(el, 'ds:done', { value: target });
     };
 
     /* —— 计数模式 —— */
     const count = (from, to, duration) => {
       cancelAnimationFrame(raf);
-      if (Nova.reducedMotion() || duration <= 0 || from === to) {
+      if (DomSprig.reducedMotion() || duration <= 0 || from === to) {
         shown = to;
         vis.textContent = full(to);
         finish();
@@ -100,28 +100,28 @@
       vis.textContent = '';
       cells = [];
       shape = shapeOf(numStr);
-      if (o.prefix) vis.append(Nova.h('span', { class: 'nv-odo-sym' }, o.prefix));
+      if (o.prefix) vis.append(DomSprig.h('span', { class: 'ds-odo-sym' }, o.prefix));
       const fromDigits = fromStr.replace(/\D/g, '');
       const len = numStr.replace(/\D/g, '').length;
       const padded = fromDigits.padStart(len, '0').slice(-len);
       let k = 0;
       for (const ch of numStr) {
-        if (!/\d/.test(ch)) { vis.append(Nova.h('span', { class: 'nv-odo-sym' }, ch)); continue; }
-        const strip = Nova.h('span', { class: 'nv-odo-strip' });
-        for (let i = 0; i < ROLL; i++) strip.append(Nova.h('span', null, String(i % 10)));
-        vis.append(Nova.h('span', { class: 'nv-odo-digit' }, Nova.h('span', { class: 'nv-odo-ghost' }, '0'), strip));
+        if (!/\d/.test(ch)) { vis.append(DomSprig.h('span', { class: 'ds-odo-sym' }, ch)); continue; }
+        const strip = DomSprig.h('span', { class: 'ds-odo-strip' });
+        for (let i = 0; i < ROLL; i++) strip.append(DomSprig.h('span', null, String(i % 10)));
+        vis.append(DomSprig.h('span', { class: 'ds-odo-digit' }, DomSprig.h('span', { class: 'ds-odo-ghost' }, '0'), strip));
         const cell = { strip, idx: 0 };
         place(cell, Number(padded[k++]), true);
         cells.push(cell);
       }
-      if (o.suffix) vis.append(Nova.h('span', { class: 'nv-odo-sym' }, o.suffix));
+      if (o.suffix) vis.append(DomSprig.h('span', { class: 'ds-odo-sym' }, o.suffix));
     };
     const roll = (from, to, { entry = false, duration = o.duration } = {}) => {
       clearTimeout(doneTimer);
       const numStr = num(to);
       if (shapeOf(numStr) !== shape) build(numStr, num(from));
       const digits = numStr.replace(/\D/g, '');
-      const instant = Nova.reducedMotion() || duration <= 0;
+      const instant = DomSprig.reducedMotion() || duration <= 0;
       if (instant) {
         cells.forEach((c, i) => place(c, Number(digits[i]), true));
         shown = to;
@@ -153,13 +153,13 @@
 
     // 初始状态：显示起始值（减少动态时直接显示终值）
     syncFinal();
-    const reduced = Nova.reducedMotion();
+    const reduced = DomSprig.reducedMotion();
     if (odometer) build(num(target), num(reduced ? target : shown));
     else vis.textContent = full(reduced ? target : shown);
     if (reduced) shown = target;
 
     let delayTimer = 0;
-    const stopView = Nova.inView(el, () => {
+    const stopView = DomSprig.inView(el, () => {
       started = true;
       if (reduced) return;
       delayTimer = setTimeout(() => run(shown, target, { entry: true }), Math.max(0, o.delay));
@@ -173,7 +173,7 @@
         target = v;
         syncFinal();
         if (!started) { // 还没进入视口：只更新目标，入场时滚动到新值
-          if (Nova.reducedMotion()) run(v, v, { duration: 0 });
+          if (DomSprig.reducedMotion()) run(v, v, { duration: 0 });
           return;
         }
         clearTimeout(delayTimer);
@@ -197,8 +197,8 @@
     return api;
   });
 
-  const inst = (el) => Nova.get(el, 'ticker');
-  Nova.ticker = {
+  const inst = (el) => DomSprig.get(el, 'ticker');
+  DomSprig.ticker = {
     set: (el, value, opts) => inst(el)?.set(value, opts),
     play: (el) => inst(el)?.play(),
     get: (el) => inst(el)?.value,

@@ -26,7 +26,7 @@
       "name": "badge",
       "title": "Badge 徽标",
       "category": "general",
-      "description": "小号的状态、分类与计数标记。.nv-badge 用于行内文字徽标（soft / solid / outline / surface 四种外观、六种语义色、状态圆点）；.nv-indicator 给图标、按钮、头像加数字或圆点角标，支持 99+、呼吸动效和四个方位。纯 CSS。",
+      "description": "小号的状态、分类与计数标记。.ds-badge 用于行内文字徽标（soft / solid / outline / surface 四种外观、六种语义色、状态圆点）；.ds-indicator 给图标、按钮、头像加数字或圆点角标，支持 99+、呼吸动效和四个方位。纯 CSS。",
       "registryDependencies": [
         "button"
       ],
@@ -51,7 +51,7 @@
       "name": "field",
       "title": "Field 表单项",
       "category": "form",
-      "description": "表单项包装：标签、必填星号、说明与错误文字。自动关联 label、aria-describedby 与 aria-invalid，错误文字可随时改写；支持横向布局与 .nv-form 纵向表单间距。",
+      "description": "表单项包装：标签、必填星号、说明与错误文字。自动关联 label、aria-describedby 与 aria-invalid，错误文字可随时改写；支持横向布局与 .ds-form 纵向表单间距。",
       "registryDependencies": [
         "input"
       ],
@@ -260,7 +260,7 @@
       "name": "pagination",
       "title": "Pagination 分页",
       "category": "navigation",
-      "description": "把长列表拆成多页。自动折叠页码（省略号可一键跳 5 页），支持总数、每页条数、快速跳转、简洁模式与三种外观；声明式 data-* 或 Nova.pagination() 都能用。",
+      "description": "把长列表拆成多页。自动折叠页码（省略号可一键跳 5 页），支持总数、每页条数、快速跳转、简洁模式与三种外观；声明式 data-* 或 DomSprig.pagination() 都能用。",
       "registryDependencies": [],
       "files": [
         "src/components/pagination/pagination.css",
@@ -271,7 +271,7 @@
       "name": "table",
       "title": "Table 表格",
       "category": "data",
-      "description": "展示结构化数据。纯 CSS 写法开箱即用；Nova.table() 提供三态排序、跨页勾选与批量操作栏、分页、吸顶表头、固定列、可展开行、加载骨架与远程数据，render 默认按纯文本输出杜绝 XSS。",
+      "description": "展示结构化数据。纯 CSS 写法开箱即用；DomSprig.table() 提供三态排序、跨页勾选与批量操作栏、分页、吸顶表头、固定列、可展开行、加载骨架与远程数据，render 默认按纯文本输出杜绝 XSS。",
       "registryDependencies": [
         "pagination",
         "checkbox"
@@ -285,7 +285,7 @@
       "name": "number-ticker",
       "title": "Number Ticker 数字滚动",
       "category": "effects",
-      "description": "进入视口时数字从起始值滚动到目标值，支持千分位、小数、前后缀、紧凑记数与里程表样式；`Nova.ticker.set` 平滑过渡到新值，宽度不跳动。",
+      "description": "进入视口时数字从起始值滚动到目标值，支持千分位、小数、前后缀、紧凑记数与里程表样式；`DomSprig.ticker.set` 平滑过渡到新值，宽度不跳动。",
       "registryDependencies": [
         "button"
       ],
@@ -387,7 +387,7 @@
       "name": "progress",
       "title": "Progress 进度条",
       "category": "feedback",
-      "description": "展示任务进度。线性、环形与分段三种形态，支持尺寸、语义色、品牌渐变、动态条纹、不确定态与标签数值；`Nova.progress.set()` 平滑过渡，纯 CSS 也能用。",
+      "description": "展示任务进度。线性、环形与分段三种形态，支持尺寸、语义色、品牌渐变、动态条纹、不确定态与标签数值；`DomSprig.progress.set()` 平滑过渡，纯 CSS 也能用。",
       "registryDependencies": [
         "button"
       ],
@@ -413,7 +413,7 @@
       "name": "spinner",
       "title": "Spinner 加载中",
       "category": "feedback",
-      "description": "表示正在加载。基础旋转圈 `nv-spinner` 纯 CSS、跟随文字大小与颜色；`nv-loader` 提供跳动圆点、音频条、渐变圆环、脉冲四种动画；`nv-loading-overlay` 给任意区域盖上模糊加载遮罩。",
+      "description": "表示正在加载。基础旋转圈 `ds-spinner` 纯 CSS、跟随文字大小与颜色；`ds-loader` 提供跳动圆点、音频条、渐变圆环、脉冲四种动画；`ds-loading-overlay` 给任意区域盖上模糊加载遮罩。",
       "registryDependencies": [
         "button"
       ],
@@ -452,7 +452,7 @@
       "name": "modal",
       "title": "Modal 对话框",
       "category": "overlay",
-      "description": "打断当前流程、要求用户处理的模态窗口。焦点陷阱、滚动锁定、关闭还焦、可嵌套；遮罩淡入 + 面板弹性入场，窄屏自动变为底部弹出；附带 Nova.confirm / Nova.alert 命令式确认框。",
+      "description": "打断当前流程、要求用户处理的模态窗口。焦点陷阱、滚动锁定、关闭还焦、可嵌套；遮罩淡入 + 面板弹性入场，窄屏自动变为底部弹出；附带 DomSprig.confirm / DomSprig.alert 命令式确认框。",
       "registryDependencies": [
         "button"
       ],
@@ -582,7 +582,7 @@
       "name": "border-beam",
       "title": "Border Beam 光束边框",
       "category": "effects",
-      "description": "一束光沿卡片圆角边框匀速环绕；另有流动渐变描边 `.nv-gradient-border`。适合定价卡、推荐方案与 AI 输入框。",
+      "description": "一束光沿卡片圆角边框匀速环绕；另有流动渐变描边 `.ds-gradient-border`。适合定价卡、推荐方案与 AI 输入框。",
       "registryDependencies": [
         "button"
       ],
@@ -595,7 +595,7 @@
       "name": "spotlight",
       "title": "Spotlight 聚光卡片",
       "category": "effects",
-      "description": "光标经过时卡片内出现柔和光斑、附近边框被照亮；放进 `.nv-spotlight-group` 后多张卡片共享同一光源。只写 CSS 变量，不触发布局。",
+      "description": "光标经过时卡片内出现柔和光斑、附近边框被照亮；放进 `.ds-spotlight-group` 后多张卡片共享同一光源。只写 CSS 变量，不触发布局。",
       "registryDependencies": [],
       "files": [
         "src/components/spotlight/spotlight.css",
@@ -606,7 +606,7 @@
       "name": "tilt",
       "title": "Tilt 3D 倾斜 / 磁吸",
       "category": "effects",
-      "description": "悬停时卡片随光标 3D 倾斜并带高光反射，离开后弹性复位；`data-nv-magnetic` 让按钮被光标轻微吸引。触屏与减少动态时保持静止。",
+      "description": "悬停时卡片随光标 3D 倾斜并带高光反射，离开后弹性复位；`data-ds-magnetic` 让按钮被光标轻微吸引。触屏与减少动态时保持静止。",
       "registryDependencies": [
         "button"
       ],
@@ -643,7 +643,7 @@
       "name": "confetti",
       "title": "Confetti 彩带",
       "category": "effects",
-      "description": "庆祝时刻的彩带喷发：一行属性绑定到按钮，或用 `Nova.confetti()` 自定义角度、扇形、重力与颜色。共享画布，落完即移除；减少动态时不播放。",
+      "description": "庆祝时刻的彩带喷发：一行属性绑定到按钮，或用 `DomSprig.confetti()` 自定义角度、扇形、重力与颜色。共享画布，落完即移除；减少动态时不播放。",
       "registryDependencies": [
         "button"
       ],

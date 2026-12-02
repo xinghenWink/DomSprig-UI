@@ -2,12 +2,12 @@
 export const components = ['steps'];
 
 export default async ({ page, assert, sleep }) => {
-  const statuses = (sel) => page.evaluate((s) => [...document.querySelectorAll(`${s} > .nv-step`)].map((x) => x.dataset.status).join(), sel);
+  const statuses = (sel) => page.evaluate((s) => [...document.querySelectorAll(`${s} > .ds-step`)].map((x) => x.dataset.status).join(), sel);
 
   // 状态推导：data-current=1 → finish, process, wait…
   const first = await page.evaluate(() => {
-    const root = document.querySelector('.nv-steps');
-    const list = [...root.querySelectorAll(':scope > .nv-step')];
+    const root = document.querySelector('.ds-steps');
+    const list = [...root.querySelectorAll(':scope > .ds-step')];
     return { s: list.map((x) => x.dataset.status).join(), cur: list.findIndex((x) => x.getAttribute('aria-current') === 'step') };
   });
   assert(first.s.startsWith('finish,process,wait'), `状态推导：${first.s}`);
@@ -16,37 +16,37 @@ export default async ({ page, assert, sleep }) => {
   // 下单流程：next/prev + 事件 + finished 限制
   await page.evaluate(() => {
     window.__ev = [];
-    document.getElementById('steps-checkout').addEventListener('nv:change', (e) => window.__ev.push(`${e.detail.previous}>${e.detail.index}`));
+    document.getElementById('steps-checkout').addEventListener('ds:change', (e) => window.__ev.push(`${e.detail.previous}>${e.detail.index}`));
   });
   await page.click('#steps-checkout-next');
   await page.click('#steps-checkout-next');
   assert.equal(await statuses('#steps-checkout'), 'finish,finish,process,wait', 'next 两次到第 3 步');
   const locked = await page.evaluate(() => {
-    const btns = [...document.querySelectorAll('#steps-checkout > .nv-step > .nv-step-main')];
+    const btns = [...document.querySelectorAll('#steps-checkout > .ds-step > .ds-step-main')];
     return btns.map((b) => (b.tagName === 'BUTTON' ? (b.disabled ? 'd' : 'e') : '-')).join('');
   });
   assert.equal(locked, 'eedd', 'finished 模式只能点已完成步骤');
-  await page.click('#steps-checkout > .nv-step:nth-child(1) > .nv-step-main');
+  await page.click('#steps-checkout > .ds-step:nth-child(1) > .ds-step-main');
   assert.equal(await statuses('#steps-checkout'), 'process,wait,wait,wait', '点击已完成步骤返回');
-  assert.equal(await page.evaluate(() => window.__ev.join()), '0>1,1>2,2>0', `nv:change 序列：${await page.evaluate(() => window.__ev.join())}`);
+  assert.equal(await page.evaluate(() => window.__ev.join()), '0>1,1>2,2>0', `ds:change 序列：${await page.evaluate(() => window.__ev.join())}`);
   assert.equal(await page.evaluate(() => document.getElementById('steps-checkout-log').textContent), '当前：第 1 步', '示例联动');
 
   // 可取消
   const cancelled = await page.evaluate(() => {
     const el = document.getElementById('steps-click');
     const stop = (e) => e.preventDefault();
-    el.addEventListener('nv:change', stop);
-    const r = Nova.steps.set(el, 2);
-    el.removeEventListener('nv:change', stop);
-    return { r, cur: Nova.get(el, 'steps').current };
+    el.addEventListener('ds:change', stop);
+    const r = DomSprig.steps.set(el, 2);
+    el.removeEventListener('ds:change', stop);
+    return { r, cur: DomSprig.get(el, 'steps').current };
   });
   assert.equal(cancelled.r, false, 'preventDefault 后 set 返回 false');
   assert.equal(cancelled.cur, 0, '取消后步骤不变');
 
   // 禁用步骤不可点击，Enter 可切换
-  const dis = await page.evaluate(() => document.querySelector('#steps-click > .nv-step[data-disabled] > .nv-step-main').disabled);
+  const dis = await page.evaluate(() => document.querySelector('#steps-click > .ds-step[data-disabled] > .ds-step-main').disabled);
   assert(dis, 'data-disabled 的步骤按钮禁用');
-  await page.focus('#steps-click > .nv-step:nth-child(3) > .nv-step-main');
+  await page.focus('#steps-click > .ds-step:nth-child(3) > .ds-step-main');
   await page.keyboard.press('Enter');
   assert.equal(await statuses('#steps-click'), 'finish,finish,process,wait', 'Enter 切换到第 3 步');
 

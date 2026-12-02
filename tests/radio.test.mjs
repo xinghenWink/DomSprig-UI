@@ -19,7 +19,7 @@ export default async ({ page, assert, sleep }) => {
     await dis.evaluate((i) => (i.closest('label') || i).click());
     assert(!(await dis.evaluate((i) => i.checked && !i.defaultChecked)), '禁用项不可选');
   }
-  const invalid = await page.$eval('.nv-check-group[aria-invalid="true"]', (g) => {
+  const invalid = await page.$eval('.ds-check-group[aria-invalid="true"]', (g) => {
     const i = g.querySelector('input[type="radio"]');
     return getComputedStyle(i).borderColor;
   });

@@ -1,12 +1,12 @@
 /* DomSprig-UI · Command 命令面板
- * 命令式：const h = Nova.command.open({ items, placeholder, emptyText }); h.close()
+ * 命令式：const h = DomSprig.command.open({ items, placeholder, emptyText }); h.close()
  *   items: [{ id, label, group, icon, keywords, shortcut, desc, disabled, onSelect }]
- * 内嵌：<div class="nv-command" data-nv-command> <input class="nv-command-input"> <div class="nv-command-list"> .nv-item[data-value]… </div></div>
- *   选择时在根元素派发 nv:select（detail: { value, item }）
+ * 内嵌：<div class="ds-command" data-ds-command> <input class="ds-command-input"> <div class="ds-command-list"> .ds-item[data-value]… </div></div>
+ *   选择时在根元素派发 ds:select（detail: { value, item }）
  * 模糊匹配：完全一致 > 前缀 > 词首 > 连续子串 > 子序列；同时匹配 keywords（关键词命中不高亮）
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
 
   /* ————————————————— 模糊匹配 ————————————————— */
   const SEP_RE = /[\s\-_/\\.:,;|+·•，。、；：（）()[\]{}<>"'“”‘’!?！？@#&=*~]/;
@@ -56,7 +56,7 @@
       prev = i;
     }
     score -= Math.min(pos[0], 20);
-    return { score: Nova.clamp(score, 1, 399), positions: pos };
+    return { score: DomSprig.clamp(score, 1, 399), positions: pos };
   }
 
   /** q 已规范化（小写、去首尾空白）。分档：1000 完全一致 / 800+ 前缀 / 600+ 词首 / 400+ 子串 / 1–399 子序列 */
@@ -116,7 +116,7 @@
       let j = i;
       while (j < text.length && hit.has(j) === on) j++;
       const chunk = text.slice(i, j);
-      el.append(on ? Nova.h('mark', { class: 'nv-command-hl' }, chunk) : chunk);
+      el.append(on ? DomSprig.h('mark', { class: 'ds-command-hl' }, chunk) : chunk);
       i = j;
     }
   }
@@ -130,7 +130,7 @@
     let selected = null;
     let query = null;
     let liveTimer = 0;
-    const nav = Nova.roving(() => list.querySelectorAll('[role="option"]'), {
+    const nav = DomSprig.roving(() => list.querySelectorAll('[role="option"]'), {
       typeahead: false,
       onChange(el) {
         if (selected) selected.setAttribute('aria-selected', 'false');
@@ -152,10 +152,10 @@
       let seen = false;
       let pending = null;
       for (const c of list.children) {
-        if (c.classList.contains('nv-panel-sep')) {
+        if (c.classList.contains('ds-panel-sep')) {
           c.hidden = true;
           if (seen) pending = c;
-        } else if (c.classList.contains('nv-command-group') && !c.hidden) {
+        } else if (c.classList.contains('ds-command-group') && !c.hidden) {
           if (pending) pending.hidden = false;
           pending = null;
           seen = true;
@@ -245,7 +245,7 @@
   }
 
   const searchRow = (input, extra) =>
-    Nova.h('div', { class: 'nv-command-search', html: Nova.icon('search', { size: 18 }) }, input, extra);
+    DomSprig.h('div', { class: 'ds-command-search', html: DomSprig.icon('search', { size: 18 }) }, input, extra);
 
   const comboAttrs = (input, listId) => {
     input.setAttribute('role', 'combobox');
@@ -267,24 +267,24 @@
 
   function buildItem(item, index) {
     const label = String(item.label != null ? item.label : item.id != null ? item.id : '');
-    const labelEl = Nova.h('span', { class: 'nv-item-label' }, label);
+    const labelEl = DomSprig.h('span', { class: 'ds-item-label' }, label);
     let icon = null;
-    if (item.icon && item.icon.nodeType) icon = Nova.h('span', { class: 'nv-command-item-icon' }, item.icon.cloneNode(true));
-    else if (item.icon) icon = Nova.h('span', { class: 'nv-command-item-icon', html: Nova.icon(String(item.icon), { size: 16 }) });
+    if (item.icon && item.icon.nodeType) icon = DomSprig.h('span', { class: 'ds-command-item-icon' }, item.icon.cloneNode(true));
+    else if (item.icon) icon = DomSprig.h('span', { class: 'ds-command-item-icon', html: DomSprig.icon(String(item.icon), { size: 16 }) });
     const keys = item.shortcut ? keysOf(item.shortcut) : [];
-    const el = Nova.h('div', {
-      class: 'nv-item nv-command-item',
+    const el = DomSprig.h('div', {
+      class: 'ds-item ds-command-item',
       role: 'option',
-      id: Nova.uid('nv-cmd-opt'),
+      id: DomSprig.uid('ds-cmd-opt'),
       'aria-selected': 'false',
       'aria-disabled': item.disabled ? 'true' : null,
       'data-value': item.id == null ? null : String(item.id),
     },
     icon,
-    Nova.h('span', { class: 'nv-command-item-text' },
+    DomSprig.h('span', { class: 'ds-command-item-text' },
       labelEl,
-      item.desc ? Nova.h('span', { class: 'nv-command-item-desc' }, String(item.desc)) : null),
-    keys.length ? Nova.h('span', { class: 'nv-command-kbds' }, keys.map((k) => Nova.h('kbd', { class: 'nv-command-kbd' }, k))) : null);
+      item.desc ? DomSprig.h('span', { class: 'ds-command-item-desc' }, String(item.desc)) : null),
+    keys.length ? DomSprig.h('span', { class: 'ds-command-kbds' }, keys.map((k) => DomSprig.h('kbd', { class: 'ds-command-kbd' }, k))) : null);
     return { el, labelEl, label, keywords: kwOf(item.keywords), index, item };
   }
 
@@ -301,24 +301,24 @@
       ...options,
     };
     const items = Array.isArray(o.items) ? o.items : [];
-    const listId = Nova.uid('nv-cmd-list');
+    const listId = DomSprig.uid('ds-cmd-list');
 
-    const input = Nova.h('input', {
-      class: 'nv-command-input',
+    const input = DomSprig.h('input', {
+      class: 'ds-command-input',
       type: 'text',
       placeholder: o.placeholder,
       'aria-label': o.label,
       enterkeyhint: 'go',
     });
     comboAttrs(input, listId);
-    const escBtn = Nova.h('button', { type: 'button', class: 'nv-command-esc', tabindex: '-1', 'aria-label': o.closeText }, 'Esc');
-    const list = Nova.h('div', { class: 'nv-command-list', role: 'listbox', id: listId, 'aria-label': o.label });
-    const empty = Nova.h('div', { class: 'nv-panel-empty nv-command-empty', hidden: true }, o.emptyText);
-    const live = Nova.h('div', { class: 'nv-sr-only', role: 'status', 'aria-live': 'polite' });
+    const escBtn = DomSprig.h('button', { type: 'button', class: 'ds-command-esc', tabindex: '-1', 'aria-label': o.closeText }, 'Esc');
+    const list = DomSprig.h('div', { class: 'ds-command-list', role: 'listbox', id: listId, 'aria-label': o.label });
+    const empty = DomSprig.h('div', { class: 'ds-panel-empty ds-command-empty', hidden: true }, o.emptyText);
+    const live = DomSprig.h('div', { class: 'ds-sr-only', role: 'status', 'aria-live': 'polite' });
     const hints = o.footer === false ? null : Array.isArray(o.footer) ? o.footer : DEFAULT_HINTS;
-    const footer = hints && Nova.h('div', { class: 'nv-command-footer', 'aria-hidden': 'true' },
-      hints.map((h) => Nova.h('span', { class: 'nv-command-hint' },
-        keysOf(h.keys || []).map((k) => Nova.h('kbd', { class: 'nv-command-kbd' }, k)),
+    const footer = hints && DomSprig.h('div', { class: 'ds-command-footer', 'aria-hidden': 'true' },
+      hints.map((h) => DomSprig.h('span', { class: 'ds-command-hint' },
+        keysOf(h.keys || []).map((k) => DomSprig.h('kbd', { class: 'ds-command-kbd' }, k)),
         h.label == null ? null : String(h.label))));
 
     // 分组：按首次出现的顺序；未分组的项放进无标题分组
@@ -330,13 +330,13 @@
       const key = item.group == null ? '' : String(item.group);
       let g = groupMap.get(key);
       if (!g) {
-        const labelId = key ? Nova.uid('nv-cmd-group') : null;
+        const labelId = key ? DomSprig.uid('ds-cmd-group') : null;
         g = {
-          el: Nova.h('div', { class: 'nv-command-group', role: key ? 'group' : 'presentation', 'aria-labelledby': labelId }),
+          el: DomSprig.h('div', { class: 'ds-command-group', role: key ? 'group' : 'presentation', 'aria-labelledby': labelId }),
           items: [],
           index: groups.length,
         };
-        if (key) g.el.append(Nova.h('div', { class: 'nv-panel-label', id: labelId, 'aria-hidden': 'true' }, key));
+        if (key) g.el.append(DomSprig.h('div', { class: 'ds-panel-label', id: labelId, 'aria-hidden': 'true' }, key));
         groupMap.set(key, g);
         groups.push(g);
         list.append(g.el);
@@ -347,9 +347,9 @@
       records.set(rec.el, rec);
     });
 
-    const panel = Nova.h('div', { class: 'nv-command', role: 'dialog', 'aria-modal': 'true', 'aria-label': o.label },
+    const panel = DomSprig.h('div', { class: 'ds-command', role: 'dialog', 'aria-modal': 'true', 'aria-label': o.label },
       searchRow(input, escBtn), list, empty, footer, live);
-    const root = Nova.h('div', { class: 'nv-command-dialog', 'data-state': 'open' }, panel);
+    const root = DomSprig.h('div', { class: 'ds-command-dialog', 'data-state': 'open' }, panel);
 
     let closed = false;
     const ac = new AbortController();
@@ -359,12 +359,12 @@
     });
     ctrl.setGroups(groups);
 
-    const unlock = Nova.lockScroll();
+    const unlock = DomSprig.lockScroll();
     document.body.append(root);
     input.value = o.query || '';
     ctrl.filter(input.value, { force: true });
-    const release = Nova.trapFocus(panel, { initial: input });
-    const pop = Nova.layer.push({ el: panel, onDismiss: () => close() });
+    const release = DomSprig.trapFocus(panel, { initial: input });
+    const pop = DomSprig.layer.push({ el: panel, onDismiss: () => close() });
     escBtn.addEventListener('click', () => close());
 
     function close() {
@@ -378,7 +378,7 @@
       release();
       unlock();
       if (currentPalette === handle) currentPalette = null;
-      Nova.animateOut(root, () => root.remove());
+      DomSprig.animateOut(root, () => root.remove());
       if (typeof o.onClose === 'function') o.onClose();
     }
     function pick(el) {
@@ -396,19 +396,19 @@
 
   /* ————————————————— 内嵌版 ————————————————— */
   const ITEM_SEL = '[data-value]';
-  const isGroup = (c) => c.matches('.nv-command-group, [role="group"]');
-  const isSep = (c) => c.matches('.nv-panel-sep, hr, [role="separator"]');
+  const isGroup = (c) => c.matches('.ds-command-group, [role="group"]');
+  const isSep = (c) => c.matches('.ds-panel-sep, hr, [role="separator"]');
 
   function prepItem(el, index) {
-    el.classList.add('nv-item', 'nv-command-item');
+    el.classList.add('ds-item', 'ds-command-item');
     el.setAttribute('role', 'option');
-    if (!el.id) el.id = Nova.uid('nv-cmd-opt');
+    if (!el.id) el.id = DomSprig.uid('ds-cmd-opt');
     el.setAttribute('aria-selected', 'false');
     if (el.hasAttribute('disabled') || el.hasAttribute('data-disabled')) el.setAttribute('aria-disabled', 'true');
-    let labelEl = el.querySelector('.nv-item-label');
+    let labelEl = el.querySelector('.ds-item-label');
     if (!labelEl) {
       const texts = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim());
-      labelEl = Nova.h('span', { class: 'nv-item-label' }, texts.map((t) => t.textContent).join(''));
+      labelEl = DomSprig.h('span', { class: 'ds-item-label' }, texts.map((t) => t.textContent).join(''));
       if (texts.length) texts[0].replaceWith(labelEl);
       else el.append(labelEl);
       texts.slice(1).forEach((t) => t.remove());
@@ -417,27 +417,27 @@
     return { el, labelEl, label, keywords: kwOf(el.dataset.keywords), index };
   }
 
-  /** 扁平写法（标题 / 选项 / 分隔线）自动包成分组；已有 .nv-command-group 时直接使用 */
+  /** 扁平写法（标题 / 选项 / 分隔线）自动包成分组；已有 .ds-command-group 时直接使用 */
   function parseGroups(list) {
     const els = [];
     let g = null;
     const make = (before) => {
-      const el = Nova.h('div', { class: 'nv-command-group' });
+      const el = DomSprig.h('div', { class: 'ds-command-group' });
       before.before(el);
       els.push(el);
       return el;
     };
     for (const c of [...list.children]) {
       if (isGroup(c)) { els.push(c); g = null; }
-      else if (isSep(c)) { c.classList.add('nv-panel-sep'); c.setAttribute('aria-hidden', 'true'); g = null; }
-      else if (c.matches('.nv-panel-label')) { g = make(c); g.append(c); }
+      else if (isSep(c)) { c.classList.add('ds-panel-sep'); c.setAttribute('aria-hidden', 'true'); g = null; }
+      else if (c.matches('.ds-panel-label')) { g = make(c); g.append(c); }
       else if (c.matches(ITEM_SEL)) { if (!g) g = make(c); g.append(c); }
     }
     return els.map((el, gi) => {
-      el.classList.add('nv-command-group');
-      const lab = el.querySelector(':scope > .nv-panel-label');
+      el.classList.add('ds-command-group');
+      const lab = el.querySelector(':scope > .ds-panel-label');
       if (lab) {
-        if (!lab.id) lab.id = Nova.uid('nv-cmd-group');
+        if (!lab.id) lab.id = DomSprig.uid('ds-cmd-group');
         lab.setAttribute('aria-hidden', 'true');
         el.setAttribute('role', 'group');
         el.setAttribute('aria-labelledby', lab.id);
@@ -446,12 +446,12 @@
     });
   }
 
-  Nova.define('command', '[data-nv-command]', (root) => {
-    const o = Nova.opts(root, { placeholder: '搜索…', emptyText: '没有找到相关结果', countText: '{n} 条结果' });
-    let input = root.querySelector('input.nv-command-input') || root.querySelector('input');
-    if (!input) input = Nova.h('input', { type: 'text' });
-    input.classList.add('nv-command-input');
-    let search = input.closest('.nv-command-search');
+  DomSprig.define('command', '[data-ds-command]', (root) => {
+    const o = DomSprig.opts(root, { placeholder: '搜索…', emptyText: '没有找到相关结果', countText: '{n} 条结果' });
+    let input = root.querySelector('input.ds-command-input') || root.querySelector('input');
+    if (!input) input = DomSprig.h('input', { type: 'text' });
+    input.classList.add('ds-command-input');
+    let search = input.closest('.ds-command-search');
     if (!search || !root.contains(search)) {
       const placeholder = root.contains(input) ? input : null;
       search = searchRow(null);
@@ -459,14 +459,14 @@
       else root.prepend(search);
       search.append(input);
     }
-    let list = root.querySelector('.nv-command-list');
+    let list = root.querySelector('.ds-command-list');
     if (!list) {
-      list = Nova.h('div', { class: 'nv-command-list' });
-      [...root.children].filter((c) => c !== search && (isGroup(c) || isSep(c) || c.matches(`.nv-panel-label, ${ITEM_SEL}`)))
+      list = DomSprig.h('div', { class: 'ds-command-list' });
+      [...root.children].filter((c) => c !== search && (isGroup(c) || isSep(c) || c.matches(`.ds-panel-label, ${ITEM_SEL}`)))
         .forEach((c) => list.append(c));
       search.after(list);
     }
-    if (!list.id) list.id = Nova.uid('nv-cmd-list');
+    if (!list.id) list.id = DomSprig.uid('ds-cmd-list');
     list.setAttribute('role', 'listbox');
     const name = root.getAttribute('aria-label');
     if (name && !list.hasAttribute('aria-label')) list.setAttribute('aria-label', name);
@@ -474,16 +474,16 @@
     if (!input.placeholder) input.placeholder = o.placeholder;
     if (!input.hasAttribute('aria-label') && !(input.labels && input.labels.length)) input.setAttribute('aria-label', name || input.placeholder);
 
-    let empty = root.querySelector('.nv-command-empty');
+    let empty = root.querySelector('.ds-command-empty');
     if (!empty) {
-      empty = Nova.h('div', { class: 'nv-panel-empty nv-command-empty', hidden: true }, o.emptyText);
+      empty = DomSprig.h('div', { class: 'ds-panel-empty ds-command-empty', hidden: true }, o.emptyText);
       list.after(empty);
     }
-    const live = Nova.h('div', { class: 'nv-sr-only', role: 'status', 'aria-live': 'polite' });
+    const live = DomSprig.h('div', { class: 'ds-sr-only', role: 'status', 'aria-live': 'polite' });
     root.append(live);
 
     const ac = new AbortController();
-    const select = (el) => Nova.emit(root, 'nv:select', { value: el.dataset.value, item: el });
+    const select = (el) => DomSprig.emit(root, 'ds:select', { value: el.dataset.value, item: el });
     const ctrl = createList({
       input, list, empty, live, sortGroups: false, texts: o, signal: ac.signal,
       onPick(el, via) {
@@ -514,11 +514,11 @@
     };
   });
 
-  Nova.command = {
+  DomSprig.command = {
     open,
     close: () => { if (currentPalette) currentPalette.close(); },
-    refresh: (el) => { const inst = Nova.get(el, 'command'); if (inst) inst.refresh(); },
-    /** 评分工具：Nova.command.match('gp', 'Git Push', ['keyword']) → { score, positions } | null */
+    refresh: (el) => { const inst = DomSprig.get(el, 'command'); if (inst) inst.refresh(); },
+    /** 评分工具：DomSprig.command.match('gp', 'Git Push', ['keyword']) → { score, positions } | null */
     match(query, text, keywords) {
       const q = norm(query);
       if (!q) return { score: 0, positions: [] };

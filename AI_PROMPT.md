@@ -10,7 +10,7 @@
 然后在我现有项目的技术栈中完成接入：
 
 1. 用 `node DomSprig-UI/scripts/add.mjs <组件…> --out <项目内目录>` 复制所需组件源码，在全局入口按输出提示的顺序引入 css 与 js（`core.js` 最先）。
-2. 把项目里的原生控件替换为 DomSprig-UI 组件：`<select>` → `data-nv-select`，`date`/`datetime-local` → `data-nv-date`，弹窗 → `nv-modal` / `Nova.confirm`，消息提示 → `Nova.toast`，悬停说明 → `data-tip`。保持原有的 `name`、`value`、`change` 事件与表单提交行为不变。
-3. 如果项目使用 React / Vue 等框架：封装薄组件（如 `<Select value onChange options size searchable disabled invalid>`），内部渲染原生元素并在挂载后由 Nova 自动增强；程序化改值后调用对应的 `refresh`（如 `Nova.select.refresh(el)`），卸载时调用 `Nova.destroy(el)`。
-4. 把项目原有的品牌色换算成 OKLCH 色相，写入 `--nv-hue`；如有暗色模式，切换 `<html data-theme>`。
+2. 把项目里的原生控件替换为 DomSprig-UI 组件：`<select>` → `data-ds-select`，`date`/`datetime-local` → `data-ds-date`，弹窗 → `ds-modal` / `DomSprig.confirm`，消息提示 → `DomSprig.toast`，悬停说明 → `data-tip`。保持原有的 `name`、`value`、`change` 事件与表单提交行为不变。
+3. 如果项目使用 React / Vue 等框架：封装薄组件（如 `<Select value onChange options size searchable disabled invalid>`），内部渲染原生元素并在挂载后由 DomSprig 自动增强；程序化改值后调用对应的 `refresh`（如 `DomSprig.select.refresh(el)`），卸载时调用 `DomSprig.destroy(el)`。
+4. 把项目原有的品牌色换算成 OKLCH 色相，写入 `--ds-hue`；如有暗色模式，切换 `<html data-theme>`。
 5. 不新增第三方依赖。完成后列出：被替换的位置、改动的文件、仍保留原生控件的地方及原因。

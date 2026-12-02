@@ -2,10 +2,10 @@
  * 纯 CSS 即可使用；本文件提供：
  * 1. data-lines="N" 生成 N 行文本占位；data-width / data-height / data-size(数字) / data-ratio 写入尺寸变量
  * 2. 占位骨架自动加 aria-hidden="true"（包裹模式除外）
- * 3. Nova.skeleton.loading(host, on) / Nova.skeleton.replace(host, content)：加载完成后的淡入替换
+ * 3. DomSprig.skeleton.loading(host, on) / DomSprig.skeleton.replace(host, content)：加载完成后的淡入替换
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
   const NUM = /^\d+(\.\d+)?$/;
   const LEN = /^\d+(\.\d+)?(px|%|em|rem|ch|vw|vh)?$/;
   const RATIO = /^\d+(\.\d+)?(\s*\/\s*\d+(\.\d+)?)?$/;
@@ -14,7 +14,7 @@
   const isWrap = (el) => !el.hasAttribute('data-lines') && (el.children.length > 0 || el.textContent.trim() !== '');
   const resolve = (el) => (typeof el === 'string' ? document.querySelector(el) : el);
 
-  Nova.define('skeleton', '.nv-skeleton', (el) => {
+  DomSprig.define('skeleton', '.ds-skeleton', (el) => {
     const owned = new Set(); // 由本组件写入的内联变量，refresh 时只清理这些
     let ownAria = false;
 
@@ -33,17 +33,17 @@
       const d = el.dataset;
       // 只含空白的占位元素清空，保证 :empty 生效
       if (!el.children.length && el.firstChild && !el.textContent.trim()) el.textContent = '';
-      setVar('--nv-skeleton-w', d.width, LEN, true);
-      setVar('--nv-skeleton-h', d.height, LEN, true);
-      setVar('--nv-skeleton-size', NUM.test(d.size || '') ? d.size : '', NUM, true);
-      setVar('--nv-skeleton-ratio', d.ratio, RATIO, false);
+      setVar('--ds-skeleton-w', d.width, LEN, true);
+      setVar('--ds-skeleton-h', d.height, LEN, true);
+      setVar('--ds-skeleton-size', NUM.test(d.size || '') ? d.size : '', NUM, true);
+      setVar('--ds-skeleton-ratio', d.ratio, RATIO, false);
 
       if ('lines' in d) {
-        const n = Nova.clamp(parseInt(d.lines, 10) || 0, 0, MAX_LINES);
-        // data-lines 为空或非数字时保留作者手写的 .nv-skeleton-line（纯 CSS 写法）
+        const n = DomSprig.clamp(parseInt(d.lines, 10) || 0, 0, MAX_LINES);
+        // data-lines 为空或非数字时保留作者手写的 .ds-skeleton-line（纯 CSS 写法）
         if (n > 0) {
           const lines = [];
-          for (let i = 0; i < n; i++) lines.push(Nova.h('span', { class: 'nv-skeleton-line' }));
+          for (let i = 0; i < n; i++) lines.push(DomSprig.h('span', { class: 'ds-skeleton-line' }));
           el.replaceChildren(...lines);
         }
       }
@@ -70,8 +70,8 @@
   const saved = new WeakMap(); // host → 被替换下来的骨架节点，loading(host, true) 时还原
 
   const fadeIn = (nodes) => {
-    if (Nova.reducedMotion()) return;
-    const dur = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nv-dur-3')) || 260;
+    if (DomSprig.reducedMotion()) return;
+    const dur = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ds-dur-3')) || 260;
     for (const n of nodes) {
       if (n.nodeType !== 1 || !n.animate) continue;
       n.animate(
@@ -91,10 +91,10 @@
   };
 
   const wrapped = (host) =>
-    [host, ...host.querySelectorAll('.nv-skeleton')].filter((s) => s.classList && s.classList.contains('nv-skeleton') && isWrap(s));
+    [host, ...host.querySelectorAll('.ds-skeleton')].filter((s) => s.classList && s.classList.contains('ds-skeleton') && isWrap(s));
 
-  Nova.skeleton = {
-    refresh: (el) => Nova.get(resolve(el), 'skeleton')?.refresh(),
+  DomSprig.skeleton = {
+    refresh: (el) => DomSprig.get(resolve(el), 'skeleton')?.refresh(),
 
     /** 切换加载态：同步 aria-busy；包裹模式的骨架切换 data-loaded；replace 过的容器还原骨架 */
     loading(host, on = true) {
@@ -106,7 +106,7 @@
         saved.delete(host);
       }
       for (const s of wrapped(host)) s.toggleAttribute('data-loaded', !on);
-      if (!on) Nova.emit(host, 'nv:loaded', { host });
+      if (!on) DomSprig.emit(host, 'ds:loaded', { host });
     },
 
     /** 用真实内容替换容器内的骨架并淡入。content：Node / DocumentFragment / <template> / 节点数组 / 文本 */
@@ -118,7 +118,7 @@
       host.replaceChildren(...nodes);
       host.setAttribute('aria-busy', 'false');
       fadeIn(nodes);
-      Nova.emit(host, 'nv:loaded', { host });
+      DomSprig.emit(host, 'ds:loaded', { host });
     },
   };
 })();

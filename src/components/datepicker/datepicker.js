@@ -1,13 +1,13 @@
 /* DomSprig-UI · DatePicker
- * <input type="date" data-nv-date>             日期        值 YYYY-MM-DD
- * <input type="datetime-local" data-nv-date>   日期时间    值 YYYY-MM-DDTHH:mm（本地时间）
- * <input data-nv-date-range name="period">     日期范围    值 YYYY-MM-DD/YYYY-MM-DD（ISO 8601 区间）
+ * <input type="date" data-ds-date>             日期        值 YYYY-MM-DD
+ * <input type="datetime-local" data-ds-date>   日期时间    值 YYYY-MM-DDTHH:mm（本地时间）
+ * <input data-ds-date-range name="period">     日期范围    值 YYYY-MM-DD/YYYY-MM-DD（ISO 8601 区间）
  * 原生 input 保留（视觉隐藏），值与 input/change 事件照常；读取 min / max（按天限制）。
- * 命令式：Nova.datepicker(el, { presets, disabledDate, ... })  Nova.datepicker.refresh(el)
+ * 命令式：DomSprig.datepicker(el, { presets, disabledDate, ... })  DomSprig.datepicker.refresh(el)
  */
 (() => {
-  const { Nova } = window;
-  const { h } = Nova;
+  const { DomSprig } = window;
+  const { h } = DomSprig;
 
   /* ————————— 日期工具（全部按本地时间、零点） ————————— */
   const pad = (n) => String(n).padStart(2, '0');
@@ -89,21 +89,21 @@
     nextDecadeText: '下一个十年',
   };
   const PLACEHOLDER = { date: '年/月/日', datetime: '年/月/日 --:--', range: '开始日期 – 结束日期' };
-  const jsOptions = new WeakMap(); // Nova.datepicker(el, opts) 先于初始化调用时暂存
+  const jsOptions = new WeakMap(); // DomSprig.datepicker(el, opts) 先于初始化调用时暂存
 
-  Nova.define('datepicker', 'input[data-nv-date], input[data-nv-date-range]', (nat) => {
-    const range = nat.hasAttribute('data-nv-date-range');
+  DomSprig.define('datepicker', 'input[data-ds-date], input[data-ds-date-range]', (nat) => {
+    const range = nat.hasAttribute('data-ds-date-range');
     const time = !range && nat.type === 'datetime-local';
     const kind = range ? 'range' : time ? 'datetime' : 'date';
-    const id = Nova.uid('nv-date');
+    const id = DomSprig.uid('ds-date');
     let opt = {};
     let min = null;
     let max = null;
     let presets = [];
 
     function readOpts() {
-      opt = { ...Nova.opts(nat, DEFAULTS), ...(jsOptions.get(nat) || {}) };
-      opt.minuteStep = Nova.clamp(Math.floor(opt.minuteStep) || 1, 1, 30);
+      opt = { ...DomSprig.opts(nat, DEFAULTS), ...(jsOptions.get(nat) || {}) };
+      opt.minuteStep = DomSprig.clamp(Math.floor(opt.minuteStep) || 1, 1, 30);
       opt.weekStart = Number(opt.weekStart) === 0 ? 0 : 1;
       min = toDate(nat.getAttribute('min'));
       max = toDate(nat.getAttribute('max'));
@@ -125,7 +125,7 @@
     const input = h('input', {
       type: 'text',
       id: `${id}-input`,
-      class: 'nv-date-input',
+      class: 'ds-date-input',
       role: 'combobox',
       'aria-haspopup': 'dialog',
       'aria-expanded': 'false',
@@ -133,20 +133,20 @@
       autocomplete: 'off',
       spellcheck: 'false',
     });
-    const clearBtn = h('button', { type: 'button', class: 'nv-control-btn nv-date-clear', tabindex: '-1', html: Nova.icon('x', { size: 14 }), hidden: true });
-    const toggleBtn = h('button', { type: 'button', class: 'nv-control-btn nv-date-toggle', tabindex: '-1', html: Nova.icon('calendar') });
-    const live = h('span', { class: 'nv-sr-only', 'aria-live': 'polite' });
-    const control = h('div', { class: 'nv-control nv-date', 'data-kind': kind }, input, clearBtn, toggleBtn, live);
+    const clearBtn = h('button', { type: 'button', class: 'ds-control-btn ds-date-clear', tabindex: '-1', html: DomSprig.icon('x', { size: 14 }), hidden: true });
+    const toggleBtn = h('button', { type: 'button', class: 'ds-control-btn ds-date-toggle', tabindex: '-1', html: DomSprig.icon('calendar') });
+    const live = h('span', { class: 'ds-sr-only', 'aria-live': 'polite' });
+    const control = h('div', { class: 'ds-control ds-date', 'data-kind': kind }, input, clearBtn, toggleBtn, live);
 
     const labels = [...(nat.labels || [])];
-    labels.forEach((l) => { if (!l.id) l.id = Nova.uid('nv-label'); });
+    labels.forEach((l) => { if (!l.id) l.id = DomSprig.uid('ds-label'); });
     if (labels.length) input.setAttribute('aria-labelledby', labels.map((l) => l.id).join(' '));
     else if (nat.getAttribute('aria-label')) input.setAttribute('aria-label', nat.getAttribute('aria-label'));
     if (nat.getAttribute('aria-describedby')) input.setAttribute('aria-describedby', nat.getAttribute('aria-describedby'));
 
     const prevTabIndex = nat.getAttribute('tabindex');
     nat.after(control);
-    nat.classList.add('nv-date-native');
+    nat.classList.add('ds-date-native');
     nat.setAttribute('tabindex', '-1');
     nat.setAttribute('aria-hidden', 'true');
 
@@ -222,7 +222,7 @@
       clearTimeout(flashTimer);
       control.setAttribute('data-flash', '');
       live.textContent = opt.invalidText;
-      Nova.emit(nat, 'nv:invalid', { text });
+      DomSprig.emit(nat, 'ds:invalid', { text });
       flashTimer = setTimeout(() => { control.removeAttribute('data-flash'); live.textContent = ''; }, 1400);
     }
     /** 把输入框文字应用为值；非法时还原并提示。返回是否成功 */
@@ -289,25 +289,25 @@
     }
 
     const navBtn = (dir, label, act) => h('button', {
-      type: 'button', class: 'nv-date-nav', 'aria-label': label, 'data-act': act, tabindex: '-1',
-      html: Nova.icon(dir < 0 ? 'chevron-left' : 'chevron-right'),
+      type: 'button', class: 'ds-date-nav', 'aria-label': label, 'data-act': act, tabindex: '-1',
+      html: DomSprig.icon(dir < 0 ? 'chevron-left' : 'chevron-right'),
     });
 
     function dayCell(d, monthIndex, idx) {
       const outside = d.getMonth() !== monthIndex;
-      if (outside && range && months > 1) return h('div', { role: 'gridcell', class: 'nv-date-cell', 'data-empty': '' });
+      if (outside && range && months > 1) return h('div', { role: 'gridcell', class: 'ds-date-cell', 'data-empty': '' });
       const t = today();
       const label = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 星期${WEEK[d.getDay()]}${same(d, t) ? '，今天' : ''}`;
       const off = isDisabled(d);
       const cell = h('div', {
         role: 'gridcell',
-        class: 'nv-date-cell',
+        class: 'ds-date-cell',
         id: `${id}-c${idx}-${key(d)}`,
         'data-outside': outside ? '' : null,
         'aria-disabled': off ? 'true' : null,
       }, h('button', {
         type: 'button',
-        class: 'nv-date-day',
+        class: 'ds-date-day',
         tabindex: '-1',
         'aria-label': label,
         'data-today': same(d, t) ? '' : null,
@@ -320,24 +320,24 @@
     function dayView(m, idx) {
       const first = mk(m.getFullYear(), m.getMonth(), 1);
       const lead = (first.getDay() - opt.weekStart + 7) % 7;
-      const head = h('div', { class: 'nv-date-head' },
-        idx === 0 ? navBtn(-1, opt.prevMonthText, 'prev') : h('span', { class: 'nv-date-nav-gap' }),
-        h('div', { class: 'nv-date-title' },
-          h('button', { type: 'button', class: 'nv-date-title-btn', 'data-act': 'year', 'data-cal': idx, tabindex: '-1' }, `${m.getFullYear()}年`),
-          h('button', { type: 'button', class: 'nv-date-title-btn', 'data-act': 'month', 'data-cal': idx, tabindex: '-1' }, `${m.getMonth() + 1}月`)),
-        idx === months - 1 ? navBtn(1, opt.nextMonthText, 'next') : h('span', { class: 'nv-date-nav-gap' }));
-      const weekdays = h('div', { role: 'row', class: 'nv-date-week' },
+      const head = h('div', { class: 'ds-date-head' },
+        idx === 0 ? navBtn(-1, opt.prevMonthText, 'prev') : h('span', { class: 'ds-date-nav-gap' }),
+        h('div', { class: 'ds-date-title' },
+          h('button', { type: 'button', class: 'ds-date-title-btn', 'data-act': 'year', 'data-cal': idx, tabindex: '-1' }, `${m.getFullYear()}年`),
+          h('button', { type: 'button', class: 'ds-date-title-btn', 'data-act': 'month', 'data-cal': idx, tabindex: '-1' }, `${m.getMonth() + 1}月`)),
+        idx === months - 1 ? navBtn(1, opt.nextMonthText, 'next') : h('span', { class: 'ds-date-nav-gap' }));
+      const weekdays = h('div', { role: 'row', class: 'ds-date-week' },
         Array.from({ length: 7 }, (_, i) => {
           const wd = (i + opt.weekStart) % 7;
           return h('span', { role: 'columnheader', 'aria-label': `星期${WEEK[wd]}`, 'data-weekend': wd === 0 || wd === 6 ? '' : null }, WEEK[wd]);
         }));
       const rows = [];
       for (let r = 0; r < 6; r++) {
-        rows.push(h('div', { role: 'row', class: 'nv-date-row' },
+        rows.push(h('div', { role: 'row', class: 'ds-date-row' },
           Array.from({ length: 7 }, (_, c) => dayCell(mk(m.getFullYear(), m.getMonth(), 1 - lead + r * 7 + c), m.getMonth(), idx))));
       }
-      return h('div', { class: 'nv-date-cal' }, head,
-        h('div', { role: 'grid', class: 'nv-date-grid', 'aria-label': `${m.getFullYear()}年${m.getMonth() + 1}月` }, weekdays, rows));
+      return h('div', { class: 'ds-date-cal' }, head,
+        h('div', { role: 'grid', class: 'ds-date-grid', 'aria-label': `${m.getFullYear()}年${m.getMonth() + 1}月` }, weekdays, rows));
     }
 
     function pickerView() {
@@ -347,23 +347,23 @@
       let title;
       let cells;
       if (year) {
-        title = h('button', { type: 'button', class: 'nv-date-title-btn', 'data-act': 'year', tabindex: '-1' }, `${modeYear}年`);
+        title = h('button', { type: 'button', class: 'ds-date-title-btn', 'data-act': 'year', tabindex: '-1' }, `${modeYear}年`);
         cells = Array.from({ length: 12 }, (_, i) => {
           const off = (min && key(monthEnd(mk(modeYear, i, 1))) < key(min)) || (max && key(mk(modeYear, i, 1)) > key(max));
           return h('button', {
-            type: 'button', class: 'nv-date-pick', tabindex: '-1', 'data-month': i, disabled: !!off,
+            type: 'button', class: 'ds-date-pick', tabindex: '-1', 'data-month': i, disabled: !!off,
             'aria-pressed': String(!!sel && sel.getFullYear() === modeYear && sel.getMonth() === i),
             'data-today': t.getFullYear() === modeYear && t.getMonth() === i ? '' : null,
           }, `${i + 1}月`);
         });
       } else {
         const start = Math.floor(modeYear / 10) * 10;
-        title = h('span', { class: 'nv-date-title-text' }, `${start} – ${start + 9}`);
+        title = h('span', { class: 'ds-date-title-text' }, `${start} – ${start + 9}`);
         cells = Array.from({ length: 12 }, (_, i) => {
           const y = start - 1 + i;
           const off = (min && y < min.getFullYear()) || (max && y > max.getFullYear());
           return h('button', {
-            type: 'button', class: 'nv-date-pick', tabindex: '-1', 'data-year': y, disabled: !!off,
+            type: 'button', class: 'ds-date-pick', tabindex: '-1', 'data-year': y, disabled: !!off,
             'data-outside': i === 0 || i === 11 ? '' : null,
             'aria-pressed': String(!!sel && sel.getFullYear() === y),
             'data-today': t.getFullYear() === y ? '' : null,
@@ -371,12 +371,12 @@
         });
       }
       const step = year ? 1 : 10;
-      return h('div', { class: 'nv-date-cal nv-date-cal-wide' },
-        h('div', { class: 'nv-date-head' },
+      return h('div', { class: 'ds-date-cal ds-date-cal-wide' },
+        h('div', { class: 'ds-date-head' },
           navBtn(-1, year ? opt.prevYearText : opt.prevDecadeText, `prev-${step}`),
-          h('div', { class: 'nv-date-title' }, title),
+          h('div', { class: 'ds-date-title' }, title),
           navBtn(1, year ? opt.nextYearText : opt.nextDecadeText, `next-${step}`)),
-        h('div', { class: 'nv-date-picks', 'data-kind': mode }, cells));
+        h('div', { class: 'ds-date-picks', 'data-kind': mode }, cells));
     }
 
     function renderCals() {
@@ -415,7 +415,7 @@
       }
       panel.toggleAttribute('data-pending', !!anchor);
       let activeId = null;
-      for (const cell of cals.querySelectorAll('.nv-date-cell[id]')) {
+      for (const cell of cals.querySelectorAll('.ds-date-cell[id]')) {
         const d = cell._date;
         const k = key(d);
         let selected = false;
@@ -440,10 +440,10 @@
 
     /* —— 时间列 —— */
     function buildTime() {
-      const col = (unit, list, label) => h('div', { class: 'nv-date-time-col' },
-        h('div', { class: 'nv-date-time-head', 'aria-hidden': 'true' }, label),
-        h('div', { class: 'nv-date-time-list nv-scroll', role: 'listbox', 'aria-label': label, 'data-unit': unit },
-          list.map((n) => h('div', { role: 'option', class: 'nv-date-time-item', 'data-unit': unit, 'data-n': n, 'aria-selected': 'false' }, pad(n)))));
+      const col = (unit, list, label) => h('div', { class: 'ds-date-time-col' },
+        h('div', { class: 'ds-date-time-head', 'aria-hidden': 'true' }, label),
+        h('div', { class: 'ds-date-time-list ds-scroll', role: 'listbox', 'aria-label': label, 'data-unit': unit },
+          list.map((n) => h('div', { role: 'option', class: 'ds-date-time-item', 'data-unit': unit, 'data-n': n, 'aria-selected': 'false' }, pad(n)))));
       const minutes = [];
       for (let i = 0; i < 60; i += opt.minuteStep) minutes.push(i);
       if (value && !minutes.includes(value.m)) { minutes.push(value.m); minutes.sort((a, b) => a - b); }
@@ -454,18 +454,18 @@
     }
     function paintTime() {
       if (!timeBox) return;
-      for (const it of timeBox.querySelectorAll('.nv-date-time-item')) {
+      for (const it of timeBox.querySelectorAll('.ds-date-time-item')) {
         const on = !!value && value[it.dataset.unit] === Number(it.dataset.n);
         it.setAttribute('aria-selected', String(on));
       }
     }
     function centerTime(smooth) {
       if (!timeBox) return;
-      for (const list of timeBox.querySelectorAll('.nv-date-time-list')) {
+      for (const list of timeBox.querySelectorAll('.ds-date-time-list')) {
         const it = list.querySelector('[aria-selected="true"]');
         if (!it) continue;
         const top = it.offsetTop - list.clientHeight / 2 + it.offsetHeight / 2;
-        list.scrollTo({ top, behavior: smooth && !Nova.reducedMotion() ? 'smooth' : 'auto' });
+        list.scrollTo({ top, behavior: smooth && !DomSprig.reducedMotion() ? 'smooth' : 'auto' });
       }
     }
     function setTime(unit, n) {
@@ -493,12 +493,12 @@
 
     /* —— 面板构建 —— */
     const footBtn = (act, text, variant) => h('button', {
-      type: 'button', class: 'nv-btn nv-date-foot-btn', 'data-size': 'xs', 'data-variant': variant || null,
+      type: 'button', class: 'ds-btn ds-date-foot-btn', 'data-size': 'xs', 'data-variant': variant || null,
       'data-color': variant === 'ghost' ? 'neutral' : null, 'data-act': act, tabindex: '-1',
     }, text);
     function build() {
       panel = h('div', {
-        class: 'nv-panel nv-date-panel',
+        class: 'ds-panel ds-date-panel',
         id: `${id}-panel`,
         role: 'dialog',
         'aria-label': opt.label,
@@ -506,27 +506,27 @@
       });
       presetBox = null;
       if (range && presets.length) {
-        presetBox = h('div', { class: 'nv-date-presets', role: 'group', 'aria-label': '快捷选择' },
-          presets.map((p) => { const b = h('button', { type: 'button', class: 'nv-date-preset', tabindex: '-1', 'aria-pressed': 'false' }, p.label); b._preset = p; return b; }));
+        presetBox = h('div', { class: 'ds-date-presets', role: 'group', 'aria-label': '快捷选择' },
+          presets.map((p) => { const b = h('button', { type: 'button', class: 'ds-date-preset', tabindex: '-1', 'aria-pressed': 'false' }, p.label); b._preset = p; return b; }));
         panel.append(presetBox);
       }
-      cals = h('div', { class: 'nv-date-cals', 'data-months': months });
-      const body = h('div', { class: 'nv-date-body' }, cals);
+      cals = h('div', { class: 'ds-date-cals', 'data-months': months });
+      const body = h('div', { class: 'ds-date-body' }, cals);
       timeBox = null;
       if (time) {
-        timeBox = h('div', { class: 'nv-date-time' });
+        timeBox = h('div', { class: 'ds-date-time' });
         body.append(timeBox);
       }
       status = null;
       const left = range
-        ? (status = h('span', { class: 'nv-date-status', 'aria-live': 'polite' }))
+        ? (status = h('span', { class: 'ds-date-status', 'aria-live': 'polite' }))
         : footBtn('clear', opt.clearText, 'ghost');
-      const right = h('div', { class: 'nv-date-foot-actions' });
+      const right = h('div', { class: 'ds-date-foot-actions' });
       if (range) right.append(footBtn('clear', opt.clearText, 'ghost'));
       else if (time) right.append(footBtn('today', opt.nowText, 'ghost'), footBtn('ok', opt.okText));
       else right.append(footBtn('today', opt.todayText, 'soft'));
-      foot = h('div', { class: 'nv-date-foot' }, left, right);
-      panel.append(h('div', { class: 'nv-date-main' }, body, foot));
+      foot = h('div', { class: 'ds-date-foot' }, left, right);
+      panel.append(h('div', { class: 'ds-date-main' }, body, foot));
       renderCals();
       if (time) buildTime();
       paintFoot();
@@ -535,18 +535,18 @@
       panel.addEventListener('click', onPanelClick);
       panel.addEventListener('pointerover', (e) => {
         if (!range || !anchor) return;
-        const cell = e.target.closest('.nv-date-cell[id]');
+        const cell = e.target.closest('.ds-date-cell[id]');
         if (cell && cell.getAttribute('aria-disabled') !== 'true' && !same(cell._date, hover)) { hover = cell._date; paint(); }
       });
       panel.addEventListener('pointerleave', () => { if (range && anchor && hover) { hover = null; paint(); } });
     }
 
     function onPanelClick(e) {
-      const btn = e.target.closest('button, .nv-date-time-item');
+      const btn = e.target.closest('button, .ds-date-time-item');
       if (!btn || btn.disabled) return;
       const act = btn.dataset.act;
-      if (btn.classList.contains('nv-date-day')) { pick(btn.parentElement._date); return; }
-      if (btn.classList.contains('nv-date-time-item')) { setTime(btn.dataset.unit, Number(btn.dataset.n)); return; }
+      if (btn.classList.contains('ds-date-day')) { pick(btn.parentElement._date); return; }
+      if (btn.classList.contains('ds-date-time-item')) { setTime(btn.dataset.unit, Number(btn.dataset.n)); return; }
       if (btn._preset) { applyPreset(btn._preset); return; }
       if (btn.dataset.month != null) {
         view = addMonths(mk(modeYear, Number(btn.dataset.month), 1), -modeCal);
@@ -628,7 +628,7 @@
     function open() {
       if (floating || nat.disabled || nat.readOnly) return;
       readOpts();
-      months = range ? (opt.months > 0 ? Nova.clamp(opt.months, 1, 3) : window.innerWidth >= 700 ? 2 : 1) : 1;
+      months = range ? (opt.months > 0 ? DomSprig.clamp(opt.months, 1, 3) : window.innerWidth >= 700 ? 2 : 1) : 1;
       mode = 'day';
       anchor = null;
       hover = null;
@@ -637,7 +637,7 @@
       view = monthStart(cursor);
       if (range && value && months > 1 && key(monthStart(value.end)) > key(addMonths(view, months - 1))) view = monthStart(value.start);
       build();
-      floating = Nova.floating(panel, control, {
+      floating = DomSprig.floating(panel, control, {
         placement: opt.placement,
         offset: 6,
         onDismiss: (reason) => {
@@ -648,7 +648,7 @@
       input.setAttribute('aria-expanded', 'true');
       control.classList.add('is-focused');
       requestAnimationFrame(() => centerTime(false));
-      Nova.emit(nat, 'nv:open');
+      DomSprig.emit(nat, 'ds:open');
     }
     function close() {
       if (!floating) return;
@@ -665,7 +665,7 @@
       input.setAttribute('aria-expanded', 'false');
       input.removeAttribute('aria-activedescendant');
       if (document.activeElement !== input) control.classList.remove('is-focused');
-      Nova.emit(nat, 'nv:close');
+      DomSprig.emit(nat, 'ds:close');
     }
 
     /* —— 键盘（焦点始终在输入框） —— */
@@ -784,7 +784,7 @@
         nat.removeEventListener('input', onNativeEvent);
         form && form.removeEventListener('reset', onReset);
         control.remove();
-        nat.classList.remove('nv-date-native');
+        nat.classList.remove('ds-date-native');
         nat.removeAttribute('aria-hidden');
         if (prevTabIndex == null) nat.removeAttribute('tabindex');
         else nat.setAttribute('tabindex', prevTabIndex);
@@ -794,24 +794,24 @@
 
   const inst = (el) => {
     if (typeof el === 'string') el = document.querySelector(el);
-    return el ? Nova.get(el, 'datepicker') : null;
+    return el ? DomSprig.get(el, 'datepicker') : null;
   };
   /**
-   * Nova.datepicker(el, options) → 实例。options 覆盖同名 data-*，另支持：
+   * DomSprig.datepicker(el, options) → 实例。options 覆盖同名 data-*，另支持：
    *   presets: ['today', '7d', ...] 或 [{ label, value: (today) => [start, end] }]，false 关闭
    *   disabledDate: (date) => boolean   额外禁用某些日期
    */
-  Nova.datepicker = (el, options = {}) => {
+  DomSprig.datepicker = (el, options = {}) => {
     if (typeof el === 'string') el = document.querySelector(el);
     if (!el) return null;
     jsOptions.set(el, { ...(jsOptions.get(el) || {}), ...options });
-    Nova.init(el);
+    DomSprig.init(el);
     const i = inst(el);
     i && i.refresh();
     return i;
   };
-  Nova.datepicker.refresh = (el) => inst(el) && inst(el).refresh();
-  Nova.datepicker.open = (el) => inst(el) && inst(el).open();
-  Nova.datepicker.close = (el) => inst(el) && inst(el).close();
-  Nova.datepicker.presets = PRESETS;
+  DomSprig.datepicker.refresh = (el) => inst(el) && inst(el).refresh();
+  DomSprig.datepicker.open = (el) => inst(el) && inst(el).open();
+  DomSprig.datepicker.close = (el) => inst(el) && inst(el).close();
+  DomSprig.datepicker.presets = PRESETS;
 })();

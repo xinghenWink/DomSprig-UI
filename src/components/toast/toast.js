@@ -1,12 +1,12 @@
 /* DomSprig-UI · Toast —— 轻量、非阻断的操作反馈
- * Nova.toast('已保存')                         Nova.toast.success('已保存') / .error / .warning / .info / .loading
- * Nova.toast.show({ title, description, type, duration, position, id, closable, action: { label, onClick }, icon, onClose })
- * const t = Nova.toast.loading('上传中…'); t.update({ type: 'success', title: '上传完成' }); t.dismiss()
- * Nova.toast.update(id, patch) / .dismiss(id) / .dismissAll() / .promise(p, { loading, success, error })
- * Nova.toast.config({ position, duration, errorDuration, max })
+ * DomSprig.toast('已保存')                         DomSprig.toast.success('已保存') / .error / .warning / .info / .loading
+ * DomSprig.toast.show({ title, description, type, duration, position, id, closable, action: { label, onClick }, icon, onClose })
+ * const t = DomSprig.toast.loading('上传中…'); t.update({ type: 'success', title: '上传完成' }); t.dismiss()
+ * DomSprig.toast.update(id, patch) / .dismiss(id) / .dismissAll() / .promise(p, { loading, success, error })
+ * DomSprig.toast.config({ position, duration, errorDuration, max })
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
   const TYPES = ['success', 'error', 'warning', 'info', 'loading'];
   const POSITIONS = ['top-left', 'top-center', 'top-right', 'bottom-left', 'bottom-center', 'bottom-right'];
   const cfg = {
@@ -22,8 +22,8 @@
     errorText: '操作失败',
   };
 
-  if (!Nova.icons['alert-mark']) Nova.icons['alert-mark'] = '<path d="M12 6.5v7M12 17.5h.01"/>';
-  if (!Nova.icons['info-mark']) Nova.icons['info-mark'] = '<path d="M12 11v6.5M12 6.5h.01"/>';
+  if (!DomSprig.icons['alert-mark']) DomSprig.icons['alert-mark'] = '<path d="M12 6.5v7M12 17.5h.01"/>';
+  if (!DomSprig.icons['info-mark']) DomSprig.icons['info-mark'] = '<path d="M12 11v6.5M12 6.5h.01"/>';
   const ICON = { success: 'check', error: 'alert-mark', warning: 'triangle-alert', info: 'info-mark' };
 
   const regions = new Map();
@@ -35,14 +35,14 @@
   function region(pos) {
     let r = regions.get(pos);
     if (r && r.isConnected) return r;
-    r = Nova.h('section', {
-      class: 'nv-toast-region',
+    r = DomSprig.h('section', {
+      class: 'ds-toast-region',
       'data-position': pos,
       'aria-label': cfg.hotkey ? `${cfg.regionLabel}（Alt+T）` : cfg.regionLabel,
       'aria-live': 'polite',
       'aria-relevant': 'additions text',
       tabindex: '-1',
-      'data-nv-layer-ignore': '',
+      'data-ds-layer-ignore': '',
     });
     document.body.appendChild(r);
     regions.set(pos, r);
@@ -51,10 +51,10 @@
 
   /* 列表位移的 FLIP 动画：新增 / 移除 / 内容变化时其余提示平滑让位 */
   function flip(r, mutate) {
-    if (!r || Nova.reducedMotion() || !r.animate) { mutate(); return; }
+    if (!r || DomSprig.reducedMotion() || !r.animate) { mutate(); return; }
     const before = new Map([...r.children].map((n) => [n, n.getBoundingClientRect().top]));
     mutate();
-    const easing = getComputedStyle(r).getPropertyValue('--nv-ease-out').trim() || 'ease-out';
+    const easing = getComputedStyle(r).getPropertyValue('--ds-ease-out').trim() || 'ease-out';
     for (const n of r.children) {
       const b = before.get(n);
       if (b == null || n.dataset.state === 'closed') continue;
@@ -75,10 +75,10 @@
 
   function iconNode(o) {
     if (o.icon === false) return null;
-    const box = Nova.h('span', { class: 'nv-toast-icon', 'aria-hidden': 'true' });
+    const box = DomSprig.h('span', { class: 'ds-toast-icon', 'aria-hidden': 'true' });
     if (o.icon && o.icon.nodeType) box.append(o.icon);
-    else if (!o.icon && o.type === 'loading') box.append(Nova.h('span', { class: 'nv-spinner' }));
-    else box.innerHTML = Nova.icon(o.icon || ICON[o.type], { size: 18, stroke: 2.2 }); // 只接受图标名，输出可信 SVG
+    else if (!o.icon && o.type === 'loading') box.append(DomSprig.h('span', { class: 'ds-spinner' }));
+    else box.innerHTML = DomSprig.icon(o.icon || ICON[o.type], { size: 18, stroke: 2.2 }); // 只接受图标名，输出可信 SVG
     return box;
   }
 
@@ -92,10 +92,10 @@
     const has = (v) => v != null && v !== '' && v !== false;
     let actions = null;
     if (o.action && has(o.action.label)) {
-      actions = Nova.h('div', { class: 'nv-toast-actions' },
-        Nova.h('button', {
+      actions = DomSprig.h('div', { class: 'ds-toast-actions' },
+        DomSprig.h('button', {
           type: 'button',
-          class: 'nv-btn nv-toast-action',
+          class: 'ds-btn ds-toast-action',
           'data-size': 'xs',
           'data-variant': 'outline',
           onClick: (e) => {
@@ -106,18 +106,18 @@
     }
     el.replaceChildren(...[
       iconNode(o),
-      Nova.h('div', { class: 'nv-toast-body' },
-        Nova.h('div', { class: 'nv-toast-title' }, has(o.title) ? o.title : null),
-        has(o.description) ? Nova.h('div', { class: 'nv-toast-desc' }, o.description) : null,
+      DomSprig.h('div', { class: 'ds-toast-body' },
+        DomSprig.h('div', { class: 'ds-toast-title' }, has(o.title) ? o.title : null),
+        has(o.description) ? DomSprig.h('div', { class: 'ds-toast-desc' }, o.description) : null,
         actions),
-      o.closable ? Nova.h('button', {
+      o.closable ? DomSprig.h('button', {
         type: 'button',
-        class: 'nv-toast-close',
+        class: 'ds-toast-close',
         'aria-label': o.closeLabel || cfg.closeLabel,
-        html: Nova.icon('x', { size: 15 }),
+        html: DomSprig.icon('x', { size: 15 }),
         onClick: () => dismiss(it.id, 'close'),
       }) : null,
-      o.duration > 0 ? Nova.h('span', { class: 'nv-toast-progress', 'aria-hidden': 'true' }) : null,
+      o.duration > 0 ? DomSprig.h('span', { class: 'ds-toast-progress', 'aria-hidden': 'true' }) : null,
     ].filter(Boolean));
     el.style.setProperty('--_dur', `${o.duration}ms`);
     if (hadFocus) el.focus({ preventScroll: true }); // 内容重建后焦点不丢
@@ -178,12 +178,12 @@
 
   function show(opts = {}) {
     if (typeof opts === 'string' || (opts && opts.nodeType)) opts = { title: opts };
-    const id = opts.id != null && opts.id !== '' ? String(opts.id) : `nv-toast-${++seed}`;
+    const id = opts.id != null && opts.id !== '' ? String(opts.id) : `ds-toast-${++seed}`;
     if (items.has(id)) return update(id, opts);
     const o = normalize(opts);
     const pos = POSITIONS.includes(o.position) ? o.position : (POSITIONS.includes(cfg.position) ? cfg.position : 'top-center');
     const r = region(pos);
-    const el = Nova.h('div', { class: 'nv-toast', tabindex: '-1', 'data-id': id, 'data-state': 'open' });
+    const el = DomSprig.h('div', { class: 'ds-toast', tabindex: '-1', 'data-id': id, 'data-state': 'open' });
     const it = { id, el, o, pos, rem: null, t: 0, start: 0, hover: false, focus: false, closing: false };
     items.set(id, it);
     fill(it);
@@ -209,8 +209,8 @@
     it.o = normalize(merged);
     it.rem = null;
     flip(it.el.parentNode, () => fill(it));
-    if (typeChanged && !Nova.reducedMotion()) {
-      const ic = it.el.querySelector('.nv-toast-icon');
+    if (typeChanged && !DomSprig.reducedMotion()) {
+      const ic = it.el.querySelector('.ds-toast-icon');
       if (ic) ic.setAttribute('data-pop', '');
     }
     schedule(it);
@@ -234,7 +234,7 @@
         else document.activeElement.blur();
       } else document.activeElement.blur(); // 鼠标点击：不把焦点塞给别的提示
     }
-    Nova.animateOut(el, () => {
+    DomSprig.animateOut(el, () => {
       flip(el.parentNode, () => el.remove());
       if (typeof it.o.onClose === 'function') it.o.onClose({ id: it.id, reason });
     });
@@ -285,7 +285,7 @@
     items.forEach((it) => (document.hidden ? pause(it) : resume(it)));
   });
   // 预先创建默认位置的容器：读屏要求实时区域先存在，第一条提示才能可靠播报
-  Nova.ready(() => region(POSITIONS.includes(cfg.position) ? cfg.position : 'top-center'));
+  DomSprig.ready(() => region(POSITIONS.includes(cfg.position) ? cfg.position : 'top-center'));
 
   const toast = (titleOrOptions, opts) =>
     show(titleOrOptions && typeof titleOrOptions === 'object' && !titleOrOptions.nodeType ? titleOrOptions : { ...opts, title: titleOrOptions });
@@ -302,5 +302,5 @@
     promise,
     config,
   });
-  Nova.toast = toast;
+  DomSprig.toast = toast;
 })();

@@ -1,12 +1,12 @@
 /* DomSprig-UI · Segmented
- * 给 .nv-segmented 加一个滑动指示器，跟随选中的 radio 移动；尺寸变化（字体加载、容器缩放）时重新定位。
- * 原生 change 事件照常冒泡；另外在容器上派发 nv:change { value }。
- * 用 JS 改 input.checked 不会触发事件，改完调用 Nova.get(el, 'segmented').refresh()，或用 .value = 'x'。
+ * 给 .ds-segmented 加一个滑动指示器，跟随选中的 radio 移动；尺寸变化（字体加载、容器缩放）时重新定位。
+ * 原生 change 事件照常冒泡；另外在容器上派发 ds:change { value }。
+ * 用 JS 改 input.checked 不会触发事件，改完调用 DomSprig.get(el, 'segmented').refresh()，或用 .value = 'x'。
  */
 (() => {
-  Nova.define('segmented', '.nv-segmented', (el) => {
+  DomSprig.define('segmented', '.ds-segmented', (el) => {
     if (!el.hasAttribute('role')) el.setAttribute('role', 'radiogroup');
-    const indicator = Nova.h('span', { class: 'nv-segmented-indicator', 'aria-hidden': 'true' });
+    const indicator = DomSprig.h('span', { class: 'ds-segmented-indicator', 'aria-hidden': 'true' });
     el.prepend(indicator);
     const inputs = () => [...el.querySelectorAll(':scope > label > input[type="radio"]')];
 
@@ -27,7 +27,7 @@
     const onChange = (e) => {
       if (!e.target.matches('input[type="radio"]') || !el.contains(e.target)) return;
       place();
-      Nova.emit(el, 'nv:change', { value: e.target.value });
+      DomSprig.emit(el, 'ds:change', { value: e.target.value });
     };
     el.addEventListener('change', onChange);
     // 表单 reset 后浏览器在事件之后才恢复 checked，下一帧再定位

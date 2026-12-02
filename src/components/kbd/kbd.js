@@ -1,9 +1,9 @@
 /* DomSprig-UI · Kbd
- * <kbd class="nv-kbd" data-keys="mod+k"></kbd> → 按平台拆成多个按键：
+ * <kbd class="ds-kbd" data-keys="mod+k"></kbd> → 按平台拆成多个按键：
  *   Mac：⌘ K    其他：Ctrl K（mod / ctrl / alt / shift / enter / esc / 方向键等有对应写法）
- * 结果是 <span class="nv-kbd-group"><kbd class="nv-kbd">⌘</kbd><kbd class="nv-kbd">K</kbd></span>，
+ * 结果是 <span class="ds-kbd-group"><kbd class="ds-kbd">⌘</kbd><kbd class="ds-kbd">K</kbd></span>，
  * 整组带 aria-label（如「Command K」），读屏不会念出符号。
- * Nova.kbd.isMac / Nova.kbd.format('mod+k') → ['⌘', 'K']
+ * DomSprig.kbd.isMac / DomSprig.kbd.format('mod+k') → ['⌘', 'K']
  */
 (() => {
   const isMac = /Mac|iPhone|iPad|iPod/.test(navigator.userAgentData?.platform || navigator.platform || navigator.userAgent);
@@ -17,7 +17,7 @@
     return (isMac ? MAC : WIN)[lk] || COMMON[lk] || (k.length === 1 ? k.toUpperCase() : k[0].toUpperCase() + k.slice(1));
   });
 
-  Nova.define('kbd', '.nv-kbd[data-keys]', (el) => {
+  DomSprig.define('kbd', '.ds-kbd[data-keys]', (el) => {
     const parts = format(el.dataset.keys);
     const label = parts.map((p) => SPOKEN[p] || p).join(' ');
     const make = (p) => {
@@ -32,10 +32,10 @@
       el.removeAttribute('data-keys');
       return {};
     }
-    const group = Nova.h('span', { class: 'nv-kbd-group', 'aria-label': label, role: 'img' }, parts.map(make));
+    const group = DomSprig.h('span', { class: 'ds-kbd-group', 'aria-label': label, role: 'img' }, parts.map(make));
     el.replaceWith(group);
     return {};
   });
 
-  Nova.kbd = { isMac, format };
+  DomSprig.kbd = { isMac, format };
 })();

@@ -1,31 +1,31 @@
 /* DomSprig-UI · Popover 弹出层
- * <div class="nv-popover" id hidden>   JS 会补上 .nv-panel（共享外观与从锚点方向弹出的动画）
- *   .nv-popover-title / .nv-popover-desc / .nv-popover-footer   可选的内容部件
- *   .nv-popover-arrow                                           data-arrow 时自动插入
- * --nv-popover-width   固定宽度（默认随内容，最大 360px）
+ * <div class="ds-popover" id hidden>   JS 会补上 .ds-panel（共享外观与从锚点方向弹出的动画）
+ *   .ds-popover-title / .ds-popover-desc / .ds-popover-footer   可选的内容部件
+ *   .ds-popover-arrow                                           data-arrow 时自动插入
+ * --ds-popover-width   固定宽度（默认随内容，最大 360px）
  */
-.nv-popover {
-  width: var(--nv-popover-width, max-content);
-  max-width: min(var(--nv-popover-max-width, 360px), 100vw - 16px);
+.ds-popover {
+  width: var(--ds-popover-width, max-content);
+  max-width: min(var(--ds-popover-max-width, 360px), 100vw - 16px);
   padding: 14px 16px;
-  font-size: var(--nv-text-sm);
-  color: var(--nv-fg-2);
+  font-size: var(--ds-text-sm);
+  color: var(--ds-fg-2);
   overflow-wrap: anywhere;
 }
-.nv-popover[hidden] { display: none; }
+.ds-popover[hidden] { display: none; }
 /* 面板容器本身获得焦点（内部没有可聚焦元素）时不画焦点环 */
-.nv-popover.nv-panel:focus-visible { outline: 0; }
+.ds-popover.ds-panel:focus-visible { outline: 0; }
 
-.nv-popover-title {
+.ds-popover-title {
   margin: 0;
-  color: var(--nv-fg);
-  font-size: var(--nv-text-md);
+  color: var(--ds-fg);
+  font-size: var(--ds-text-md);
   font-weight: 600;
   line-height: 1.45;
 }
-.nv-popover-desc { margin: 4px 0 0; color: var(--nv-fg-2); font-size: var(--nv-text-sm); line-height: 1.55; }
-.nv-popover-desc:first-child { margin-top: 0; }
-.nv-popover-footer {
+.ds-popover-desc { margin: 4px 0 0; color: var(--ds-fg-2); font-size: var(--ds-text-sm); line-height: 1.55; }
+.ds-popover-desc:first-child { margin-top: 0; }
+.ds-popover-footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -34,46 +34,46 @@
   margin-top: 14px;
 }
 /* 面板内的分隔线：贴满面板左右 */
-.nv-popover .nv-panel-sep { margin: 12px -16px; }
-/* 面板内的设置列表：<label class="nv-item"><span class="nv-item-label">…</span><input type="checkbox"></label> */
-.nv-popover .nv-item { margin-inline: -8px; color: var(--nv-fg); font-size: var(--nv-text-sm); }
-.nv-popover label.nv-item:hover { background: var(--nv-surface-2); }
-.nv-popover :is(input[type="checkbox"], input[type="radio"]) { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--nv-primary); cursor: pointer; }
+.ds-popover .ds-panel-sep { margin: 12px -16px; }
+/* 面板内的设置列表：<label class="ds-item"><span class="ds-item-label">…</span><input type="checkbox"></label> */
+.ds-popover .ds-item { margin-inline: -8px; color: var(--ds-fg); font-size: var(--ds-text-sm); }
+.ds-popover label.ds-item:hover { background: var(--ds-surface-2); }
+.ds-popover :is(input[type="checkbox"], input[type="radio"]) { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--ds-primary); cursor: pointer; }
 
 /* —— 箭头：旋转方块，只画朝外的两条边，盖住面板边框形成无缝尖角 —— */
-.nv-popover-arrow {
+.ds-popover-arrow {
   position: absolute;
   width: 10px;
   height: 10px;
-  border: 1px solid var(--nv-border);
-  background: var(--nv-surface-raised);
+  border: 1px solid var(--ds-border);
+  background: var(--ds-surface-raised);
   rotate: 45deg;
   pointer-events: none;
 }
-.nv-popover[data-side="bottom"] > .nv-popover-arrow {
+.ds-popover[data-side="bottom"] > .ds-popover-arrow {
   top: -6px;
-  left: calc(var(--nv-arrow-x, 50%) - 6px);
+  left: calc(var(--ds-arrow-x, 50%) - 6px);
   border-right: 0;
   border-bottom: 0;
   clip-path: polygon(0 0, 100% 0, 0 100%);
 }
-.nv-popover[data-side="top"] > .nv-popover-arrow {
+.ds-popover[data-side="top"] > .ds-popover-arrow {
   bottom: -6px;
-  left: calc(var(--nv-arrow-x, 50%) - 6px);
+  left: calc(var(--ds-arrow-x, 50%) - 6px);
   border-left: 0;
   border-top: 0;
   clip-path: polygon(100% 0, 100% 100%, 0 100%);
 }
-.nv-popover[data-side="right"] > .nv-popover-arrow {
+.ds-popover[data-side="right"] > .ds-popover-arrow {
   left: -6px;
-  top: calc(var(--nv-arrow-y, 50%) - 6px);
+  top: calc(var(--ds-arrow-y, 50%) - 6px);
   border-top: 0;
   border-right: 0;
   clip-path: polygon(0 0, 0 100%, 100% 100%);
 }
-.nv-popover[data-side="left"] > .nv-popover-arrow {
+.ds-popover[data-side="left"] > .ds-popover-arrow {
   right: -6px;
-  top: calc(var(--nv-arrow-y, 50%) - 6px);
+  top: calc(var(--ds-arrow-y, 50%) - 6px);
   border-bottom: 0;
   border-left: 0;
   clip-path: polygon(0 0, 100% 0, 100% 100%);

@@ -4,12 +4,12 @@
 @category data
 @order 10
 @deps pagination checkbox
-@desc 展示结构化数据。纯 CSS 写法开箱即用；Nova.table() 提供三态排序、跨页勾选与批量操作栏、分页、吸顶表头、固定列、可展开行、加载骨架与远程数据，render 默认按纯文本输出杜绝 XSS。
+@desc 展示结构化数据。纯 CSS 写法开箱即用；DomSprig.table() 提供三态排序、跨页勾选与批量操作栏、分页、吸顶表头、固定列、可展开行、加载骨架与远程数据，render 默认按纯文本输出杜绝 XSS。
 -->
 
-<!-- @demo 基础表格 | 纯 CSS：`<table class="nv-table">` 外包 `.nv-table-wrap`（圆角边框 + 横向滚动）。`data-hover` 行悬停高亮，数字列用 `data-align="right"` 右对齐。 | block -->
-<div class="nv-table-wrap">
-  <table class="nv-table" data-hover>
+<!-- @demo 基础表格 | 纯 CSS：`<table class="ds-table">` 外包 `.ds-table-wrap`（圆角边框 + 横向滚动）。`data-hover` 行悬停高亮，数字列用 `data-align="right"` 右对齐。 | block -->
+<div class="ds-table-wrap">
+  <table class="ds-table" data-hover>
     <thead>
       <tr>
         <th>成员</th>
@@ -21,30 +21,30 @@
     </thead>
     <tbody>
       <tr>
-        <td><span class="nv-table-primary">林晓</span></td>
+        <td><span class="ds-table-primary">林晓</span></td>
         <td>产品负责人</td>
-        <td class="nv-muted">linxiao@nova.dev</td>
+        <td class="ds-muted">linxiao@domsprig-ui.dev</td>
         <td>2021-03-08</td>
         <td data-align="right">6</td>
       </tr>
       <tr>
-        <td><span class="nv-table-primary">周子墨</span></td>
+        <td><span class="ds-table-primary">周子墨</span></td>
         <td>高级设计师</td>
-        <td class="nv-muted">zhouzimo@nova.dev</td>
+        <td class="ds-muted">zhouzimo@domsprig-ui.dev</td>
         <td>2022-07-19</td>
         <td data-align="right">4</td>
       </tr>
       <tr>
-        <td><span class="nv-table-primary">陈思远</span></td>
+        <td><span class="ds-table-primary">陈思远</span></td>
         <td>前端工程师</td>
-        <td class="nv-muted">chensiyuan@nova.dev</td>
+        <td class="ds-muted">chensiyuan@domsprig-ui.dev</td>
         <td>2023-01-02</td>
         <td data-align="right">3</td>
       </tr>
       <tr>
-        <td><span class="nv-table-primary">王雨桐</span></td>
+        <td><span class="ds-table-primary">王雨桐</span></td>
         <td>数据分析师</td>
-        <td class="nv-muted">wangyutong@nova.dev</td>
+        <td class="ds-muted">wangyutong@domsprig-ui.dev</td>
         <td>2024-05-27</td>
         <td data-align="right">2</td>
       </tr>
@@ -84,13 +84,13 @@
       ['唐睿', 'tangrui', '编辑', '运营部', 'active', '2026-11-11 09:37', 201],
     ];
     const users = rows.map(([name, mail, role, dept, status, login, visits], i) => ({
-      id: 1001 + i, name, email: `${mail}@nova.dev`, role, dept, status, login, visits,
+      id: 1001 + i, name, email: `${mail}@domsprig-ui.dev`, role, dept, status, login, visits,
     }));
     const STATUS = { active: ['success', '已激活'], invited: ['warning', '待激活'], disabled: ['neutral', '已停用'] };
-    const { h } = Nova;
+    const { h } = DomSprig;
     const log = document.getElementById('table-users-log');
 
-    Nova.table(document.getElementById('table-users'), {
+    DomSprig.table(document.getElementById('table-users'), {
       caption: '团队用户列表',
       rowKey: 'id',
       selectable: true,
@@ -99,23 +99,23 @@
       columns: [
         {
           key: 'name', title: '用户', sortable: true, minWidth: 220,
-          render: (row) => h('div', { class: 'nv-table-media' },
-            h('span', { class: 'nv-avatar', 'data-name': row.name, 'data-size': 'sm' }),
-            h('div', null, h('span', { class: 'nv-table-primary' }, row.name), h('span', { class: 'nv-table-sub' }, row.email))),
+          render: (row) => h('div', { class: 'ds-table-media' },
+            h('span', { class: 'ds-avatar', 'data-name': row.name, 'data-size': 'sm' }),
+            h('div', null, h('span', { class: 'ds-table-primary' }, row.name), h('span', { class: 'ds-table-sub' }, row.email))),
         },
         { key: 'role', title: '角色' },
         { key: 'dept', title: '部门', sortable: true },
         {
           key: 'status', title: '状态',
-          render: (row) => h('span', { class: 'nv-badge', 'data-color': STATUS[row.status][0], 'data-dot': '' }, STATUS[row.status][1]),
+          render: (row) => h('span', { class: 'ds-badge', 'data-color': STATUS[row.status][0], 'data-dot': '' }, STATUS[row.status][1]),
         },
         { key: 'visits', title: '访问次数', align: 'right', sortable: true },
         { key: 'login', title: '最近登录', sortable: true, render: (row, v) => v || '从未登录' },
         {
           key: 'op', title: '操作', align: 'right',
-          render: (row) => h('span', { class: 'nv-table-actions' },
-            h('button', { type: 'button', class: 'nv-table-action', onClick: () => { log.textContent = `编辑：${row.name}`; } }, '编辑'),
-            h('button', { type: 'button', class: 'nv-table-action', 'data-icon': '', 'data-color': 'neutral', 'aria-label': `更多操作：${row.name}`, html: Nova.icon('more') })),
+          render: (row) => h('span', { class: 'ds-table-actions' },
+            h('button', { type: 'button', class: 'ds-table-action', onClick: () => { log.textContent = `编辑：${row.name}`; } }, '编辑'),
+            h('button', { type: 'button', class: 'ds-table-action', 'data-icon': '', 'data-color': 'neutral', 'aria-label': `更多操作：${row.name}`, html: DomSprig.icon('more') })),
         },
       ],
       data: users,
@@ -133,8 +133,8 @@
 
 <!-- @demo 斑马纹、边框与紧凑尺寸 | `data-striped` 隔行底色，`data-bordered` 单元格边框，`data-size="sm|lg"` 调整密度；`<tfoot>` 适合放合计行。 | block -->
 <div class="doc-stack">
-  <div class="nv-table-wrap">
-    <table class="nv-table" data-striped data-size="sm">
+  <div class="ds-table-wrap">
+    <table class="ds-table" data-striped data-size="sm">
       <thead>
         <tr><th>城市</th><th data-align="right">订单数</th><th data-align="right">销售额（元）</th><th data-align="right">客单价（元）</th></tr>
       </thead>
@@ -149,8 +149,8 @@
       </tfoot>
     </table>
   </div>
-  <div class="nv-table-wrap">
-    <table class="nv-table" data-bordered>
+  <div class="ds-table-wrap">
+    <table class="ds-table" data-bordered>
       <thead>
         <tr><th>权限</th><th data-align="center">管理员</th><th data-align="center">编辑</th><th data-align="center">成员</th><th data-align="center">访客</th></tr>
       </thead>
@@ -168,7 +168,7 @@
 <div id="table-orders"></div>
 <script>
   {
-    const { h } = Nova;
+    const { h } = DomSprig;
     const customers = ['林晓', '周子墨', '陈思远', '王雨桐', '李明轩', '张可欣', '刘一凡', '赵静怡', '黄浩然', '吴佳琪'];
     const products = [['降噪耳机 Pro 2 · 曜石黑', 1299], ['机械键盘 K8 · 茶轴 · 中文键帽', 599], ['27 英寸 4K 显示器', 2399],
       ['人体工学椅 Ergo 3', 1899], ['无线鼠标 M3', 199], ['12 合一扩展坞', 459], ['移动固态硬盘 2TB', 899], ['护眼台灯 Lite', 329]];
@@ -180,7 +180,7 @@
       const [product, price] = products[(i * 3) % products.length];
       const qty = (i % 3) + 1;
       return {
-        no: `NV${20261114 - (i % 9)}${String(8800 - i * 37).padStart(4, '0')}`,
+        no: `DS${20261114 - (i % 9)}${String(8800 - i * 37).padStart(4, '0')}`,
         customer: customers[(i * 7) % customers.length],
         product, qty, amount: price * qty,
         pay: pays[i % pays.length],
@@ -191,26 +191,26 @@
     });
     const yuan = (n) => `¥${n.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}`;
 
-    Nova.table(document.getElementById('table-orders'), {
+    DomSprig.table(document.getElementById('table-orders'), {
       caption: '订单列表',
       rowKey: 'no',
       maxHeight: 380,
       pageSize: 15,
       columns: [
-        { key: 'no', title: '订单号', fixed: 'left', render: (row) => h('span', { class: 'nv-table-mono' }, row.no) },
+        { key: 'no', title: '订单号', fixed: 'left', render: (row) => h('span', { class: 'ds-table-mono' }, row.no) },
         { key: 'customer', title: '客户' },
         { key: 'product', title: '商品', width: 180, ellipsis: true },
         { key: 'qty', title: '数量', align: 'right' },
         { key: 'amount', title: '实付金额', align: 'right', sortable: true, render: (row) => yuan(row.amount) },
         { key: 'pay', title: '支付方式' },
-        { key: 'status', title: '状态', render: (row) => h('span', { class: 'nv-badge', 'data-color': row.status[0] }, row.status[1]) },
+        { key: 'status', title: '状态', render: (row) => h('span', { class: 'ds-badge', 'data-color': row.status[0] }, row.status[1]) },
         { key: 'city', title: '收货地区' },
         { key: 'time', title: '下单时间', sortable: true },
         {
           key: 'op', title: '操作', fixed: 'right',
-          render: (row) => h('span', { class: 'nv-table-actions' },
-            h('a', { class: 'nv-table-action', href: `#order-${row.no}` }, '详情'),
-            h('button', { type: 'button', class: 'nv-table-action', 'data-color': 'danger' }, '退款')),
+          render: (row) => h('span', { class: 'ds-table-actions' },
+            h('a', { class: 'ds-table-action', href: `#order-${row.no}` }, '详情'),
+            h('button', { type: 'button', class: 'ds-table-action', 'data-color': 'danger' }, '退款')),
         },
       ],
       data: orders,
@@ -222,24 +222,24 @@
 <div id="table-expand"></div>
 <script>
   {
-    const { h } = Nova;
+    const { h } = DomSprig;
     const orders = [
-      { no: 'NV202611140021', customer: '林晓', phone: '138 **** 2046', address: '上海市浦东新区张江路 88 号 3 栋', total: 2197,
+      { no: 'DS202611140021', customer: '林晓', phone: '138 **** 2046', address: '上海市浦东新区张江路 88 号 3 栋', total: 2197,
         items: [['降噪耳机 Pro 2', 1, 1299], ['机械键盘 K8', 1, 599], ['无线鼠标 M3', 1, 199], ['延保服务 1 年', 1, 100]] },
-      { no: 'NV202611130187', customer: '陈思远', phone: '186 **** 7731', address: '杭州市西湖区文三路 259 号', total: 2399,
+      { no: 'DS202611130187', customer: '陈思远', phone: '186 **** 7731', address: '杭州市西湖区文三路 259 号', total: 2399,
         items: [['27 英寸 4K 显示器', 1, 2399]] },
-      { no: 'NV202611120342', customer: '李明轩', phone: '139 **** 0518', address: '北京市朝阳区望京 SOHO T2', total: 0, items: [] },
-      { no: 'NV202611110096', customer: '赵静怡', phone: '135 **** 9902', address: '成都市高新区天府三街 199 号', total: 1376,
+      { no: 'DS202611120342', customer: '李明轩', phone: '139 **** 0518', address: '北京市朝阳区望京 SOHO T2', total: 0, items: [] },
+      { no: 'DS202611110096', customer: '赵静怡', phone: '135 **** 9902', address: '成都市高新区天府三街 199 号', total: 1376,
         items: [['护眼台灯 Lite', 2, 329], ['12 合一扩展坞', 1, 459], ['桌面理线套装', 1, 259]] },
     ];
     const yuan = (n) => `¥${n.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}`;
 
-    Nova.table(document.getElementById('table-expand'), {
+    DomSprig.table(document.getElementById('table-expand'), {
       caption: '订单明细',
       rowKey: 'no',
       pagination: false,
       columns: [
-        { key: 'no', title: '订单号', render: (row) => h('span', { class: 'nv-table-mono' }, row.no) },
+        { key: 'no', title: '订单号', render: (row) => h('span', { class: 'ds-table-mono' }, row.no) },
         { key: 'customer', title: '收货人' },
         { key: 'items', title: '商品数', align: 'right', render: (row) => row.items.length ? `${row.items.length} 件` : '—' },
         { key: 'total', title: '订单金额', align: 'right', render: (row) => row.total ? yuan(row.total) : '待报价' },
@@ -247,12 +247,12 @@
       data: orders,
       expandable: {
         expandOnRowClick: true,
-        defaultExpanded: ['NV202611140021'],
+        defaultExpanded: ['DS202611140021'],
         rowExpandable: (row) => row.items.length > 0,
         render: (row) => h('div', { class: 'doc-stack' },
-          h('span', { class: 'nv-table-sub' }, `${row.customer} · ${row.phone} · ${row.address}`),
-          h('div', { class: 'nv-table-wrap' },
-            h('table', { class: 'nv-table', 'data-size': 'sm' },
+          h('span', { class: 'ds-table-sub' }, `${row.customer} · ${row.phone} · ${row.address}`),
+          h('div', { class: 'ds-table-wrap' },
+            h('table', { class: 'ds-table', 'data-size': 'sm' },
               h('thead', null, h('tr', null, h('th', null, '商品'), h('th', { 'data-align': 'right' }, '数量'), h('th', { 'data-align': 'right' }, '小计'))),
               h('tbody', null, row.items.map(([name, qty, price]) => h('tr', null,
                 h('td', null, name), h('td', { 'data-align': 'right' }, `× ${qty}`), h('td', { 'data-align': 'right' }, yuan(qty * price)))))))),
@@ -264,14 +264,14 @@
 <!-- @demo 远程数据、加载与空状态 | `remote: true` 时表格不做本地排序和切页，`onChange({ page, pageSize, sort })` 交给业务请求；返回 `Promise<{ data, total }>` 会自动显示加载遮罩并回填（首次无数据时显示骨架）。勾选在远程翻页间同样保持。 | block -->
 <div class="doc-stack">
   <div class="doc-row">
-    <button type="button" class="nv-btn" data-size="sm" data-variant="outline" id="table-remote-reload"><i data-nv-icon="refresh"></i>刷新</button>
-    <button type="button" class="nv-btn" data-size="sm" data-variant="outline" id="table-remote-empty">模拟无结果</button>
+    <button type="button" class="ds-btn" data-size="sm" data-variant="outline" id="table-remote-reload"><i data-ds-icon="refresh"></i>刷新</button>
+    <button type="button" class="ds-btn" data-size="sm" data-variant="outline" id="table-remote-empty">模拟无结果</button>
   </div>
   <div id="table-remote"></div>
 </div>
 <script>
   {
-    const { h } = Nova;
+    const { h } = DomSprig;
     const levels = [['danger', '严重'], ['warning', '警告'], ['info', '提示']];
     const services = ['订单服务', '支付网关', '用户中心', '消息队列', '搜索服务', '对象存储'];
     let all = Array.from({ length: 57 }, (_, i) => ({
@@ -290,15 +290,15 @@
       }, 600);
     });
 
-    const table = Nova.table(document.getElementById('table-remote'), {
+    const table = DomSprig.table(document.getElementById('table-remote'), {
       caption: '告警事件',
       remote: true,
       selectable: true,
       pageSize: 5,
       emptyText: '没有符合条件的告警',
       columns: [
-        { key: 'id', title: '事件', render: (row) => h('span', { class: 'nv-table-mono' }, row.id) },
-        { key: 'level', title: '级别', render: (row) => h('span', { class: 'nv-badge', 'data-variant': 'outline', 'data-color': row.level[0], 'data-dot': '' }, row.level[1]) },
+        { key: 'id', title: '事件', render: (row) => h('span', { class: 'ds-table-mono' }, row.id) },
+        { key: 'level', title: '级别', render: (row) => h('span', { class: 'ds-badge', 'data-variant': 'outline', 'data-color': row.level[0], 'data-dot': '' }, row.level[1]) },
         { key: 'service', title: '服务' },
         { key: 'message', title: '描述' },
         { key: 'count', title: '触发次数', align: 'right', sortable: true },
@@ -314,13 +314,13 @@
   }
 </script>
 
-<!-- @demo 安全渲染与键盘操作 | `render` 返回字符串时一律作为纯文本插入，下面第二行的用户名里带有 HTML 也不会执行；需要富内容时返回 `Nova.h()` 创建的节点。可点击行（传了 `onRowClick`）可以 Tab 进入，↑ ↓ Home End 在行间移动，Enter 打开，空格勾选。 | block -->
+<!-- @demo 安全渲染与键盘操作 | `render` 返回字符串时一律作为纯文本插入，下面第二行的用户名里带有 HTML 也不会执行；需要富内容时返回 `DomSprig.h()` 创建的节点。可点击行（传了 `onRowClick`）可以 Tab 进入，↑ ↓ Home End 在行间移动，Enter 打开，空格勾选。 | block -->
 <div id="table-safe"></div>
 <div class="doc-log" id="table-safe-log">点击或按 Enter 打开一行</div>
 <script>
   {
     const log = document.getElementById('table-safe-log');
-    Nova.table(document.getElementById('table-safe'), {
+    DomSprig.table(document.getElementById('table-safe'), {
       caption: '工单列表',
       rowKey: 'id',
       selectable: true,
@@ -348,8 +348,8 @@
 ### 纯 CSS 属性
 | 属性 | 说明 | 取值 | 默认 |
 |---|---|---|---|
-| `.nv-table-wrap` | 外层容器：圆角边框、横向滚动（窄屏不撑破页面） | — | — |
-| `class="nv-table"` | 表格基础类，写在 `<table>` 上 | — | — |
+| `.ds-table-wrap` | 外层容器：圆角边框、横向滚动（窄屏不撑破页面） | — | — |
+| `class="ds-table"` | 表格基础类，写在 `<table>` 上 | — | — |
 | `data-hover` | 行悬停高亮 | 布尔 | — |
 | `data-striped` | 斑马纹 | 布尔 | — |
 | `data-bordered` | 单元格边框 | 布尔 | — |
@@ -357,10 +357,10 @@
 | `data-wrap`（table 或单元格） | 允许单元格换行（默认不换行） | 布尔 | — |
 | `data-align`（th / td） | 单元格对齐 | `center` `right` | 左对齐 |
 | `aria-selected="true"`（tr） | 选中行底色 | 布尔 | — |
-| `.nv-table-wrap[data-sticky-header]` | 表头吸顶，配合 `--nv-table-max-height` 在容器内滚动 | 布尔 | — |
-| 单元格辅助类 | `.nv-table-media`（头像+文字）`.nv-table-primary` `.nv-table-sub` `.nv-table-mono` `.nv-table-ellipsis` `.nv-table-actions` `.nv-table-action`（`data-color="neutral|danger"`、`data-icon`） | — | — |
+| `.ds-table-wrap[data-sticky-header]` | 表头吸顶，配合 `--ds-table-max-height` 在容器内滚动 | 布尔 | — |
+| 单元格辅助类 | `.ds-table-media`（头像+文字）`.ds-table-primary` `.ds-table-sub` `.ds-table-mono` `.ds-table-ellipsis` `.ds-table-actions` `.ds-table-action`（`data-color="neutral|danger"`、`data-icon`） | — | — |
 
-### Nova.table(el, options)
+### DomSprig.table(el, options)
 | 选项 | 说明 | 类型 | 默认 |
 |---|---|---|---|
 | `columns` | 列定义，见下表 | `Column[]` | `[]` |
@@ -407,10 +407,10 @@
 ### 事件（在宿主元素上派发，冒泡）
 | 事件 | 说明 | detail |
 |---|---|---|
-| `nv:change` | 排序、翻页、修改每页条数 | `{ page, pageSize, sort }` |
-| `nv:select` | 勾选变化 | `{ keys, rows }` |
-| `nv:rowclick` | 行被点击或按 Enter | `{ row, key, index }` |
-| `nv:expand` | 行展开 / 收起 | `{ key, row, expanded }` |
+| `ds:change` | 排序、翻页、修改每页条数 | `{ page, pageSize, sort }` |
+| `ds:select` | 勾选变化 | `{ keys, rows }` |
+| `ds:rowclick` | 行被点击或按 Enter | `{ row, key, index }` |
+| `ds:expand` | 行展开 / 收起 | `{ key, row, expanded }` |
 
 ### 实例方法
 | 方法 | 说明 |
@@ -427,7 +427,7 @@
 | `update(options)` | 合并选项并重建（改列、改开关） |
 | `destroy()` | 解除监听、清空内容 |
 
-对同一元素再次调用 `Nova.table(el, opts)` 等同于 `update(opts)`；也可用 `Nova.get(el, 'table')` 取实例。
+对同一元素再次调用 `DomSprig.table(el, opts)` 等同于 `update(opts)`；也可用 `DomSprig.get(el, 'table')` 取实例。
 
 ### 键盘与无障碍
 - 排序按钮在 `<th>` 内，Tab 聚焦、Enter / 空格切换；`<th>` 带 `aria-sort="ascending|descending|none"`。
@@ -438,10 +438,10 @@
 ### 可定制变量
 | 变量 | 说明 |
 |---|---|
-| `--nv-table-bg` | 表格底色（默认 `--nv-surface`） |
-| `--nv-table-head-bg` | 表头底色 |
-| `--nv-table-hover-bg` | 行悬停底色 |
-| `--nv-table-selected-bg` | 选中行底色 |
-| `--nv-table-border` | 分隔线颜色 |
-| `--nv-table-max-height` | 纯 CSS 吸顶表头的容器高度 |
+| `--ds-table-bg` | 表格底色（默认 `--ds-surface`） |
+| `--ds-table-head-bg` | 表头底色 |
+| `--ds-table-hover-bg` | 行悬停底色 |
+| `--ds-table-selected-bg` | 选中行底色 |
+| `--ds-table-border` | 分隔线颜色 |
+| `--ds-table-max-height` | 纯 CSS 吸顶表头的容器高度 |
 -->

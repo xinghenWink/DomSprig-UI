@@ -1,100 +1,100 @@
 /* DomSprig-UI · Modal 对话框
- * <div class="nv-modal" id hidden aria-labelledby>      根节点 = 遮罩（打开时移到 body）
- *   <div class="nv-modal-panel">                          面板
- *     <div class="nv-modal-header">  .nv-modal-icon? .nv-modal-title .nv-modal-desc .nv-modal-close
- *     <div class="nv-modal-body">    内容过长时内部滚动
- *     <div class="nv-modal-footer">  操作按钮
+ * <div class="ds-modal" id hidden aria-labelledby>      根节点 = 遮罩（打开时移到 body）
+ *   <div class="ds-modal-panel">                          面板
+ *     <div class="ds-modal-header">  .ds-modal-icon? .ds-modal-title .ds-modal-desc .ds-modal-close
+ *     <div class="ds-modal-body">    内容过长时内部滚动
+ *     <div class="ds-modal-footer">  操作按钮
  * data-size       sm | md | lg | xl | full（默认 md）
  * data-placement  center | top（默认 center）
  * data-static     点击遮罩不关闭（面板轻微缩放反馈）
  * 窄屏（< 640px）自动变为底部弹出（full 除外）。
  */
-.nv-modal {
-  --_w: var(--nv-modal-width, 520px);
+.ds-modal {
+  --_w: var(--ds-modal-width, 520px);
   --_pad: 24px;
   position: fixed;
   inset: 0;
-  z-index: var(--nv-z-modal);
+  z-index: var(--ds-z-modal);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 32px 16px;
-  background: var(--nv-overlay);
-  color: var(--nv-fg);
-  font: var(--nv-text-md) / var(--nv-leading) var(--nv-font);
+  background: var(--ds-overlay);
+  color: var(--ds-fg);
+  font: var(--ds-text-md) / var(--ds-leading) var(--ds-font);
   overflow: hidden;
   overscroll-behavior: contain;
   -webkit-tap-highlight-color: transparent;
 }
-.nv-modal[hidden] { display: none; }
-.nv-modal[data-placement="top"] { align-items: flex-start; padding-top: max(32px, 10vh); }
-.nv-modal[data-state="open"] { animation: nv-fade-in var(--nv-dur-3) var(--nv-ease-out); }
-.nv-modal[data-state="closed"] { animation: nv-fade-out var(--nv-dur-2) var(--nv-ease) forwards; pointer-events: none; }
+.ds-modal[hidden] { display: none; }
+.ds-modal[data-placement="top"] { align-items: flex-start; padding-top: max(32px, 10vh); }
+.ds-modal[data-state="open"] { animation: ds-fade-in var(--ds-dur-3) var(--ds-ease-out); }
+.ds-modal[data-state="closed"] { animation: ds-fade-out var(--ds-dur-2) var(--ds-ease) forwards; pointer-events: none; }
 
-.nv-modal[data-size="sm"] { --_w: 400px; }
-.nv-modal[data-size="lg"] { --_w: 720px; }
-.nv-modal[data-size="xl"] { --_w: 960px; }
-.nv-modal[data-size="full"] { --_w: 100%; padding: 16px; }
+.ds-modal[data-size="sm"] { --_w: 400px; }
+.ds-modal[data-size="lg"] { --_w: 720px; }
+.ds-modal[data-size="xl"] { --_w: 960px; }
+.ds-modal[data-size="full"] { --_w: 100%; padding: 16px; }
 
 /* —— 面板 —— */
-.nv-modal-panel {
+.ds-modal-panel {
   position: relative;
   display: flex;
   flex-direction: column;
   width: min(100%, var(--_w));
   max-height: 100%;
-  border: 1px solid var(--nv-border);
-  border-radius: var(--nv-radius-xl);
-  background: var(--nv-surface-raised);
-  box-shadow: var(--nv-shadow-xl);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-xl);
+  background: var(--ds-surface-raised);
+  box-shadow: var(--ds-shadow-xl);
   outline: 0;
-  transition: transform var(--nv-dur-3) var(--nv-ease-out);
+  transition: transform var(--ds-dur-3) var(--ds-ease-out);
 }
-.nv-modal[data-size="full"] > .nv-modal-panel { height: 100%; }
-.nv-modal[data-state="open"] > .nv-modal-panel {
-  animation: nv-modal-in var(--nv-dur-4) var(--nv-ease-spring) backwards, nv-fade-in var(--nv-dur-2) var(--nv-ease-out) backwards;
+.ds-modal[data-size="full"] > .ds-modal-panel { height: 100%; }
+.ds-modal[data-state="open"] > .ds-modal-panel {
+  animation: ds-modal-in var(--ds-dur-4) var(--ds-ease-spring) backwards, ds-fade-in var(--ds-dur-2) var(--ds-ease-out) backwards;
 }
-.nv-modal[data-state="closed"] > .nv-modal-panel { animation: nv-modal-out var(--nv-dur-2) var(--nv-ease) forwards; }
+.ds-modal[data-state="closed"] > .ds-modal-panel { animation: ds-modal-out var(--ds-dur-2) var(--ds-ease) forwards; }
 /* 静态遮罩被点击：轻微放大再回弹，提示「需要在对话框内操作」 */
-.nv-modal[data-state="open"] > .nv-modal-panel[data-bounce] { animation: nv-modal-bounce 340ms var(--nv-ease-out); }
+.ds-modal[data-state="open"] > .ds-modal-panel[data-bounce] { animation: ds-modal-bounce 340ms var(--ds-ease-out); }
 /* 嵌套：下层对话框后退一点，突出层次 */
-.nv-modal[data-behind] > .nv-modal-panel { transform: translateY(-8px) scale(0.96); }
+.ds-modal[data-behind] > .ds-modal-panel { transform: translateY(-8px) scale(0.96); }
 
-@keyframes nv-modal-in { from { transform: translateY(14px) scale(0.94); } }
-@keyframes nv-modal-out { to { opacity: 0; transform: translateY(6px) scale(0.97); } }
-@keyframes nv-modal-bounce { 40% { transform: scale(1.025); } }
+@keyframes ds-modal-in { from { transform: translateY(14px) scale(0.94); } }
+@keyframes ds-modal-out { to { opacity: 0; transform: translateY(6px) scale(0.97); } }
+@keyframes ds-modal-bounce { 40% { transform: scale(1.025); } }
 
 /* —— 头部 —— */
-.nv-modal-header {
+.ds-modal-header {
   display: grid;
   align-content: start;
   gap: 6px;
   padding: 22px var(--_pad) 0;
 }
-.nv-modal-header:has(> .nv-modal-close) { padding-right: 60px; }
-.nv-modal-title {
+.ds-modal-header:has(> .ds-modal-close) { padding-right: 60px; }
+.ds-modal-title {
   margin: 0;
-  font-size: var(--nv-text-xl);
+  font-size: var(--ds-text-xl);
   font-weight: 600;
   line-height: 1.4;
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
-.nv-modal-desc {
+.ds-modal-desc {
   margin: 0;
-  color: var(--nv-fg-2);
-  font-size: var(--nv-text-md);
+  color: var(--ds-fg-2);
+  font-size: var(--ds-text-md);
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
 /* 带状态图标（确认框）：图标在左，标题与描述在右 */
-.nv-modal-header:has(> .nv-modal-icon) { grid-template-columns: 40px minmax(0, 1fr); column-gap: 14px; }
-.nv-modal-header:has(> .nv-modal-icon) > :not(.nv-modal-icon, .nv-modal-close) { grid-column: 2; }
-.nv-modal-header:has(> .nv-modal-icon) > .nv-modal-title { align-self: center; min-height: 40px; display: flex; align-items: center; }
-.nv-modal-header:has(> .nv-modal-icon):has(> .nv-modal-desc) > .nv-modal-title { min-height: 0; margin-top: 8px; }
-.nv-modal-icon {
-  --_c: var(--nv-primary-text);
-  --_bg: var(--nv-primary-soft);
+.ds-modal-header:has(> .ds-modal-icon) { grid-template-columns: 40px minmax(0, 1fr); column-gap: 14px; }
+.ds-modal-header:has(> .ds-modal-icon) > :not(.ds-modal-icon, .ds-modal-close) { grid-column: 2; }
+.ds-modal-header:has(> .ds-modal-icon) > .ds-modal-title { align-self: center; min-height: 40px; display: flex; align-items: center; }
+.ds-modal-header:has(> .ds-modal-icon):has(> .ds-modal-desc) > .ds-modal-title { min-height: 0; margin-top: 8px; }
+.ds-modal-icon {
+  --_c: var(--ds-primary-text);
+  --_bg: var(--ds-primary-soft);
   grid-row: 1 / span 2;
   display: grid;
   place-items: center;
@@ -104,13 +104,13 @@
   background: var(--_bg);
   color: var(--_c);
 }
-.nv-modal-icon > svg { width: 20px; height: 20px; }
-.nv-modal-icon[data-color="danger"] { --_c: var(--nv-danger-text); --_bg: var(--nv-danger-soft); }
-.nv-modal-icon[data-color="warning"] { --_c: var(--nv-warning-text); --_bg: var(--nv-warning-soft); }
-.nv-modal-icon[data-color="success"] { --_c: var(--nv-success-text); --_bg: var(--nv-success-soft); }
-.nv-modal-icon[data-color="info"] { --_c: var(--nv-info-text); --_bg: var(--nv-info-soft); }
+.ds-modal-icon > svg { width: 20px; height: 20px; }
+.ds-modal-icon[data-color="danger"] { --_c: var(--ds-danger-text); --_bg: var(--ds-danger-soft); }
+.ds-modal-icon[data-color="warning"] { --_c: var(--ds-warning-text); --_bg: var(--ds-warning-soft); }
+.ds-modal-icon[data-color="success"] { --_c: var(--ds-success-text); --_bg: var(--ds-success-soft); }
+.ds-modal-icon[data-color="info"] { --_c: var(--ds-info-text); --_bg: var(--ds-info-soft); }
 
-.nv-modal-close {
+.ds-modal-close {
   position: absolute;
   top: 14px;
   right: 14px;
@@ -121,37 +121,37 @@
   height: 32px;
   padding: 0;
   border: 0;
-  border-radius: var(--nv-radius-md);
+  border-radius: var(--ds-radius-md);
   background: transparent;
-  color: var(--nv-fg-3);
+  color: var(--ds-fg-3);
   cursor: pointer;
-  transition: background-color var(--nv-dur-1) var(--nv-ease), color var(--nv-dur-1) var(--nv-ease);
+  transition: background-color var(--ds-dur-1) var(--ds-ease), color var(--ds-dur-1) var(--ds-ease);
 }
-.nv-modal-close:hover { background: var(--nv-surface-2); color: var(--nv-fg); }
-.nv-modal-close:focus-visible { outline: 2px solid var(--nv-primary); outline-offset: 2px; }
-.nv-modal-close > svg { width: 18px; height: 18px; }
+.ds-modal-close:hover { background: var(--ds-surface-2); color: var(--ds-fg); }
+.ds-modal-close:focus-visible { outline: 2px solid var(--ds-primary); outline-offset: 2px; }
+.ds-modal-close > svg { width: 18px; height: 18px; }
 
 /* —— 正文：内容过长时内部滚动，滚动时出现上下分隔线 —— */
-.nv-modal-body {
+.ds-modal-body {
   flex: 1 1 auto;
   min-height: 0;
   padding: 14px var(--_pad);
   overflow: auto;
   overscroll-behavior: contain;
   border-block: 1px solid transparent;
-  color: var(--nv-fg-2);
+  color: var(--ds-fg-2);
   scrollbar-width: thin;
-  scrollbar-color: var(--nv-border-strong) transparent;
-  transition: border-color var(--nv-dur-2) var(--nv-ease);
+  scrollbar-color: var(--ds-border-strong) transparent;
+  transition: border-color var(--ds-dur-2) var(--ds-ease);
 }
-.nv-modal-body > :first-child { margin-top: 0; }
-.nv-modal-body > :last-child { margin-bottom: 0; }
-.nv-modal-body :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--nv-primary); }
-.nv-modal-panel[data-scroll-top] > .nv-modal-body { border-top-color: var(--nv-border); }
-.nv-modal-panel[data-scroll-bottom] > .nv-modal-body { border-bottom-color: var(--nv-border); }
+.ds-modal-body > :first-child { margin-top: 0; }
+.ds-modal-body > :last-child { margin-bottom: 0; }
+.ds-modal-body :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--ds-primary); }
+.ds-modal-panel[data-scroll-top] > .ds-modal-body { border-top-color: var(--ds-border); }
+.ds-modal-panel[data-scroll-bottom] > .ds-modal-body { border-bottom-color: var(--ds-border); }
 
 /* —— 底部 —— */
-.nv-modal-footer {
+.ds-modal-footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -159,26 +159,26 @@
   gap: 10px;
   padding: 10px var(--_pad) 20px;
 }
-.nv-modal-header + .nv-modal-footer { padding-top: 24px; }
-/* 底部左侧的附加内容（如「不再提示」）：<span class="nv-modal-extra"> */
-.nv-modal-extra { margin-right: auto; color: var(--nv-fg-3); font-size: var(--nv-text-sm); }
+.ds-modal-header + .ds-modal-footer { padding-top: 24px; }
+/* 底部左侧的附加内容（如「不再提示」）：<span class="ds-modal-extra"> */
+.ds-modal-extra { margin-right: auto; color: var(--ds-fg-3); font-size: var(--ds-text-sm); }
 
 /* —— 窄屏：底部弹出 —— */
 @media (max-width: 639px) {
-  .nv-modal { --_pad: 20px; }
-  .nv-modal:not([data-size="full"]) { align-items: flex-end; padding: 48px 0 0; }
-  .nv-modal:not([data-size="full"]) > .nv-modal-panel {
+  .ds-modal { --_pad: 20px; }
+  .ds-modal:not([data-size="full"]) { align-items: flex-end; padding: 48px 0 0; }
+  .ds-modal:not([data-size="full"]) > .ds-modal-panel {
     width: 100%;
     border-bottom: 0;
-    border-radius: var(--nv-radius-xl) var(--nv-radius-xl) 0 0;
+    border-radius: var(--ds-radius-xl) var(--ds-radius-xl) 0 0;
     padding-bottom: env(safe-area-inset-bottom);
   }
-  .nv-modal:not([data-size="full"])[data-state="open"] > .nv-modal-panel { animation: nv-modal-sheet-in var(--nv-dur-4) var(--nv-ease-out) backwards; }
-  .nv-modal:not([data-size="full"])[data-state="closed"] > .nv-modal-panel { animation: nv-modal-sheet-out var(--nv-dur-2) var(--nv-ease) forwards; }
-  .nv-modal[data-behind]:not([data-size="full"]) > .nv-modal-panel { transform: scale(0.95); transform-origin: top center; }
-  .nv-modal-footer > .nv-btn { flex: 1 1 0; }
-  .nv-modal-footer > .nv-modal-extra { flex-basis: 100%; }
-  .nv-modal-header:has(> .nv-modal-close) { padding-right: 56px; }
+  .ds-modal:not([data-size="full"])[data-state="open"] > .ds-modal-panel { animation: ds-modal-sheet-in var(--ds-dur-4) var(--ds-ease-out) backwards; }
+  .ds-modal:not([data-size="full"])[data-state="closed"] > .ds-modal-panel { animation: ds-modal-sheet-out var(--ds-dur-2) var(--ds-ease) forwards; }
+  .ds-modal[data-behind]:not([data-size="full"]) > .ds-modal-panel { transform: scale(0.95); transform-origin: top center; }
+  .ds-modal-footer > .ds-btn { flex: 1 1 0; }
+  .ds-modal-footer > .ds-modal-extra { flex-basis: 100%; }
+  .ds-modal-header:has(> .ds-modal-close) { padding-right: 56px; }
 }
-@keyframes nv-modal-sheet-in { from { transform: translateY(100%); } }
-@keyframes nv-modal-sheet-out { to { transform: translateY(100%); } }
+@keyframes ds-modal-sheet-in { from { transform: translateY(100%); } }
+@keyframes ds-modal-sheet-out { to { transform: translateY(100%); } }

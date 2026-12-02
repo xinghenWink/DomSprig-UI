@@ -14,15 +14,15 @@ export default async ({ page, assert, sleep }) => {
 
   // 加载中：点击和空格都不改变状态
   const loading = await page.evaluate(() => {
-    const el = document.querySelector('.nv-switch[data-loading]');
+    const el = document.querySelector('.ds-switch[data-loading]');
     const before = el.checked;
     el.click();
     return before === el.checked;
   });
   assert(loading, '加载中点击无效');
-  await page.focus('.nv-switch[data-loading]');
+  await page.focus('.ds-switch[data-loading]');
   await page.keyboard.press('Space');
-  assert.equal(await page.$eval('.nv-switch[data-loading]', (el) => el.checked), false, '加载中空格无效');
+  assert.equal(await page.$eval('.ds-switch[data-loading]', (el) => el.checked), false, '加载中空格无效');
 
   // 远程切换：change → loading → 结束后恢复
   await page.click('#switch-remote');
@@ -33,5 +33,5 @@ export default async ({ page, assert, sleep }) => {
   assert(!end.l && end.b === 'false', '请求结束退出加载态');
 
   // 禁用
-  assert.equal(await page.evaluate(() => { const el = document.querySelector('.nv-switch:disabled:not(:checked)'); el.click(); return el.checked; }), false, '禁用不可切换');
+  assert.equal(await page.evaluate(() => { const el = document.querySelector('.ds-switch:disabled:not(:checked)'); el.click(); return el.checked; }), false, '禁用不可切换');
 };

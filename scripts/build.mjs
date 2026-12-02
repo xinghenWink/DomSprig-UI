@@ -1,4 +1,4 @@
-// 构建：dist/nova.css + dist/nova.js（全量包）、registry.json（源码分发清单）、docs/index.html（文档站）
+// 构建：dist/domsprig-ui.css + dist/domsprig-ui.js（全量包）、registry.json（源码分发清单）、docs/index.html（文档站）
 // 用法：node scripts/build.mjs           全量构建
 //       node scripts/build.mjs --preview select [tabs …]   只生成 .preview/<name>.html（开发与截图用）
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
@@ -25,7 +25,7 @@ ${css}
 <link rel="stylesheet" href="../docs/docs.css">
 ${js}
 </head>
-<body class="nv-app doc is-preview">
+<body class="ds-app doc is-preview">
 <main class="doc-main">
 ${pages.join('\n')}
 </main>
@@ -47,8 +47,8 @@ function buildAll() {
   mkdirSync(join(ROOT, 'dist'), { recursive: true });
   const cssFiles = [...CORE_FILES, ...ordered.flatMap((c) => c.files)].filter((f) => f.endsWith('.css'));
   const jsFiles = [...CORE_FILES, ...ordered.flatMap((c) => c.files)].filter((f) => f.endsWith('.js'));
-  writeFileSync(join(ROOT, 'dist/nova.css'), banner + cssFiles.map((f) => `/* ${f} */\n${read(f)}`).join('\n'));
-  writeFileSync(join(ROOT, 'dist/nova.js'), banner + jsFiles.map((f) => `/* ${f} */\n${read(f)}`).join('\n;\n'));
+  writeFileSync(join(ROOT, 'dist/domsprig-ui.css'), banner + cssFiles.map((f) => `/* ${f} */\n${read(f)}`).join('\n'));
+  writeFileSync(join(ROOT, 'dist/domsprig-ui.js'), banner + jsFiles.map((f) => `/* ${f} */\n${read(f)}`).join('\n;\n'));
 
   // 2. Registry（shadcn 式：按名称取源码，自动带上依赖）
   const registry = {
@@ -107,11 +107,11 @@ function buildAll() {
 <title>DomSprig-UI · 组件库</title>
 <meta name="description" content="零依赖、源码分发的现代 UI 组件库">
 ${THEME_BOOT}
-<link rel="stylesheet" href="../dist/nova.css">
+<link rel="stylesheet" href="../dist/domsprig-ui.css">
 <link rel="stylesheet" href="docs.css">
-<script src="../dist/nova.js"></script>
+<script src="../dist/domsprig-ui.js"></script>
 </head>
-<body class="nv-app doc">
+<body class="ds-app doc">
 <a class="doc-skip" href="#doc-main">跳到正文</a>
 <header class="doc-header">
   <button type="button" class="doc-menu-btn" aria-label="打开导航" aria-expanded="false">${'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'}</button>
@@ -139,7 +139,7 @@ ${ordered.map((c) => renderPage(c)).join('\n')}
 </body>
 </html>`;
   writeFileSync(join(ROOT, 'docs/index.html'), html);
-  console.log(`✓ ${ordered.length} 个组件 → dist/nova.css (${(read('dist/nova.css').length / 1024).toFixed(1)} KB), dist/nova.js (${(read('dist/nova.js').length / 1024).toFixed(1)} KB), registry.json, docs/index.html`);
+  console.log(`✓ ${ordered.length} 个组件 → dist/domsprig-ui.css (${(read('dist/domsprig-ui.css').length / 1024).toFixed(1)} KB), dist/domsprig-ui.js (${(read('dist/domsprig-ui.js').length / 1024).toFixed(1)} KB), registry.json, docs/index.html`);
 }
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop())) {

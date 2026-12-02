@@ -1,15 +1,15 @@
 // Popover：ARIA、焦点陷阱与还焦、Esc/外部点击、方向与箭头、表单、hover 卡片、API 与事件
 export default async ({ page, assert, sleep }) => {
   await page.evaluate(() => {
-    window.__p = Object.fromEntries([...document.querySelectorAll('.nv-popover')].map((p) => [p.id, p]));
+    window.__p = Object.fromEntries([...document.querySelectorAll('.ds-popover')].map((p) => [p.id, p]));
     window.__ev = [];
-    for (const t of document.querySelectorAll('[data-nv-popover]')) {
-      for (const n of ['nv:open', 'nv:close']) t.addEventListener(n, (e) => window.__ev.push([n, e.detail.reason || '']));
+    for (const t of document.querySelectorAll('[data-ds-popover]')) {
+      for (const n of ['ds:open', 'ds:close']) t.addEventListener(n, (e) => window.__ev.push([n, e.detail.reason || '']));
     }
   });
   const open = (id) => page.evaluate((i) => { const p = window.__p[i]; return p.isConnected && !p.hidden && p.dataset.state === 'open'; }, id);
   const ev = () => page.evaluate(() => window.__ev.splice(0));
-  const T = (id) => `[data-nv-popover="#${id}"]`;
+  const T = (id) => `[data-ds-popover="#${id}"]`;
   const inPanel = (id) => page.evaluate((i) => window.__p[i].contains(document.activeElement), id);
   const activeIs = (sel) => page.evaluate((s) => document.activeElement.matches(s), sel);
   const scrollTo = (sel) => page.evaluate((s) => document.querySelector(s).scrollIntoView({ block: 'center' }), sel);
@@ -30,12 +30,12 @@ export default async ({ page, assert, sleep }) => {
   await sleep(300);
   assert(!(await open('popover-basic')), 'Esc 关闭');
   assert(await activeIs(T('popover-basic')), 'Esc 后焦点回到触发器');
-  assert.equal(JSON.stringify(await ev()), JSON.stringify([['nv:open', ''], ['nv:close', 'escape']]), '事件与 reason');
+  assert.equal(JSON.stringify(await ev()), JSON.stringify([['ds:open', ''], ['ds:close', 'escape']]), '事件与 reason');
 
   // 2. 关闭按钮；再次点击触发器关闭；外部点击关闭且不抢焦点
   await page.click(T('popover-basic'));
   await sleep(250);
-  await page.evaluate(() => window.__p['popover-basic'].querySelector('[data-nv-popover-close]').click());
+  await page.evaluate(() => window.__p['popover-basic'].querySelector('[data-ds-popover-close]').click());
   await sleep(300);
   assert(!(await open('popover-basic')), '关闭按钮');
   assert(await activeIs(T('popover-basic')), '关闭按钮后还焦');
@@ -50,7 +50,7 @@ export default async ({ page, assert, sleep }) => {
   await sleep(300);
   assert(!(await open('popover-basic')), '外部点击关闭');
   assert(!(await activeIs(T('popover-basic'))), '外部点击不把焦点拉回触发器');
-  const r = (await ev()).filter((x) => x[0] === 'nv:close').map((x) => x[1]).join();
+  const r = (await ev()).filter((x) => x[0] === 'ds:close').map((x) => x[1]).join();
   assert.equal(r, 'close-button,trigger,outside', `close reason（${r}）`);
 
   // 3. 方向与箭头
@@ -60,9 +60,9 @@ export default async ({ page, assert, sleep }) => {
     await sleep(250);
     const g = await page.evaluate(([i, s]) => {
       const p = window.__p[i]; const pr = p.getBoundingClientRect();
-      const tr = document.querySelector(`[data-nv-popover="#${i}"]`).getBoundingClientRect();
+      const tr = document.querySelector(`[data-ds-popover="#${i}"]`).getBoundingClientRect();
       const ok = { top: pr.bottom <= tr.top, bottom: pr.top >= tr.bottom, left: pr.right <= tr.left, right: pr.left >= tr.right }[s];
-      return { side: p.dataset.side, ok, arrow: !!p.querySelector(':scope > .nv-popover-arrow') };
+      return { side: p.dataset.side, ok, arrow: !!p.querySelector(':scope > .ds-popover-arrow') };
     }, [id, side]);
     assert.equal(g.side, side, `${id} data-side`);
     assert(g.ok, `${id} 在 ${side} 侧`);
@@ -113,18 +113,18 @@ export default async ({ page, assert, sleep }) => {
 
   // 6. API：open / close / toggle / isOpen / update
   await page.evaluate(() => document.getElementById('popover-api-trigger').scrollIntoView({ block: 'center' }));
-  await page.evaluate(() => Nova.popover.open('#popover-api-trigger'));
+  await page.evaluate(() => DomSprig.popover.open('#popover-api-trigger'));
   await sleep(250);
-  assert(await page.evaluate(() => Nova.popover.isOpen('#popover-api-trigger')), 'Nova.popover.open / isOpen');
-  await page.evaluate(() => Nova.popover.update('#popover-api-trigger'));
-  await page.evaluate(() => Nova.popover.toggle('#popover-api-trigger'));
+  assert(await page.evaluate(() => DomSprig.popover.isOpen('#popover-api-trigger')), 'DomSprig.popover.open / isOpen');
+  await page.evaluate(() => DomSprig.popover.update('#popover-api-trigger'));
+  await page.evaluate(() => DomSprig.popover.toggle('#popover-api-trigger'));
   await sleep(300);
-  assert(!(await page.evaluate(() => Nova.popover.isOpen('#popover-api-trigger'))), 'toggle 关闭');
-  await page.evaluate(() => Nova.popover.toggle('#popover-api-trigger'));
+  assert(!(await page.evaluate(() => DomSprig.popover.isOpen('#popover-api-trigger'))), 'toggle 关闭');
+  await page.evaluate(() => DomSprig.popover.toggle('#popover-api-trigger'));
   await sleep(250);
-  await page.evaluate(() => Nova.popover.close('#popover-api-trigger'));
+  await page.evaluate(() => DomSprig.popover.close('#popover-api-trigger'));
   await sleep(300);
-  assert(!(await page.evaluate(() => Nova.popover.isOpen('#popover-api-trigger'))), 'Nova.popover.close');
-  const e = (await ev()).filter((x) => x[0] === 'nv:close').map((x) => x[1]);
+  assert(!(await page.evaluate(() => DomSprig.popover.isOpen('#popover-api-trigger'))), 'DomSprig.popover.close');
+  const e = (await ev()).filter((x) => x[0] === 'ds:close').map((x) => x[1]);
   assert(e.length >= 2 && e.every((x) => x === 'api'), `API 关闭 reason=api（${e}）`);
 };

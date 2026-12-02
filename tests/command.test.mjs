@@ -17,10 +17,10 @@ const ITEMS = `[
 export default async ({ page, assert, sleep }) => {
   const frame = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   const visible = () => page.evaluate(() =>
-    [...document.querySelectorAll('.nv-command-dialog:not([data-state="closed"]) [role="option"]')]
+    [...document.querySelectorAll('.ds-command-dialog:not([data-state="closed"]) [role="option"]')]
       .filter((el) => el.getClientRects().length).map((el) => el.dataset.value));
   const type = async (text) => {
-    await page.evaluate(() => { const i = document.querySelector('.nv-command-dialog [role="combobox"]'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); });
+    await page.evaluate(() => { const i = document.querySelector('.ds-command-dialog [role="combobox"]'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); });
     if (text) await page.keyboard.type(text);
   };
   const openPalette = () => page.evaluate((src) => {
@@ -28,12 +28,12 @@ export default async ({ page, assert, sleep }) => {
     window.__closed = 0;
     // eslint-disable-next-line no-new-func
     const items = new Function(`return ${src}`)().map((it) => ({ ...it, onSelect: (x) => window.__sel.push(x.id) }));
-    window.__h = Nova.command.open({ items, onClose: () => window.__closed++ });
+    window.__h = DomSprig.command.open({ items, onClose: () => window.__closed++ });
     return typeof window.__h.close;
   }, ITEMS);
 
   await page.evaluate(() => {
-    const b = Nova.h('button', { id: 't-opener', type: 'button' }, 'open');
+    const b = DomSprig.h('button', { id: 't-opener', type: 'button' }, 'open');
     document.body.prepend(b);
     b.focus();
   });
@@ -42,7 +42,7 @@ export default async ({ page, assert, sleep }) => {
   assert.equal(await openPalette(), 'function', 'open() 返回 { close }');
   await frame();
   const a11y = await page.evaluate(() => {
-    const dlg = document.querySelector('.nv-command-dialog [role="dialog"]');
+    const dlg = document.querySelector('.ds-command-dialog [role="dialog"]');
     const input = dlg.querySelector('[role="combobox"]');
     const list = document.getElementById(input.getAttribute('aria-controls'));
     const first = list.querySelector('[role="option"]');
@@ -57,7 +57,7 @@ export default async ({ page, assert, sleep }) => {
       expanded: input.getAttribute('aria-expanded'),
       kbds: [...first.querySelectorAll('kbd')].map((k) => k.textContent).join('+'),
       locked: document.documentElement.style.overflow,
-      layers: Nova.layer.size,
+      layers: DomSprig.layer.size,
     };
   });
   assert.equal(a11y.modal, 'true', 'aria-modal');
@@ -76,16 +76,16 @@ export default async ({ page, assert, sleep }) => {
   await type('set');
   assert.equal((await visible()).join(','), 'settings,set-theme,reset', `set 排序 ${await visible()}`);
   const groupState = await page.evaluate(() => {
-    const groups = [...document.querySelectorAll('.nv-command-dialog .nv-command-group')];
+    const groups = [...document.querySelectorAll('.ds-command-dialog .ds-command-group')];
     return groups.filter((g) => !g.hidden).length;
   });
   assert.equal(groupState, 1, '没有结果的分组隐藏');
   const marks = await page.evaluate(() =>
-    [...document.querySelectorAll('.nv-command-dialog [role="option"]:not([hidden]) .nv-item-label')].map((l) =>
-      [...l.querySelectorAll('mark.nv-command-hl')].map((m) => m.textContent).join('|')));
+    [...document.querySelectorAll('.ds-command-dialog [role="option"]:not([hidden]) .ds-item-label')].map((l) =>
+      [...l.querySelectorAll('mark.ds-command-hl')].map((m) => m.textContent).join('|')));
   assert.equal(marks.join(','), 'Set,Set,Set', `高亮命中字符 ${marks}`);
-  const resetLabel = await page.evaluate(() => document.querySelector('[data-value="reset"] .nv-item-label').innerHTML);
-  assert.equal(resetLabel, 'Reset <mark class="nv-command-hl">Set</mark>tings', '词首高亮位置正确');
+  const resetLabel = await page.evaluate(() => document.querySelector('[data-value="reset"] .ds-item-label').innerHTML);
+  assert.equal(resetLabel, 'Reset <mark class="ds-command-hl">Set</mark>tings', '词首高亮位置正确');
 
   // 缩写：完全前缀 > 词首缩写 > 普通子序列
   await type('gp');
@@ -105,12 +105,12 @@ export default async ({ page, assert, sleep }) => {
   // 空状态
   await type('zzzz');
   const empty = await page.evaluate(() => {
-    const dlg = document.querySelector('.nv-command-dialog');
-    const e = dlg.querySelector('.nv-command-empty');
+    const dlg = document.querySelector('.ds-command-dialog');
+    const e = dlg.querySelector('.ds-command-empty');
     return {
       empty: !e.hidden && e.getClientRects().length > 0,
       text: e.textContent,
-      groups: [...dlg.querySelectorAll('.nv-command-group')].filter((g) => !g.hidden).length,
+      groups: [...dlg.querySelectorAll('.ds-command-group')].filter((g) => !g.hidden).length,
       expanded: dlg.querySelector('[role="combobox"]').getAttribute('aria-expanded'),
       active: dlg.querySelector('[role="combobox"]').hasAttribute('aria-activedescendant'),
     };
@@ -129,11 +129,11 @@ export default async ({ page, assert, sleep }) => {
     const opt = document.querySelector('[data-value="xss"]');
     return {
       visible: !opt.hidden,
-      img: !!document.querySelector('.nv-command-dialog img'),
+      img: !!document.querySelector('.ds-command-dialog img'),
       ran: window.__xss === 1,
-      label: opt.querySelector('.nv-item-label').textContent,
+      label: opt.querySelector('.ds-item-label').textContent,
       mark: opt.querySelector('mark').textContent,
-      desc: opt.querySelector('.nv-command-item-desc').textContent,
+      desc: opt.querySelector('.ds-command-item-desc').textContent,
     };
   });
   assert(xss.visible, '特殊字符可搜索');
@@ -144,7 +144,7 @@ export default async ({ page, assert, sleep }) => {
 
   // —— 键盘：↑↓ 循环、跳过禁用、Enter 选择 ——
   await type('');
-  const activeVal = () => page.evaluate(() => document.querySelector('.nv-command-dialog [role="option"][data-active]')?.dataset.value);
+  const activeVal = () => page.evaluate(() => document.querySelector('.ds-command-dialog [role="option"][data-active]')?.dataset.value);
   assert.equal(await activeVal(), 'settings', '初始高亮第一项');
   await page.keyboard.press('ArrowDown');
   assert.equal(await activeVal(), 'set-theme', '↓ 下一项');
@@ -161,9 +161,9 @@ export default async ({ page, assert, sleep }) => {
   const picked = await page.evaluate(() => ({
     sel: window.__sel.join(','),
     closed: window.__closed,
-    dialogs: document.querySelectorAll('.nv-command-dialog').length,
+    dialogs: document.querySelectorAll('.ds-command-dialog').length,
     focus: document.activeElement.id,
-    layers: Nova.layer.size,
+    layers: DomSprig.layer.size,
     overflow: document.documentElement.style.overflow,
     handleClosed: window.__h.closed,
   }));
@@ -179,7 +179,7 @@ export default async ({ page, assert, sleep }) => {
   await openPalette();
   await frame();
   const box = await page.evaluate(() => {
-    const r = document.querySelector('.nv-command-dialog [data-value="files"]').getBoundingClientRect();
+    const r = document.querySelector('.ds-command-dialog [data-value="files"]').getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   });
   await page.mouse.move(box.x, box.y);
@@ -194,7 +194,7 @@ export default async ({ page, assert, sleep }) => {
   await frame();
   await page.keyboard.press('Escape');
   await sleep(400);
-  const esc = await page.evaluate(() => ({ n: document.querySelectorAll('.nv-command-dialog').length, focus: document.activeElement.id, sel: window.__sel.length }));
+  const esc = await page.evaluate(() => ({ n: document.querySelectorAll('.ds-command-dialog').length, focus: document.activeElement.id, sel: window.__sel.length }));
   assert.equal(esc.n, 0, 'Esc 关闭');
   assert.equal(esc.focus, 't-opener', 'Esc 后还焦');
   assert.equal(esc.sel, 0, 'Esc 不触发 onSelect');
@@ -204,25 +204,25 @@ export default async ({ page, assert, sleep }) => {
   await frame();
   await page.mouse.click(12, 840);
   await sleep(400);
-  assert.equal(await page.evaluate(() => document.querySelectorAll('.nv-command-dialog').length), 0, '点遮罩关闭');
+  assert.equal(await page.evaluate(() => document.querySelectorAll('.ds-command-dialog').length), 0, '点遮罩关闭');
 
   // —— 重复打开：替换旧面板；立即关闭不会抢走焦点 ——
   await page.evaluate(() => document.getElementById('t-opener').focus());
   const reopen = await page.evaluate(async () => {
-    const a = Nova.command.open({ items: [{ id: 'a', label: 'A' }] });
-    const b = Nova.command.open({ items: [{ id: 'b', label: 'B' }], placeholder: '第二个' });
+    const a = DomSprig.command.open({ items: [{ id: 'a', label: 'A' }] });
+    const b = DomSprig.command.open({ items: [{ id: 'b', label: 'B' }], placeholder: '第二个' });
     await new Promise((r) => setTimeout(r, 400));
     const res = {
       aClosed: a.closed,
-      open: document.querySelectorAll('.nv-command-dialog').length,
-      placeholder: document.querySelector('.nv-command-dialog input').placeholder,
-      focusInB: document.activeElement === document.querySelector('.nv-command-dialog input'),
-      layers: Nova.layer.size,
+      open: document.querySelectorAll('.ds-command-dialog').length,
+      placeholder: document.querySelector('.ds-command-dialog input').placeholder,
+      focusInB: document.activeElement === document.querySelector('.ds-command-dialog input'),
+      layers: DomSprig.layer.size,
     };
     b.close();
-    Nova.command.close();
+    DomSprig.command.close();
     await new Promise((r) => setTimeout(r, 400));
-    res.after = document.querySelectorAll('.nv-command-dialog').length;
+    res.after = document.querySelectorAll('.ds-command-dialog').length;
     res.focus = document.activeElement.id;
     res.overflow = document.documentElement.style.overflow;
     return res;
@@ -240,36 +240,36 @@ export default async ({ page, assert, sleep }) => {
   await page.evaluate(() => {
     const host = document.createElement('div');
     host.innerHTML = `
-      <div class="nv-command" data-nv-command id="t-inline" aria-label="测试" data-empty-text="无匹配">
-        <input class="nv-command-input">
-        <div class="nv-command-list">
-          <div class="nv-panel-label">文件</div>
-          <div class="nv-item" data-value="new">新建文件</div>
-          <div class="nv-item" data-value="upload" data-keywords="sync">上传</div>
-          <hr class="nv-panel-sep">
-          <div class="nv-panel-label">编辑</div>
-          <div class="nv-item" data-value="rename">重命名</div>
-          <div class="nv-item" data-value="off" aria-disabled="true">禁用项</div>
-          <hr class="nv-panel-sep">
-          <div class="nv-item" data-value="tail">尾部</div>
+      <div class="ds-command" data-ds-command id="t-inline" aria-label="测试" data-empty-text="无匹配">
+        <input class="ds-command-input">
+        <div class="ds-command-list">
+          <div class="ds-panel-label">文件</div>
+          <div class="ds-item" data-value="new">新建文件</div>
+          <div class="ds-item" data-value="upload" data-keywords="sync">上传</div>
+          <hr class="ds-panel-sep">
+          <div class="ds-panel-label">编辑</div>
+          <div class="ds-item" data-value="rename">重命名</div>
+          <div class="ds-item" data-value="off" aria-disabled="true">禁用项</div>
+          <hr class="ds-panel-sep">
+          <div class="ds-item" data-value="tail">尾部</div>
         </div>
       </div>`;
     document.body.append(host);
     window.__inline = [];
-    host.addEventListener('nv:select', (e) => window.__inline.push(e.detail.value));
+    host.addEventListener('ds:select', (e) => window.__inline.push(e.detail.value));
   });
   await sleep(50);
   const inl = await page.evaluate(() => {
     const root = document.getElementById('t-inline');
     const input = root.querySelector('input');
     return {
-      inst: !!Nova.get(root, 'command'),
+      inst: !!DomSprig.get(root, 'command'),
       role: input.getAttribute('role'),
       placeholder: input.placeholder,
-      groups: root.querySelectorAll('.nv-command-group').length,
+      groups: root.querySelectorAll('.ds-command-group').length,
       labelled: root.querySelectorAll('[role="group"][aria-labelledby]').length,
       options: root.querySelectorAll('[role="option"]').length,
-      icon: !!root.querySelector('.nv-command-search > svg'),
+      icon: !!root.querySelector('.ds-command-search > svg'),
     };
   });
   assert(inl.inst, '内嵌版自动初始化');
@@ -287,7 +287,7 @@ export default async ({ page, assert, sleep }) => {
     const vis = (sel) => [...root.querySelectorAll(sel)].filter((el) => el.getClientRects().length);
     return {
       opts: vis('[role="option"]').map((el) => el.dataset.value).join(','),
-      seps: vis('.nv-panel-sep').length,
+      seps: vis('.ds-panel-sep').length,
       mark: root.querySelector('[data-value="rename"] mark')?.textContent,
     };
   });
@@ -295,7 +295,7 @@ export default async ({ page, assert, sleep }) => {
   assert.equal(f1.seps, 0, '只剩一个分组时隐藏分隔线');
   assert.equal(f1.mark, '重', '内嵌版高亮');
   await page.keyboard.press('Enter');
-  assert.equal(await page.evaluate(() => window.__inline.join(',')), 'rename', 'Enter 派发 nv:select');
+  assert.equal(await page.evaluate(() => window.__inline.join(',')), 'rename', 'Enter 派发 ds:select');
 
   await page.keyboard.press('Backspace');
   await page.keyboard.type('sync');
@@ -305,7 +305,7 @@ export default async ({ page, assert, sleep }) => {
   const cleared = await page.evaluate(() => ({
     value: document.querySelector('#t-inline input').value,
     n: [...document.querySelectorAll('#t-inline [role="option"]')].filter((el) => !el.hidden).length,
-    seps: [...document.querySelectorAll('#t-inline .nv-panel-sep')].filter((el) => !el.hidden).length,
+    seps: [...document.querySelectorAll('#t-inline .ds-panel-sep')].filter((el) => !el.hidden).length,
   }));
   assert.equal(cleared.value, '', '内嵌版 Esc 清空');
   assert.equal(cleared.n, 5, '清空后全部显示');
@@ -318,13 +318,13 @@ export default async ({ page, assert, sleep }) => {
   assert.equal(await page.evaluate(() => document.querySelector('#t-inline [data-active]').dataset.value), 'rename', '↑ 跳过禁用项');
   await page.click('#t-inline [data-value="upload"]');
   await page.click('#t-inline [data-value="off"]');
-  assert.equal(await page.evaluate(() => window.__inline.join(',')), 'rename,upload', '点击派发 nv:select，禁用项不派发');
+  assert.equal(await page.evaluate(() => window.__inline.join(',')), 'rename,upload', '点击派发 ds:select，禁用项不派发');
   assert.equal(await page.evaluate(() => document.activeElement === document.querySelector('#t-inline input')), true, '点击选项后焦点仍在输入框');
 
-  await page.evaluate(() => Nova.get('#t-inline', 'command').filter('qqqq'));
+  await page.evaluate(() => DomSprig.get('#t-inline', 'command').filter('qqqq'));
   const inEmpty = await page.evaluate(() => {
-    const e = document.querySelector('#t-inline .nv-command-empty');
-    return { shown: !e.hidden, text: e.textContent, list: document.querySelector('#t-inline .nv-command-list').hidden };
+    const e = document.querySelector('#t-inline .ds-command-empty');
+    return { shown: !e.hidden, text: e.textContent, list: document.querySelector('#t-inline .ds-command-list').hidden };
   });
   assert(inEmpty.shown && inEmpty.list, '内嵌版空状态');
   assert.equal(inEmpty.text, '无匹配', 'data-empty-text 覆盖');
@@ -332,20 +332,20 @@ export default async ({ page, assert, sleep }) => {
   // refresh：动态新增选项
   const refreshed = await page.evaluate(() => {
     const root = document.getElementById('t-inline');
-    Nova.get(root, 'command').filter('');
-    root.querySelector('.nv-command-list').append(Object.assign(document.createElement('div'), { className: 'nv-item', textContent: '动态项' }));
-    root.querySelector('.nv-command-list').lastChild.dataset.value = 'dyn';
-    Nova.command.refresh(root);
-    Nova.get(root, 'command').filter('动态');
+    DomSprig.get(root, 'command').filter('');
+    root.querySelector('.ds-command-list').append(Object.assign(document.createElement('div'), { className: 'ds-item', textContent: '动态项' }));
+    root.querySelector('.ds-command-list').lastChild.dataset.value = 'dyn';
+    DomSprig.command.refresh(root);
+    DomSprig.get(root, 'command').filter('动态');
     return [...root.querySelectorAll('[role="option"]')].filter((el) => !el.hidden).map((el) => el.dataset.value).join(',');
   });
   assert.equal(refreshed, 'dyn', 'refresh 后新选项可搜索');
 
   // 评分工具
   const util = await page.evaluate(() => ({
-    exact: Nova.command.match('grep', 'Grep').score,
-    none: Nova.command.match('xyz', 'Grep'),
-    camel: Nova.command.match('tp', 'togglePanel').positions.join(','),
+    exact: DomSprig.command.match('grep', 'Grep').score,
+    none: DomSprig.command.match('xyz', 'Grep'),
+    camel: DomSprig.command.match('tp', 'togglePanel').positions.join(','),
   }));
   assert.equal(util.exact, 1000, '完全一致 1000 分');
   assert.equal(util.none, null, '不匹配返回 null');

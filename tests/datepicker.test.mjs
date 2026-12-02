@@ -1,21 +1,21 @@
 // DatePicker：结构与 ARIA、文字输入解析、点选、键盘、月/年面板、日期时间、min/max/disabledDate、范围选择与预设、清除、只读禁用、表单重置
 export default async ({ page, assert, sleep }) => {
-  const vis = (natId) => `#${natId} + .nv-date .nv-date-input`;
+  const vis = (natId) => `#${natId} + .ds-date .ds-date-input`;
   const panel = () => page.evaluate(() => {
-    const p = document.querySelector('.nv-date-panel:not([data-state="closed"])');
+    const p = document.querySelector('.ds-date-panel:not([data-state="closed"])');
     if (!p) return null;
     return {
-      titles: [...p.querySelectorAll('.nv-date-cal .nv-date-title')].map((t) => t.textContent.trim()),
-      selected: [...p.querySelectorAll('.nv-date-cell[aria-selected="true"]:not([data-outside]) .nv-date-day')].map((b) => b.textContent),
-      active: p.querySelector('.nv-date-cell[data-active] .nv-date-day')?.textContent || null,
-      presets: [...p.querySelectorAll('.nv-date-preset')].map((b) => b.textContent),
-      time: !!p.querySelector('.nv-date-time'),
-      cals: p.querySelectorAll('.nv-date-grid').length,
+      titles: [...p.querySelectorAll('.ds-date-cal .ds-date-title')].map((t) => t.textContent.trim()),
+      selected: [...p.querySelectorAll('.ds-date-cell[aria-selected="true"]:not([data-outside]) .ds-date-day')].map((b) => b.textContent),
+      active: p.querySelector('.ds-date-cell[data-active] .ds-date-day')?.textContent || null,
+      presets: [...p.querySelectorAll('.ds-date-preset')].map((b) => b.textContent),
+      time: !!p.querySelector('.ds-date-time'),
+      cals: p.querySelectorAll('.ds-date-grid').length,
     };
   });
   const clickDay = (n, cal = 0) => page.evaluate((n, cal) => {
-    const grid = document.querySelectorAll('.nv-date-panel:not([data-state="closed"]) .nv-date-grid')[cal];
-    const b = [...grid.querySelectorAll('.nv-date-cell:not([data-outside]) .nv-date-day')].find((x) => x.textContent === String(n));
+    const grid = document.querySelectorAll('.ds-date-panel:not([data-state="closed"]) .ds-date-grid')[cal];
+    const b = [...grid.querySelectorAll('.ds-date-cell:not([data-outside]) .ds-date-day')].find((x) => x.textContent === String(n));
     b.dispatchEvent(new MouseEvent('click', { bubbles: true }));
   }, n, cal);
   const typeInto = async (sel, text) => {
@@ -29,7 +29,7 @@ export default async ({ page, assert, sleep }) => {
   // —— 结构 —— //
   const init = await page.evaluate(() => {
     const nat = document.getElementById('date-basic');
-    const input = nat.nextElementSibling.querySelector('.nv-date-input');
+    const input = nat.nextElementSibling.querySelector('.ds-date-input');
     return {
       natHidden: nat.getAttribute('aria-hidden') === 'true' && nat.tabIndex === -1,
       role: input.getAttribute('role'),
@@ -110,28 +110,28 @@ export default async ({ page, assert, sleep }) => {
   await page.keyboard.press('Escape');
   await sleep(250);
   assert.equal(await panel(), null, 'Esc 关闭');
-  assert.equal(await page.evaluate(() => document.activeElement.classList.contains('nv-date-input')), true, 'Esc 后焦点留在输入框');
+  assert.equal(await page.evaluate(() => document.activeElement.classList.contains('ds-date-input')), true, 'Esc 后焦点留在输入框');
 
   // —— 月份 / 年份面板 —— //
   await page.click(vis('date-basic'));
   await sleep(250);
-  await page.click('.nv-date-panel .nv-date-title-btn[data-act="month"]');
+  await page.click('.ds-date-panel .ds-date-title-btn[data-act="month"]');
   await sleep(150);
-  const months = await page.$$eval('.nv-date-panel .nv-date-pick[data-month]', (b) => b.length);
+  const months = await page.$$eval('.ds-date-panel .ds-date-pick[data-month]', (b) => b.length);
   assert.equal(months, 12, '月份面板 12 个');
-  await page.click('.nv-date-panel .nv-date-pick[data-month="2"]');
+  await page.click('.ds-date-panel .ds-date-pick[data-month="2"]');
   await sleep(150);
   assert.equal((await panel()).titles[0], '2026年3月', '选月份回到日视图');
-  await page.click('.nv-date-panel .nv-date-title-btn[data-act="year"]');
+  await page.click('.ds-date-panel .ds-date-title-btn[data-act="year"]');
   await sleep(150);
-  const years = await page.$$eval('.nv-date-panel .nv-date-pick[data-year]', (b) => b.map((x) => x.dataset.year));
+  const years = await page.$$eval('.ds-date-panel .ds-date-pick[data-year]', (b) => b.map((x) => x.dataset.year));
   assert(years.includes('2026') && years.length >= 10, '年份面板');
-  await page.click('.nv-date-panel .nv-date-pick[data-year="2028"]');
+  await page.click('.ds-date-panel .ds-date-pick[data-year="2028"]');
   await sleep(150);
-  await page.click('.nv-date-panel .nv-date-pick[data-month="0"]');
+  await page.click('.ds-date-panel .ds-date-pick[data-month="0"]');
   await sleep(150);
   assert.equal((await panel()).titles[0], '2028年1月', '年 → 月 → 日');
-  await page.click('.nv-date-panel .nv-date-nav[data-act="prev"]');
+  await page.click('.ds-date-panel .ds-date-nav[data-act="prev"]');
   await sleep(100);
   assert.equal((await panel()).titles[0], '2027年12月', '上一月跨年');
   await outside();
@@ -139,12 +139,12 @@ export default async ({ page, assert, sleep }) => {
   assert.equal(await page.$eval('#date-basic', (el) => el.value), '2026-11-20', '只浏览不改值');
 
   // —— 清除 —— //
-  const clearVisible = await page.$eval('#date-basic + .nv-date .nv-date-clear', (b) => !b.hidden && getComputedStyle(b).display !== 'none');
+  const clearVisible = await page.$eval('#date-basic + .ds-date .ds-date-clear', (b) => !b.hidden && getComputedStyle(b).display !== 'none');
   assert(clearVisible, '有值时显示清除按钮');
-  await page.click('#date-basic + .nv-date .nv-date-clear');
+  await page.click('#date-basic + .ds-date .ds-date-clear');
   await sleep(150);
   assert.equal(await page.$eval('#date-basic', (el) => el.value), '', '清除');
-  assert.equal(await page.$eval('#date-basic + .nv-date .nv-date-clear', (b) => getComputedStyle(b).display), 'none', '清除后隐藏按钮');
+  assert.equal(await page.$eval('#date-basic + .ds-date .ds-date-clear', (b) => getComputedStyle(b).display), 'none', '清除后隐藏按钮');
   await outside();
 
   // —— 日期时间 —— //
@@ -153,16 +153,16 @@ export default async ({ page, assert, sleep }) => {
   p = await panel();
   assert(p.time, '显示时间列');
   const tm = await page.evaluate(() => {
-    const items = [...document.querySelectorAll('.nv-date-panel .nv-date-time-item[data-unit="m"]')].map((x) => x.dataset.n);
-    const selH = document.querySelector('.nv-date-panel .nv-date-time-item[data-unit="h"][aria-selected="true"]')?.dataset.n;
-    const selM = document.querySelector('.nv-date-panel .nv-date-time-item[data-unit="m"][aria-selected="true"]')?.dataset.n;
+    const items = [...document.querySelectorAll('.ds-date-panel .ds-date-time-item[data-unit="m"]')].map((x) => x.dataset.n);
+    const selH = document.querySelector('.ds-date-panel .ds-date-time-item[data-unit="h"][aria-selected="true"]')?.dataset.n;
+    const selM = document.querySelector('.ds-date-panel .ds-date-time-item[data-unit="m"][aria-selected="true"]')?.dataset.n;
     return { step: items.slice(0, 3).join(','), n: items.length, selH, selM };
   });
   assert.equal(tm.step, '0,5,10', '分钟步长 5');
   assert.equal(tm.n, 12, '分钟列 12 项');
   assert.equal(`${tm.selH}:${tm.selM}`, '14:30', '当前时间高亮');
-  await page.click('.nv-date-panel .nv-date-time-item[data-unit="h"][data-n="9"]');
-  await page.click('.nv-date-panel .nv-date-time-item[data-unit="m"][data-n="45"]');
+  await page.click('.ds-date-panel .ds-date-time-item[data-unit="h"][data-n="9"]');
+  await page.click('.ds-date-panel .ds-date-time-item[data-unit="m"][data-n="45"]');
   await sleep(100);
   assert.equal(await page.$eval('#date-time', (el) => el.value), '2026-11-20T09:45', '点时间写回值');
   assert(await panel(), '选时间不关闭面板');
@@ -170,7 +170,7 @@ export default async ({ page, assert, sleep }) => {
   await sleep(100);
   assert.equal(await page.$eval('#date-time', (el) => el.value), '2026-11-03T09:45', '改日期保留时间');
   assert(await panel(), '日期时间选日期后不关闭');
-  await page.click('.nv-date-panel .nv-date-foot-btn[data-act="ok"]');
+  await page.click('.ds-date-panel .ds-date-foot-btn[data-act="ok"]');
   await sleep(250);
   assert.equal(await panel(), null, '确定关闭');
   assert.equal(await page.$eval(vis('date-time'), (el) => el.value), '2026/11/03 09:45', '显示日期 + 时间');
@@ -185,7 +185,7 @@ export default async ({ page, assert, sleep }) => {
   await sleep(250);
   const mm = await page.evaluate(() => {
     const nat = document.getElementById('date-minmax');
-    const cells = [...document.querySelectorAll('.nv-date-panel .nv-date-cell[id]:not([data-outside])')];
+    const cells = [...document.querySelectorAll('.ds-date-panel .ds-date-cell[id]:not([data-outside])')];
     const t = new Date();
     const todayCell = cells.find((c) => c.querySelector('[data-today]'));
     const before = cells.filter((c) => c._date < new Date(t.getFullYear(), t.getMonth(), t.getDate()));
@@ -201,10 +201,10 @@ export default async ({ page, assert, sleep }) => {
   assert(mm.beforeOff, `min 之前的日期禁用（${mm.beforeN} 个）`);
   await outside();
   const weekend = await page.evaluate(() => {
-    const nat = document.querySelectorAll('[data-nv-date]')[3];
-    nat.nextElementSibling.querySelector('.nv-date-input').click();
+    const nat = document.querySelectorAll('[data-ds-date]')[3];
+    nat.nextElementSibling.querySelector('.ds-date-input').click();
     return new Promise((r) => setTimeout(() => {
-      const cells = [...document.querySelectorAll('.nv-date-panel:not([data-state="closed"]) .nv-date-cell[id]')];
+      const cells = [...document.querySelectorAll('.ds-date-panel:not([data-state="closed"]) .ds-date-cell[id]')];
       r(cells.filter((c) => c._date.getDay() % 6 === 0).every((c) => c.getAttribute('aria-disabled') === 'true')
         && cells.some((c) => c._date.getDay() % 6 !== 0 && c.getAttribute('aria-disabled') !== 'true'));
     }, 250));
@@ -222,7 +222,7 @@ export default async ({ page, assert, sleep }) => {
   const [t0, t1] = p.titles;
   await clickDay(10);
   await sleep(80);
-  assert(await page.evaluate(() => document.querySelector('.nv-date-panel').hasAttribute('data-pending')), '点起点后进入待选状态');
+  assert(await page.evaluate(() => document.querySelector('.ds-date-panel').hasAttribute('data-pending')), '点起点后进入待选状态');
   await clickDay(5);
   await sleep(250);
   const rv = await page.$eval('#date-range', (el) => el.value);
@@ -241,7 +241,7 @@ export default async ({ page, assert, sleep }) => {
   assert.equal(await page.$eval('#date-range', (el) => el.value), `${ym}-28/${ym2}-03`, '跨月区间');
   await page.click(vis('date-range'));
   await sleep(300);
-  await page.evaluate(() => [...document.querySelectorAll('.nv-date-panel .nv-date-preset')].find((b) => b.textContent === '最近 7 天').click());
+  await page.evaluate(() => [...document.querySelectorAll('.ds-date-panel .ds-date-preset')].find((b) => b.textContent === '最近 7 天').click());
   await sleep(250);
   const r7 = await page.evaluate(() => {
     const [a, b] = document.getElementById('date-range').value.split('/').map((s) => new Date(`${s}T00:00`));
@@ -262,10 +262,10 @@ export default async ({ page, assert, sleep }) => {
   assert(p.presets.length > 0, '自定义预设显示');
   await outside();
   const noPreset = await page.evaluate(() => {
-    const nat = [...document.querySelectorAll('[data-nv-date-range]')].find((x) => x.dataset.presets === 'false');
+    const nat = [...document.querySelectorAll('[data-ds-date-range]')].find((x) => x.dataset.presets === 'false');
     if (!nat) return 'missing';
-    nat.nextElementSibling.querySelector('.nv-date-input').click();
-    return new Promise((r) => setTimeout(() => r(!document.querySelector('.nv-date-panel:not([data-state="closed"]) .nv-date-presets')), 250));
+    nat.nextElementSibling.querySelector('.ds-date-input').click();
+    return new Promise((r) => setTimeout(() => r(!document.querySelector('.ds-date-panel:not([data-state="closed"]) .ds-date-presets')), 250));
   });
   assert.equal(noPreset, true, 'data-presets="false" 关闭预设栏');
   await outside();
@@ -276,7 +276,7 @@ export default async ({ page, assert, sleep }) => {
   await sleep(300);
   p = await panel();
   assert.equal(p.cals, 1, '窄屏只显示一个月');
-  const fit = await page.evaluate(() => { const r = document.querySelector('.nv-date-panel').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; });
+  const fit = await page.evaluate(() => { const r = document.querySelector('.ds-date-panel').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; });
   assert(fit, '窄屏面板不超出视口');
   await outside();
   await page.setViewport({ width: 1280, height: 860 });
@@ -284,37 +284,37 @@ export default async ({ page, assert, sleep }) => {
   // —— 只读 / 禁用 —— //
   const states = await page.evaluate(async () => {
     const out = {};
-    for (const nat of document.querySelectorAll(':is([data-nv-date], [data-nv-date-range]):is([readonly], [disabled])')) {
-      const inp = nat.nextElementSibling.querySelector('.nv-date-input');
+    for (const nat of document.querySelectorAll(':is([data-ds-date], [data-ds-date-range]):is([readonly], [disabled])')) {
+      const inp = nat.nextElementSibling.querySelector('.ds-date-input');
       inp.click();
       inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
       await new Promise((r) => setTimeout(r, 200));
-      out[nat.disabled ? 'disabled' : 'readonly'] = !!document.querySelector('.nv-date-panel:not([data-state="closed"])');
+      out[nat.disabled ? 'disabled' : 'readonly'] = !!document.querySelector('.ds-date-panel:not([data-state="closed"])');
     }
     return out;
   });
   assert(states.readonly === false && states.disabled === false, `只读、禁用不弹出（${JSON.stringify(states)}）`);
 
   // —— 尺寸 —— //
-  const hs = await page.evaluate(() => ['小号日期', '默认日期', '大号日期'].map((l) => document.querySelector(`[aria-label="${l}"] + .nv-date`).getBoundingClientRect().height));
+  const hs = await page.evaluate(() => ['小号日期', '默认日期', '大号日期'].map((l) => document.querySelector(`[aria-label="${l}"] + .ds-date`).getBoundingClientRect().height));
   assert.equal(hs.join(','), '32,38,44', 'sm / md / lg 高度');
 
   // —— 弹窗内：Esc 先关面板，表单重置 —— //
   await page.click('#date-dialog-open');
   await sleep(300);
   const dlgInput = await page.evaluate(() => {
-    const nat = document.querySelector('#date-dialog [data-nv-date], #date-dialog [data-nv-date-range]');
-    const inp = nat.nextElementSibling.querySelector('.nv-date-input');
+    const nat = document.querySelector('#date-dialog [data-ds-date], #date-dialog [data-ds-date-range]');
+    const inp = nat.nextElementSibling.querySelector('.ds-date-input');
     inp.id = inp.id || 'dlg-date';
     return `#${CSS.escape(inp.id)}`;
   });
   await page.click(dlgInput);
   await sleep(300);
-  const inDialog = await page.evaluate(() => !!document.querySelector('#date-dialog .nv-date-panel:not([data-state="closed"])'));
+  const inDialog = await page.evaluate(() => !!document.querySelector('#date-dialog .ds-date-panel:not([data-state="closed"])'));
   assert(inDialog, '面板挂到 dialog 内');
   await page.keyboard.press('Escape');
   await sleep(300);
-  const st = await page.evaluate(() => ({ dialog: document.getElementById('date-dialog').open, panel: !!document.querySelector('.nv-date-panel:not([data-state="closed"])') }));
+  const st = await page.evaluate(() => ({ dialog: document.getElementById('date-dialog').open, panel: !!document.querySelector('.ds-date-panel:not([data-state="closed"])') }));
   assert(st.dialog && !st.panel, '第一次 Esc 只关面板');
   await page.keyboard.press('Escape');
   await sleep(300);
@@ -322,16 +322,16 @@ export default async ({ page, assert, sleep }) => {
 
   const reset = await page.evaluate(async () => {
     const form = document.createElement('form');
-    form.innerHTML = '<input type="date" name="d" data-nv-date value="2026-05-01">';
+    form.innerHTML = '<input type="date" name="d" data-ds-date value="2026-05-01">';
     document.querySelector('.doc-preview').append(form);
-    Nova.init(form);
+    DomSprig.init(form);
     const nat = form.querySelector('input[name="d"]');
     nat.value = '2026-06-02';
-    Nova.datepicker.refresh(nat);
-    const shownAfterRefresh = form.querySelector('.nv-date-input').value;
+    DomSprig.datepicker.refresh(nat);
+    const shownAfterRefresh = form.querySelector('.ds-date-input').value;
     form.reset();
     await new Promise((r) => setTimeout(r, 50));
-    return { refresh: shownAfterRefresh, after: nat.value, shown: form.querySelector('.nv-date-input').value };
+    return { refresh: shownAfterRefresh, after: nat.value, shown: form.querySelector('.ds-date-input').value };
   });
   assert.equal(reset.refresh, '2026/06/02', 'refresh 同步显示');
   assert.equal(reset.after, '2026-05-01', 'reset 恢复默认值');

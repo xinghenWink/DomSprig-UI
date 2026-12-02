@@ -1,29 +1,29 @@
 /*!
- * DomSprig-UI · Core runtime（无依赖，挂到 window.Nova）
+ * DomSprig-UI · Core runtime（无依赖，挂到 window.DomSprig）
  * 所有组件共享：注册与自动初始化、浮层定位、浮层栈（Esc / 点击外部）、焦点陷阱、滚动锁定、
  * 列表键盘导航、图标、主题。组件文件只依赖这里的 API。
  */
 (function (global) {
   'use strict';
-  if (global.Nova && global.Nova.version) return;
-  const Nova = (global.Nova = global.Nova || {});
-  Nova.version = '1.0.0';
+  if (global.DomSprig && global.DomSprig.version) return;
+  const DomSprig = (global.DomSprig = global.DomSprig || {});
+  DomSprig.version = '1.0.0';
 
   /* ————————————————— 通用工具 ————————————————— */
   let uidSeed = 0;
-  Nova.uid = (prefix = 'nv') => `${prefix}-${(++uidSeed).toString(36)}`;
-  Nova.clamp = (v, min, max) => Math.max(min, Math.min(v, max));
-  Nova.reducedMotion = () => global.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  DomSprig.uid = (prefix = 'ds') => `${prefix}-${(++uidSeed).toString(36)}`;
+  DomSprig.clamp = (v, min, max) => Math.max(min, Math.min(v, max));
+  DomSprig.reducedMotion = () => global.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   /** 转义后再拼进 innerHTML，杜绝 XSS */
-  Nova.esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ESC_MAP[c]);
+  DomSprig.esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ESC_MAP[c]);
 
   /**
-   * 轻量 DOM 构造：Nova.h('button', { class: 'x', onClick: fn, 'aria-label': '关闭' }, '文字', childNode)
+   * 轻量 DOM 构造：DomSprig.h('button', { class: 'x', onClick: fn, 'aria-label': '关闭' }, '文字', childNode)
    * 文本一律走 textContent；只有 html 属性会写 innerHTML（仅用于可信的图标字符串）。
    */
-  Nova.h = (tag, props, ...children) => {
+  DomSprig.h = (tag, props, ...children) => {
     const el = document.createElement(tag);
     if (props) {
       for (const k in props) {
@@ -45,16 +45,16 @@
     return el;
   };
 
-  /** 派发冒泡的自定义事件；组件事件统一以 nv: 开头，如 nv:change / nv:open / nv:close */
-  Nova.emit = (el, type, detail) =>
+  /** 派发冒泡的自定义事件；组件事件统一以 ds: 开头，如 ds:change / ds:open / ds:close */
+  DomSprig.emit = (el, type, detail) =>
     el.dispatchEvent(new CustomEvent(type, { bubbles: true, cancelable: true, detail }));
 
   /**
    * 从 data-* 读取配置，按默认值的类型转换：
-   * Nova.opts(el, { search: false, minuteStep: 1, placement: 'bottom' })
+   * DomSprig.opts(el, { search: false, minuteStep: 1, placement: 'bottom' })
    * 布尔：出现即 true（data-search），写 "false" 为 false；数字：Number()；其它：字符串。
    */
-  Nova.opts = (el, defaults) => {
+  DomSprig.opts = (el, defaults) => {
     const o = { ...defaults };
     for (const k in defaults) {
       if (!(k in el.dataset)) continue;
@@ -65,8 +65,8 @@
     return o;
   };
 
-  /** 事件委托：Nova.on(document, 'click', '[data-x]', (e, matched) => {}) */
-  Nova.on = (root, type, selector, handler, options) => {
+  /** 事件委托：DomSprig.on(document, 'click', '[data-x]', (e, matched) => {}) */
+  DomSprig.on = (root, type, selector, handler, options) => {
     const fn = (e) => {
       const t = e.target.closest && e.target.closest(selector);
       if (t && root.contains(t)) handler(e, t);
@@ -76,7 +76,7 @@
   };
 
   /** 进入视口时回调（动效组件用），默认只触发一次 */
-  Nova.inView = (el, cb, { once = true, threshold = 0.2, rootMargin = '0px' } = {}) => {
+  DomSprig.inView = (el, cb, { once = true, threshold = 0.2, rootMargin = '0px' } = {}) => {
     if (!('IntersectionObserver' in global)) { cb(true); return () => {}; }
     const io = new IntersectionObserver((entries) => {
       for (const en of entries) {
@@ -89,9 +89,9 @@
   };
 
   /* ————————————————— 注册与自动初始化 —————————————————
-   * Nova.define('select', 'select[data-nv-select]', (el) => instance)
+   * DomSprig.define('select', 'select[data-ds-select]', (el) => instance)
    * - 页面就绪时扫描一次；之后通过 MutationObserver 自动初始化新插入的元素（框架渲染也生效）。
-   * - 同一元素同一组件只初始化一次；Nova.get(el, 'select') 取实例。
+   * - 同一元素同一组件只初始化一次；DomSprig.get(el, 'select') 取实例。
    */
   const registry = new Map();
   const instances = new WeakMap();
@@ -113,18 +113,18 @@
         try {
           map.set(name, def.setup(el) || {});
         } catch (err) {
-          console.error(`[Nova] ${name} 初始化失败`, err, el);
+          console.error(`[DomSprig] ${name} 初始化失败`, err, el);
         }
       }
     }
   }
 
-  Nova.define = (name, selector, setup) => {
+  DomSprig.define = (name, selector, setup) => {
     registry.set(name, { selector, setup });
     if (booted) upgrade(document, [name]);
   };
-  Nova.init = (root = document) => upgrade(root);
-  Nova.get = (el, name) => {
+  DomSprig.init = (root = document) => upgrade(root);
+  DomSprig.get = (el, name) => {
     if (typeof el === 'string') el = document.querySelector(el);
     const map = el && instances.get(el);
     if (!map) return null;
@@ -132,13 +132,13 @@
     for (const v of map.values()) if (v) return v;
     return null;
   };
-  Nova.destroy = (el) => {
+  DomSprig.destroy = (el) => {
     const map = el && instances.get(el);
     if (!map) return;
     for (const inst of map.values()) inst && inst.destroy && inst.destroy();
     instances.delete(el);
   };
-  Nova.ready = (fn) => (booted ? fn() : readyQueue.push(fn));
+  DomSprig.ready = (fn) => (booted ? fn() : readyQueue.push(fn));
 
   function boot() {
     if (booted) return;
@@ -163,15 +163,15 @@
   else setTimeout(boot);
 
   /* ————————————————— 浮层定位 —————————————————
-   * Nova.position(panel, anchor, { placement: 'bottom-start', offset: 6, padding: 8, flip: true, arrow: false })
+   * DomSprig.position(panel, anchor, { placement: 'bottom-start', offset: 6, padding: 8, flip: true, arrow: false })
    * - placement：top|bottom|left|right + -start|-end（可省略，居中）
    * - 空间不足时翻转到对侧；沿交叉轴夹紧在视口内（距边缘 padding）。
-   * - 写入 data-side、--nv-origin（动画原点）、--nv-anchor-width、--nv-available-height、--nv-arrow-x/y。
+   * - 写入 data-side、--ds-origin（动画原点）、--ds-anchor-width、--ds-available-height、--ds-arrow-x/y。
    * - anchor 可以是元素，也可以是 {left, top, right, bottom, width, height} 虚拟矩形（右键菜单用）。
    */
   const OPPOSITE = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
-  Nova.position = (panel, anchor, o = {}) => {
-    const { clamp } = Nova;
+  DomSprig.position = (panel, anchor, o = {}) => {
+    const { clamp } = DomSprig;
     let [side, align = 'center'] = (o.placement || 'bottom-start').split('-');
     const gap = o.offset ?? 6;
     const pad = o.padding ?? 8;
@@ -183,8 +183,8 @@
     // 先移到左上角再测量：否则随内容宽度的面板会按上次的 left 被挤窄、提前换行
     panel.style.left = '0px';
     panel.style.top = '0px';
-    panel.style.setProperty('--nv-anchor-width', `${r.width}px`);
-    panel.style.setProperty('--nv-available-height', `${vh - pad * 2}px`);
+    panel.style.setProperty('--ds-anchor-width', `${r.width}px`);
+    panel.style.setProperty('--ds-available-height', `${vh - pad * 2}px`);
     const w = panel.offsetWidth;
     let h = panel.offsetHeight;
 
@@ -197,7 +197,7 @@
     const need = vertical ? h : w;
     if (o.flip !== false && space[side] < need && space[OPPOSITE[side]] > space[side]) side = OPPOSITE[side];
     if (vertical) {
-      panel.style.setProperty('--nv-available-height', `${Math.max(80, space[side])}px`);
+      panel.style.setProperty('--ds-available-height', `${Math.max(80, space[side])}px`);
       h = panel.offsetHeight;
     }
 
@@ -218,11 +218,11 @@
 
     const cx = clamp(r.left + r.width / 2 - x, 0, w);
     const cy = clamp(r.top + r.height / 2 - y, 0, h);
-    panel.style.setProperty('--nv-origin',
+    panel.style.setProperty('--ds-origin',
       side === 'top' ? `${cx}px 100%` : side === 'bottom' ? `${cx}px 0` : side === 'left' ? `100% ${cy}px` : `0 ${cy}px`);
     if (o.arrow) {
-      panel.style.setProperty('--nv-arrow-x', `${clamp(cx, 14, w - 14)}px`);
-      panel.style.setProperty('--nv-arrow-y', `${clamp(cy, 12, h - 12)}px`);
+      panel.style.setProperty('--ds-arrow-x', `${clamp(cx, 14, w - 14)}px`);
+      panel.style.setProperty('--ds-arrow-y', `${clamp(cy, 12, h - 12)}px`);
     }
     // 锚点完全滚出视口时隐藏面板，避免“悬空”
     const detached = r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw;
@@ -231,7 +231,7 @@
   };
 
   /** 跟随滚动 / 缩放 / 锚点尺寸变化重新定位，返回取消函数 */
-  Nova.autoUpdate = (anchor, update) => {
+  DomSprig.autoUpdate = (anchor, update) => {
     let raf = 0;
     const run = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(update); };
     global.addEventListener('scroll', run, true);
@@ -246,9 +246,9 @@
     };
   };
 
-  /** 浮层挂载点：在原生 <dialog open> 或 [data-nv-portal] 内时挂到该容器，否则挂到 body */
-  Nova.portal = (node, anchor) => {
-    const host = (anchor && anchor.closest && anchor.closest('dialog[open], [data-nv-portal]')) || document.body;
+  /** 浮层挂载点：在原生 <dialog open> 或 [data-ds-portal] 内时挂到该容器，否则挂到 body */
+  DomSprig.portal = (node, anchor) => {
+    const host = (anchor && anchor.closest && anchor.closest('dialog[open], [data-ds-portal]')) || document.body;
     host.appendChild(node);
     return host;
   };
@@ -256,10 +256,10 @@
   /**
    * 退场动画：设 data-state="closed"，等 CSS 动画结束后回调（无动画/减少动态时立即回调）。
    */
-  Nova.animateOut = (el, done) => {
+  DomSprig.animateOut = (el, done) => {
     el.dataset.state = 'closed';
     const name = getComputedStyle(el).animationName;
-    if (!name || name === 'none' || Nova.reducedMotion()) { done && done(); return; }
+    if (!name || name === 'none' || DomSprig.reducedMotion()) { done && done(); return; }
     let finished = false;
     const end = (e) => {
       if (finished || (e && e.target !== el)) return;
@@ -278,13 +278,13 @@
    * 所有可关闭的浮层（菜单、弹出面板、对话框、抽屉…）入栈。
    * - Esc 只关闭最上层；
    * - 点击外部：从最上层往下逐个关闭，直到某层包含点击目标为止（嵌套浮层天然正确）。
-   * Nova.layer.push({ el, anchor, inside(node)→bool, onDismiss(reason), closeOnEsc, closeOnOutside }) → pop()
-   * 带 [data-nv-layer-ignore] 的区域（Toast、Tooltip）点击不触发关闭。
+   * DomSprig.layer.push({ el, anchor, inside(node)→bool, onDismiss(reason), closeOnEsc, closeOnOutside }) → pop()
+   * 带 [data-ds-layer-ignore] 的区域（Toast、Tooltip）点击不触发关闭。
    */
   const layers = [];
   const layerContains = (l, t) =>
     (l.el && l.el.contains(t)) || (l.anchor && l.anchor.contains && l.anchor.contains(t)) || (l.inside && l.inside(t));
-  Nova.layer = {
+  DomSprig.layer = {
     push(entry) {
       layers.push(entry);
       return () => {
@@ -298,7 +298,7 @@
   document.addEventListener('pointerdown', (e) => {
     if (!layers.length) return;
     const t = e.target;
-    if (t.closest && t.closest('[data-nv-layer-ignore]')) return;
+    if (t.closest && t.closest('[data-ds-layer-ignore]')) return;
     for (let i = layers.length - 1; i >= 0; i--) {
       const l = layers[i];
       if (!l || layerContains(l, t)) break;
@@ -317,24 +317,24 @@
 
   /**
    * 打开锚定浮层的一站式封装：挂载 → 定位 → 跟随滚动 → 入栈 → 进场动画。
-   * const f = Nova.floating(panel, trigger, { placement, offset, arrow, onDismiss })
+   * const f = DomSprig.floating(panel, trigger, { placement, offset, arrow, onDismiss })
    * f.update() 重新定位；f.close() 退场并移除（幂等）。
    */
-  Nova.floating = (panel, anchor, o = {}) => {
-    Nova.portal(panel, anchor.nodeType ? anchor : null);
+  DomSprig.floating = (panel, anchor, o = {}) => {
+    DomSprig.portal(panel, anchor.nodeType ? anchor : null);
     panel.dataset.state = 'open';
-    const update = () => Nova.position(panel, anchor, o);
+    const update = () => DomSprig.position(panel, anchor, o);
     update();
-    const stopAuto = anchor.nodeType ? Nova.autoUpdate(anchor, update) : () => {};
+    const stopAuto = anchor.nodeType ? DomSprig.autoUpdate(anchor, update) : () => {};
     let closed = false;
     const close = () => {
       if (closed) return;
       closed = true;
       stopAuto();
       pop();
-      Nova.animateOut(panel, () => panel.remove());
+      DomSprig.animateOut(panel, () => panel.remove());
     };
-    const pop = Nova.layer.push({
+    const pop = DomSprig.layer.push({
       el: panel,
       anchor: anchor.nodeType ? anchor : null,
       inside: o.inside,
@@ -350,7 +350,7 @@
     'a[href]', 'button:not([disabled])', 'input:not([disabled]):not([type="hidden"])', 'select:not([disabled])',
     'textarea:not([disabled])', '[tabindex]:not([tabindex="-1"])', '[contenteditable="true"]', 'summary',
   ].join(',');
-  Nova.focusables = (root) =>
+  DomSprig.focusables = (root) =>
     [...root.querySelectorAll(FOCUSABLE)].filter(
       (el) => !el.closest('[inert]') && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden'
     );
@@ -360,18 +360,18 @@
    * 多个陷阱叠加时只有最上层生效。
    */
   const traps = [];
-  Nova.trapFocus = (root, { initial, restore = true } = {}) => {
+  DomSprig.trapFocus = (root, { initial, restore = true } = {}) => {
     const previous = document.activeElement;
     const trap = { root };
     traps.push(trap);
     const target = (typeof initial === 'string' ? root.querySelector(initial) : initial)
-      || root.querySelector('[autofocus]') || Nova.focusables(root)[0] || root;
+      || root.querySelector('[autofocus]') || DomSprig.focusables(root)[0] || root;
     if (target === root && !root.hasAttribute('tabindex')) root.setAttribute('tabindex', '-1');
     const focusRaf = requestAnimationFrame(() => target.focus({ preventScroll: true }));
     const onKey = (e) => {
       if (e.key !== 'Tab' || traps[traps.length - 1] !== trap) return;
       if (!root.contains(document.activeElement) && document.activeElement !== document.body) return;
-      const list = Nova.focusables(root);
+      const list = DomSprig.focusables(root);
       if (!list.length) { e.preventDefault(); return; }
       const first = list[0];
       const last = list[list.length - 1];
@@ -392,7 +392,7 @@
   /** 滚动锁定（引用计数，补偿滚动条宽度防抖动），返回 unlock() */
   let lockCount = 0;
   let lockSaved = null;
-  Nova.lockScroll = () => {
+  DomSprig.lockScroll = () => {
     const de = document.documentElement;
     if (lockCount++ === 0) {
       const gap = global.innerWidth - de.clientWidth;
@@ -413,10 +413,10 @@
 
   /* ————————————————— 列表键盘导航 —————————————————
    * Select / Dropdown / Command / Combobox 共用。高亮项写 data-active，并滚动到可见。
-   * const nav = Nova.roving(() => panel.querySelectorAll('[role=option]'), { onChange, loop, typeahead })
+   * const nav = DomSprig.roving(() => panel.querySelectorAll('[role=option]'), { onChange, loop, typeahead })
    * nav.key(e) 处理 ↑ ↓ Home End PageUp PageDown 与首字母跳转，处理了返回 true。
    */
-  Nova.roving = (getItems, { onChange, loop = true, typeahead = true } = {}) => {
+  DomSprig.roving = (getItems, { onChange, loop = true, typeahead = true } = {}) => {
     let active = null;
     let buffer = '';
     let bufferTimer = 0;
@@ -439,7 +439,7 @@
       let i = list.indexOf(active);
       if (i < 0) i = delta > 0 ? 0 : list.length - 1;
       else i += delta;
-      i = loop && Math.abs(delta) === 1 ? (i + list.length) % list.length : Nova.clamp(i, 0, list.length - 1);
+      i = loop && Math.abs(delta) === 1 ? (i + list.length) % list.length : DomSprig.clamp(i, 0, list.length - 1);
       set(list[i]);
     };
     const first = () => set(enabled()[0]);
@@ -476,9 +476,9 @@
   };
 
   /* ————————————————— 图标 —————————————————
-   * 24×24 描边图标。Nova.icon('search', { size: 16 }) 返回 SVG 字符串；
-   * 声明式：<i data-nv-icon="search" data-size="18"></i> 自动替换为 SVG。
-   * 扩展：Nova.icons.rocket = '<path d="…"/>'
+   * 24×24 描边图标。DomSprig.icon('search', { size: 16 }) 返回 SVG 字符串；
+   * 声明式：<i data-ds-icon="search" data-size="18"></i> 自动替换为 SVG。
+   * 扩展：DomSprig.icons.rocket = '<path d="…"/>'
    */
   const ICONS = {
     check: '<path d="M20 6 9 17l-5-5"/>',
@@ -550,25 +550,25 @@
     palette: '<circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2a10 10 0 0 0 0 20 1.7 1.7 0 0 0 1.7-1.7c0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1a1.7 1.7 0 0 1 1.7-1.7h2A5.6 5.6 0 0 0 22 10.8C22 6 17.5 2 12 2z"/>',
     loader: '<path d="M12 3a9 9 0 1 0 9 9"/>',
   };
-  Nova.icons = ICONS;
-  Nova.icon = (name, { size = 16, stroke = 2, cls = '' } = {}) => {
+  DomSprig.icons = ICONS;
+  DomSprig.icon = (name, { size = 16, stroke = 2, cls = '' } = {}) => {
     const body = ICONS[name];
     if (!body) return '';
-    return `<svg class="nv-icon${cls ? ` ${cls}` : ''}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;
+    return `<svg class="ds-icon${cls ? ` ${cls}` : ''}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;
   };
-  Nova.define('icon', '[data-nv-icon]', (el) => {
-    const html = Nova.icon(el.dataset.nvIcon, { size: el.dataset.size || 16, stroke: el.dataset.stroke || 2, cls: el.className });
+  DomSprig.define('icon', '[data-ds-icon]', (el) => {
+    const html = DomSprig.icon(el.dataset.dsIcon, { size: el.dataset.size || 16, stroke: el.dataset.stroke || 2, cls: el.className });
     if (html) el.outerHTML = html;
   });
 
   /* ————————————————— 主题 —————————————————
-   * Nova.theme.set('light' | 'dark' | 'system')   Nova.theme.toggle(event?)   Nova.theme.resolved()
-   * Nova.theme.setHue(272)   Nova.theme.setRadius(10)
+   * DomSprig.theme.set('light' | 'dark' | 'system')   DomSprig.theme.toggle(event?)   DomSprig.theme.resolved()
+   * DomSprig.theme.setHue(272)   DomSprig.theme.setRadius(10)
    * toggle(event) 支持时使用 View Transitions，从点击位置圆形展开新主题。
    */
-  const THEME_KEY = 'nova-theme';
+  const THEME_KEY = 'domsprig-ui-theme';
   const darkQuery = global.matchMedia('(prefers-color-scheme: dark)');
-  Nova.theme = {
+  DomSprig.theme = {
     get: () => document.documentElement.dataset.theme || 'system',
     resolved() {
       const t = this.get();
@@ -579,11 +579,11 @@
       if (mode === 'system') delete de.dataset.theme;
       else de.dataset.theme = mode;
       if (persist) { try { localStorage.setItem(THEME_KEY, mode); } catch (_) { /* 隐私模式等 */ } }
-      Nova.emit(document, 'nv:themechange', { mode, resolved: this.resolved() });
+      DomSprig.emit(document, 'ds:themechange', { mode, resolved: this.resolved() });
     },
     toggle(event) {
       const next = this.resolved() === 'dark' ? 'light' : 'dark';
-      if (!document.startViewTransition || Nova.reducedMotion()) { this.set(next); return; }
+      if (!document.startViewTransition || DomSprig.reducedMotion()) { this.set(next); return; }
       const x = event && event.clientX != null ? event.clientX : global.innerWidth / 2;
       const y = event && event.clientY != null ? event.clientY : 0;
       const r = Math.hypot(Math.max(x, global.innerWidth - x), Math.max(y, global.innerHeight - y));
@@ -598,7 +598,7 @@
     restore() {
       try { const m = localStorage.getItem(THEME_KEY); if (m) this.set(m, { persist: false }); } catch (_) { /* ignore */ }
     },
-    setHue: (h) => document.documentElement.style.setProperty('--nv-hue', h),
-    setRadius: (px) => document.documentElement.style.setProperty('--nv-radius', `${px}px`),
+    setHue: (h) => document.documentElement.style.setProperty('--ds-hue', h),
+    setRadius: (px) => document.documentElement.style.setProperty('--ds-radius', `${px}px`),
   };
 })(window);

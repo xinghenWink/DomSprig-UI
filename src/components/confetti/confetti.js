@@ -1,8 +1,8 @@
 /* DomSprig-UI · Confetti 彩带
- * Nova.confetti({ x, y, particleCount, spread, angle, velocity, gravity, drag, scalar, colors, shapes }) → Promise
+ * DomSprig.confetti({ x, y, particleCount, spread, angle, velocity, gravity, drag, scalar, colors, shapes }) → Promise
  *   x / y 是视口比例（0–1），默认 0.5 / 0.6（屏幕中央偏下）；angle 90 表示朝上，spread 为扇形张角（度）。
- * Nova.confetti.burst(el, opts)   从元素中心喷出（颜色读取该元素所在处的 --nv-hue）
- * Nova.confetti.reset()           立即清空并移除画布
+ * DomSprig.confetti.burst(el, opts)   从元素中心喷出（颜色读取该元素所在处的 --ds-hue）
+ * DomSprig.confetti.reset()           立即清空并移除画布
  * <button data-confetti>          点击时从按钮喷出；data-confetti="screen" 从屏幕中央偏下喷出；
  *                                 其余配置写成 data-particle-count / data-spread / data-colors="a|b" 等
  * - 一张共享画布（按 devicePixelRatio 缩放，最高 2 倍），所有粒子落完即停止 rAF 并移除画布
@@ -10,19 +10,19 @@
  * - 减少动态偏好：不播放，Promise 立即 resolve
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
   const SHAPES = ['square', 'circle', 'strip'];
   const DEFAULTS = {
     x: 0.5, y: 0.6, particleCount: 80, spread: 60, angle: 90,
     velocity: 30, gravity: 1, drag: 0.92, scalar: 1, colors: null, shapes: SHAPES,
   };
-  // 默认配色：主色 + 主色相两侧偏移 + 语义色，全部从 token 推导，随 --nv-hue 与明暗主题变化
+  // 默认配色：主色 + 主色相两侧偏移 + 语义色，全部从 token 推导，随 --ds-hue 与明暗主题变化
   const PALETTE = [
-    'var(--nv-primary)',
-    'oklch(0.72 0.18 calc(var(--nv-hue) + 60))',
-    'oklch(0.68 0.19 calc(var(--nv-hue) - 60))',
-    'var(--nv-warning)',
-    'var(--nv-success)',
+    'var(--ds-primary)',
+    'oklch(0.72 0.18 calc(var(--ds-hue) + 60))',
+    'oklch(0.68 0.19 calc(var(--ds-hue) - 60))',
+    'var(--ds-warning)',
+    'var(--ds-success)',
   ];
   const FRAME = 1000 / 60;
   const MAX_DPR = 2;
@@ -43,7 +43,7 @@
   /** 把任意 CSS 颜色表达式（含 var() / light-dark()）解析成画布可用的颜色串 */
   function resolveColors(list, ctxEl) {
     const host = ctxEl && ctxEl.isConnected ? ctxEl : document.body;
-    const probe = Nova.h('span', { 'aria-hidden': 'true', hidden: true });
+    const probe = DomSprig.h('span', { 'aria-hidden': 'true', hidden: true });
     host.append(probe);
     const out = [];
     for (const c of list) {
@@ -57,7 +57,7 @@
 
   function ensureCanvas() {
     if (canvas) return;
-    canvas = Nova.h('canvas', { class: 'nv-confetti-canvas', 'aria-hidden': 'true', popover: 'manual' });
+    canvas = DomSprig.h('canvas', { class: 'ds-confetti-canvas', 'aria-hidden': 'true', popover: 'manual' });
     document.body.append(canvas);
     // 进入顶层，保证在模态对话框之上也可见；不支持 popover 时依赖 CSS 的 z-index
     try { canvas.showPopover && canvas.showPopover(); } catch (e) { /* 忽略 */ }
@@ -138,8 +138,8 @@
 
   function fire(opts = {}, ctxEl) {
     const o = { ...DEFAULTS, ...opts };
-    if (Nova.reducedMotion()) return Promise.resolve();
-    const count = Nova.clamp(Math.round(Number(o.particleCount) || 0), 0, 600);
+    if (DomSprig.reducedMotion()) return Promise.resolve();
+    const count = DomSprig.clamp(Math.round(Number(o.particleCount) || 0), 0, 600);
     if (!count) return Promise.resolve();
     const toList = (v) => (Array.isArray(v) ? v : String(v).split('|')).map((s) => String(s).trim()).filter(Boolean);
     const colors = resolveColors(o.colors ? toList(o.colors) : PALETTE, ctxEl);
@@ -152,7 +152,7 @@
     const oy = Number(o.y) * H;
     const angle = (Number(o.angle) * Math.PI) / 180;
     const spread = (Number(o.spread) * Math.PI) / 180;
-    const drag = Nova.clamp(Number(o.drag), 0.5, 0.995);
+    const drag = DomSprig.clamp(Number(o.drag), 0.5, 0.995);
     const g = 0.32 * Number(o.gravity);
     const scalar = Math.max(0.1, Number(o.scalar) || 1);
     for (let i = 0; i < count; i++) {
@@ -198,14 +198,14 @@
 
   confetti.reset = () => teardown();
 
-  Nova.confetti = confetti;
+  DomSprig.confetti = confetti;
 
   // 声明式：<button data-confetti>，配置从 data-* 读取
   const DATA = { particleCount: 0, spread: 0, angle: 0, velocity: 0, gravity: 0, drag: 0, scalar: 0, colors: '', shapes: '', x: 0, y: 0 };
   document.addEventListener('click', (e) => {
     const el = e.target.closest && e.target.closest('[data-confetti]');
     if (!el || el.matches(':disabled, [aria-disabled="true"]')) return;
-    const read = Nova.opts(el, DATA);
+    const read = DomSprig.opts(el, DATA);
     const o = {};
     for (const key in DATA) if (key in el.dataset && el.dataset[key] !== '') o[key] = read[key];
     if (el.dataset.confetti === 'screen') fire(o, el);

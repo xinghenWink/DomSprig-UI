@@ -1,12 +1,12 @@
 /* DomSprig-UI · Pagination
- * 声明式：<nav class="nv-pagination" data-total="250" data-page="1" data-page-size="10"></nav>（自动渲染）
- * 命令式：const p = Nova.pagination(el, { total, page, pageSize, onChange })
+ * 声明式：<nav class="ds-pagination" data-total="250" data-page="1" data-page-size="10"></nav>（自动渲染）
+ * 命令式：const p = DomSprig.pagination(el, { total, page, pageSize, onChange })
  * 页码算法：首尾各保留 boundaries 个页码，当前页两侧各 siblings 个，其余折叠为省略号（点击省略号跳 siblings*2+3 页）。
- * 事件：nv:change（detail: { page, pageSize }）；实例：set / goTo / get / update / destroy
+ * 事件：ds:change（detail: { page, pageSize }）；实例：set / goTo / get / update / destroy
  */
 (() => {
-  const { Nova } = window;
-  const { h } = Nova;
+  const { DomSprig } = window;
+  const { h } = DomSprig;
   const store = new WeakMap();
 
   const DEFAULTS = {
@@ -67,11 +67,11 @@
     const normalize = () => {
       st.total = Math.max(0, toInt(o.total, 0));
       st.pageSize = Math.max(1, toInt(o.pageSize, 10));
-      st.page = Nova.clamp(toInt(o.page, 1), 1, pageCount());
+      st.page = DomSprig.clamp(toInt(o.page, 1), 1, pageCount());
       o.page = st.page;
     };
 
-    el.classList.add('nv-pagination');
+    el.classList.add('ds-pagination');
     const ownLabel = !el.hasAttribute('aria-label') && !el.hasAttribute('aria-labelledby');
     normalize();
 
@@ -92,18 +92,18 @@
       const disabled = o.disabled || (prev ? st.page <= 1 : st.page >= pageCount());
       return h('li', null, h('button', {
         type: 'button',
-        class: `nv-pagination-item nv-pagination-${dir}`,
+        class: `ds-pagination-item ds-pagination-${dir}`,
         'data-key': dir,
         'aria-label': prev ? o.prevText : o.nextText,
         disabled,
-        html: Nova.icon(prev ? 'chevron-left' : 'chevron-right', { size: 16 }),
+        html: DomSprig.icon(prev ? 'chevron-left' : 'chevron-right', { size: 16 }),
       }));
     }
 
     function pageBtn(p) {
       return h('li', null, h('button', {
         type: 'button',
-        class: 'nv-pagination-item',
+        class: 'ds-pagination-item',
         'data-key': `p${p}`,
         'data-page': p,
         'aria-label': fill(o.pageText, { page: p }),
@@ -114,24 +114,24 @@
 
     function moreBtn(which) {
       const step = Math.max(0, toInt(o.siblings, 1)) * 2 + 3;
-      const target = Nova.clamp(which === 'start' ? st.page - step : st.page + step, 1, pageCount());
+      const target = DomSprig.clamp(which === 'start' ? st.page - step : st.page + step, 1, pageCount());
       const label = fill(which === 'start' ? o.prevMoreText : o.nextMoreText, { n: step });
       return h('li', null, h('button', {
         type: 'button',
-        class: 'nv-pagination-item nv-pagination-more',
+        class: 'ds-pagination-item ds-pagination-more',
         'data-key': `more-${which}`,
         'data-page': target,
         'aria-label': label,
         title: label,
         disabled: o.disabled,
       },
-      h('span', { class: 'nv-pagination-dots', 'aria-hidden': 'true', html: Nova.icon('more', { size: 16 }) }),
-      h('span', { class: 'nv-pagination-jump', 'aria-hidden': 'true', html: Nova.icon(which === 'start' ? 'chevrons-left' : 'chevrons-right', { size: 16 }) })));
+      h('span', { class: 'ds-pagination-dots', 'aria-hidden': 'true', html: DomSprig.icon('more', { size: 16 }) }),
+      h('span', { class: 'ds-pagination-jump', 'aria-hidden': 'true', html: DomSprig.icon(which === 'start' ? 'chevrons-left' : 'chevrons-right', { size: 16 }) })));
     }
 
     function simpleInput() {
       const input = h('input', {
-        class: 'nv-control nv-pagination-input',
+        class: 'ds-control ds-pagination-input',
         type: 'text',
         inputmode: 'numeric',
         autocomplete: 'off',
@@ -140,42 +140,42 @@
         'aria-label': `${fill(o.pageText, { page: st.page })}，共 ${pageCount()} 页`,
         disabled: o.disabled,
       });
-      return h('li', { class: 'nv-pagination-simple' }, input,
-        h('span', { class: 'nv-pagination-slash', 'aria-hidden': 'true' }, '/'),
-        h('span', { class: 'nv-pagination-count', 'aria-hidden': 'true' }, String(pageCount())));
+      return h('li', { class: 'ds-pagination-simple' }, input,
+        h('span', { class: 'ds-pagination-slash', 'aria-hidden': 'true' }, '/'),
+        h('span', { class: 'ds-pagination-count', 'aria-hidden': 'true' }, String(pageCount())));
     }
 
     function buildSizer(sizes) {
       if (!sizes.includes(st.pageSize)) sizes = [...sizes, st.pageSize].sort((a, b) => a - b);
-      sizeSelect = h('select', { 'data-nv-select': '', 'data-size': 'sm', 'data-key': 'size', 'aria-label': o.sizeLabel, disabled: o.disabled },
+      sizeSelect = h('select', { 'data-ds-select': '', 'data-size': 'sm', 'data-key': 'size', 'aria-label': o.sizeLabel, disabled: o.disabled },
         sizes.map((n) => h('option', { value: n, selected: n === st.pageSize }, fill(o.sizeText, { size: n }))));
-      const box = h('span', { class: 'nv-pagination-sizer' }, sizeSelect);
+      const box = h('span', { class: 'ds-pagination-sizer' }, sizeSelect);
       el.append(box);
       // 页面有 Select 组件时交给它增强（需在文档中才能挂载触发器）；否则使用原生 select + 控件框外观
-      Nova.init(box);
-      if (!Nova.get(sizeSelect, 'select')) {
-        box.classList.add('nv-control');
-        box.append(h('span', { class: 'nv-pagination-caret', 'aria-hidden': 'true', html: Nova.icon('chevron-down', { size: 14 }) }));
+      DomSprig.init(box);
+      if (!DomSprig.get(sizeSelect, 'select')) {
+        box.classList.add('ds-control');
+        box.append(h('span', { class: 'ds-pagination-caret', 'aria-hidden': 'true', html: DomSprig.icon('chevron-down', { size: 14 }) }));
       }
     }
 
     function build() {
-      if (sizeSelect) Nova.destroy(sizeSelect);
+      if (sizeSelect) DomSprig.destroy(sizeSelect);
       sizeSelect = null;
       el.textContent = '';
       if (ownLabel) el.setAttribute('aria-label', o.label);
       el.toggleAttribute('data-simple', !!o.simple);
       if (o.disabled) el.setAttribute('aria-disabled', 'true'); else el.removeAttribute('aria-disabled');
-      totalEl = o.showTotal ? h('span', { class: 'nv-pagination-total' }) : null;
-      list = h('ul', { class: 'nv-pagination-list' });
+      totalEl = o.showTotal ? h('span', { class: 'ds-pagination-total' }) : null;
+      list = h('ul', { class: 'ds-pagination-list' });
       el.append(...[totalEl, list].filter(Boolean));
       const sizes = parseSizes(o.sizeOptions);
       if (sizes.length && !o.simple) buildSizer(sizes);
       if (o.jumper && !o.simple) {
-        el.append(h('label', { class: 'nv-pagination-jumper' },
+        el.append(h('label', { class: 'ds-pagination-jumper' },
           h('span', null, o.jumperText),
           h('input', {
-            class: 'nv-control nv-pagination-input', type: 'text', inputmode: 'numeric', autocomplete: 'off',
+            class: 'ds-control ds-pagination-input', type: 'text', inputmode: 'numeric', autocomplete: 'off',
             'data-key': 'jumper', 'aria-label': o.jumperLabel, disabled: o.disabled,
           }),
           h('span', null, o.jumperSuffix)));
@@ -199,13 +199,13 @@
       list.replaceChildren(...items);
       if (sizeSelect && Number(sizeSelect.value) !== st.pageSize) {
         sizeSelect.value = String(st.pageSize);
-        const inst = Nova.get(sizeSelect, 'select');
+        const inst = DomSprig.get(sizeSelect, 'select');
         if (inst && inst.refresh) inst.refresh();
       }
       // 翻页后焦点留在同一个按钮上；按钮消失或被禁用时落到当前页
       if (focusKey) {
         let target = list.querySelector(`[data-key="${focusKey}"]`);
-        if (!target || target.disabled) target = list.querySelector('[aria-current="page"], .nv-pagination-input') || list.querySelector('.nv-pagination-item:not(:disabled)');
+        if (!target || target.disabled) target = list.querySelector('[aria-current="page"], .ds-pagination-input') || list.querySelector('.ds-pagination-item:not(:disabled)');
         if (target) target.focus({ preventScroll: true });
       }
     }
@@ -213,11 +213,11 @@
     /* —— 交互 —— */
     function emit() {
       const detail = { page: st.page, pageSize: st.pageSize };
-      Nova.emit(el, 'nv:change', detail);
+      DomSprig.emit(el, 'ds:change', detail);
       if (typeof o.onChange === 'function') o.onChange(detail);
     }
     function goTo(p) {
-      p = Nova.clamp(toInt(p, st.page), 1, pageCount());
+      p = DomSprig.clamp(toInt(p, st.page), 1, pageCount());
       if (p === st.page) { render(); return false; }
       st.page = o.page = p;
       render();
@@ -229,13 +229,13 @@
       if (size === st.pageSize) return;
       const first = (st.page - 1) * st.pageSize + 1; // 让当前页的第一条仍在新页里
       st.pageSize = o.pageSize = size;
-      st.page = o.page = Nova.clamp(Math.ceil(first / size), 1, pageCount());
+      st.page = o.page = DomSprig.clamp(Math.ceil(first / size), 1, pageCount());
       render();
       emit();
     }
 
     const onClick = (e) => {
-      const btn = e.target.closest('button.nv-pagination-item');
+      const btn = e.target.closest('button.ds-pagination-item');
       if (!btn || btn.disabled || !el.contains(btn)) return;
       const key = btn.dataset.key;
       if (key === 'prev') goTo(st.page - 1);
@@ -250,12 +250,12 @@
       if (!goTo(raw) && !isJumper) input.value = String(st.page);
     };
     const onKey = (e) => {
-      const input = e.target.closest && e.target.closest('.nv-pagination-input');
+      const input = e.target.closest && e.target.closest('.ds-pagination-input');
       if (input && e.key === 'Enter') { e.preventDefault(); commitInput(input); }
     };
     const onChangeEvt = (e) => {
       if (e.target === sizeSelect) changeSize(e.target.value);
-      else if (e.target.classList && e.target.classList.contains('nv-pagination-input')) commitInput(e.target);
+      else if (e.target.classList && e.target.classList.contains('ds-pagination-input')) commitInput(e.target);
     };
     el.addEventListener('click', onClick);
     el.addEventListener('keydown', onKey);
@@ -273,7 +273,7 @@
         else render();
         return inst;
       },
-      /** 跳页并派发 nv:change，返回是否发生变化 */
+      /** 跳页并派发 ds:change，返回是否发生变化 */
       goTo: (p) => goTo(p),
       get: () => ({ page: st.page, pageSize: st.pageSize, total: st.total, pageCount: pageCount() }),
       /** 合并任意选项并重建 */
@@ -287,7 +287,7 @@
         el.removeEventListener('click', onClick);
         el.removeEventListener('keydown', onKey);
         el.removeEventListener('change', onChangeEvt);
-        if (sizeSelect) Nova.destroy(sizeSelect);
+        if (sizeSelect) DomSprig.destroy(sizeSelect);
         el.textContent = '';
         store.delete(el);
       },
@@ -296,17 +296,17 @@
     return inst;
   }
 
-  Nova.define('pagination', '.nv-pagination', (el) => store.get(el) || create(el, Nova.opts(el, DEFAULTS)));
+  DomSprig.define('pagination', '.ds-pagination', (el) => store.get(el) || create(el, DomSprig.opts(el, DEFAULTS)));
 
-  /** 命令式创建或更新：Nova.pagination(el, opts) → 实例（同一元素重复调用返回同一实例） */
-  Nova.pagination = (el, opts = {}) => {
+  /** 命令式创建或更新：DomSprig.pagination(el, opts) → 实例（同一元素重复调用返回同一实例） */
+  DomSprig.pagination = (el, opts = {}) => {
     if (typeof el === 'string') el = document.querySelector(el);
     if (!el) return null;
     const existing = store.get(el);
     if (existing) return existing.update(opts);
-    const inst = create(el, { ...Nova.opts(el, DEFAULTS), ...opts });
-    Nova.init(el); // 登记实例，Nova.get(el, 'pagination') 可取
+    const inst = create(el, { ...DomSprig.opts(el, DEFAULTS), ...opts });
+    DomSprig.init(el); // 登记实例，DomSprig.get(el, 'pagination') 可取
     return inst;
   };
-  Nova.pagination.items = pageItems;
+  DomSprig.pagination.items = pageItems;
 })();

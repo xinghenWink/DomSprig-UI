@@ -6,7 +6,7 @@
 - **精致默认视觉**（借鉴 HeroUI）：OKLCH 色彩体系，分层阴影，按压与弹性微交互，明暗主题同等打磨。
 - **现代动效**（借鉴 Magic UI / React Bits）：流光按钮、光束边框、聚光卡片、3D 倾斜、数字滚动、文字特效、彩带。
 - **业务组件**（借鉴 Ant Design）：数据表格、日期范围、上传、命令面板、确认框、步骤条、描述列表。
-- **一致的 API 与开发体验**（借鉴 Mantine）：统一的 `data-size` / `data-variant` / `data-color`，原生表单语义与事件，动态插入自动初始化，`Nova.get(el)` 取实例。
+- **一致的 API 与开发体验**（借鉴 Mantine）：统一的 `data-size` / `data-variant` / `data-color`，原生表单语义与事件，动态插入自动初始化，`DomSprig.get(el)` 取实例。
 
 ## 快速开始
 
@@ -15,8 +15,8 @@
 **方式一：全量引入**
 
 ```html
-<link rel="stylesheet" href="dist/nova.css">
-<script src="dist/nova.js"></script>
+<link rel="stylesheet" href="dist/domsprig-ui.css">
+<script src="dist/domsprig-ui.js"></script>
 ```
 
 **方式二：按需复制源码**
@@ -26,19 +26,21 @@ node scripts/add.mjs --list                          # 查看全部组件
 node scripts/add.mjs select datepicker toast --out ../my-app/src/ui/domsprig-ui
 ```
 
-命令会复制 `tokens.css`、`base.css`、`core.js` 与所选组件（含依赖），生成样式入口 `nova.css`，并打印需要按顺序引入的 `<script>`。加 `--bundle` 额外生成单文件 `nova.bundle.css` / `nova.bundle.js`；已存在的文件默认跳过，`--force` 覆盖。
+命令会复制 `tokens.css`、`base.css`、`core.js` 与所选组件（含依赖），生成样式入口 `domsprig-ui.css`，并打印需要按顺序引入的 `<script>`。加 `--bundle` 额外生成单文件 `domsprig-ui.bundle.css` / `domsprig-ui.bundle.js`；已存在的文件默认跳过，`--force` 覆盖。
 
 **使用**
 
-浏览器中的 JavaScript API 通过 `window.Nova` 提供。
+浏览器中的 JavaScript API 通过 `window.DomSprig` 提供。
+
+组件使用 `ds-` 类名、`data-ds-*` 初始化属性、`ds:*` 自定义事件和 `--ds-*` 设计变量。
 
 ```html
-<button class="nv-btn" data-variant="soft">保存</button>
-<select data-nv-select data-search>…</select>
-<input type="date" data-nv-date>
+<button class="ds-btn" data-variant="soft">保存</button>
+<select data-ds-select data-search>…</select>
+<input type="date" data-ds-date>
 <script>
-  Nova.toast.success('已保存');
-  Nova.confirm({ title: '删除项目？', danger: true }).then((ok) => { /* … */ });
+  DomSprig.toast.success('已保存');
+  DomSprig.confirm({ title: '删除项目？', danger: true }).then((ok) => { /* … */ });
 </script>
 ```
 
@@ -50,12 +52,29 @@ node scripts/add.mjs select datepicker toast --out ../my-app/src/ui/domsprig-ui
 
 ```css
 :root {
-  --nv-hue: 165;      /* 主色相 0–360，整套主色、柔和色、焦点环、渐变自动推导 */
-  --nv-radius: 12px;  /* 圆角基准，sm/lg/xl 等比缩放 */
+  --ds-hue: 165;      /* 主色相 0–360，整套主色、柔和色、焦点环、渐变自动推导 */
+  --ds-radius: 12px;  /* 圆角基准，sm/lg/xl 等比缩放 */
 }
 ```
 
-运行时：`Nova.theme.set('dark')`、`Nova.theme.toggle(event)`（支持时从点击处圆形展开新主题）、`Nova.theme.setHue(165)`、`Nova.theme.setRadius(12)`。
+运行时：`DomSprig.theme.set('dark')`、`DomSprig.theme.toggle(event)`（支持时从点击处圆形展开新主题）、`DomSprig.theme.setHue(165)`、`DomSprig.theme.setRadius(12)`。
+
+## 从旧命名迁移
+
+已有接入项目升级时，请同步替换下面的名称，包括复制到项目内的组件源码与引用路径。
+
+| 旧名称 | 当前名称 |
+|---|---|
+| `dist/nova.css`、`dist/nova.js` | `dist/domsprig-ui.css`、`dist/domsprig-ui.js` |
+| `nova.bundle.css`、`nova.bundle.js` | `domsprig-ui.bundle.css`、`domsprig-ui.bundle.js` |
+| `Nova` / `window.Nova` | `DomSprig` / `window.DomSprig` |
+| `nv-` 类名前缀 | `ds-`，例如 `ds-btn` |
+| `data-nv-*` 属性 | `data-ds-*`，例如 `data-ds-select` |
+| `dataset.nvSelect` 等属性读取 | `dataset.dsSelect` |
+| `nv:*` 自定义事件 | `ds:*`，例如 `ds:change` |
+| `--nv-*` 设计变量 | `--ds-*`，例如 `--ds-hue` |
+| `nova` 默认源码输出目录 | `domsprig-ui` |
+| `nova-theme`、`nova-hue`、`nova-radius` 本地存储键 | `domsprig-ui-theme`、`domsprig-ui-hue`、`domsprig-ui-radius` |
 
 ## 组件
 

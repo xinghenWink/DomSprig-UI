@@ -9,53 +9,53 @@
 
 <!-- @demo 拖拽区 | 空容器自动生成拖拽区，提示文案按 `data-accept`、`data-max-size` 生成。拖拽区获得焦点后可以 Ctrl+V 粘贴截图。 | col -->
 <div class="doc-mid">
-  <div class="nv-upload" id="up-basic" data-multiple data-max-size="10MB" data-name="files"></div>
+  <div class="ds-upload" id="up-basic" data-multiple data-max-size="10MB" data-name="files"></div>
   <div class="doc-log" id="up-basic-log">files = 0</div>
 </div>
 <script>
-  document.getElementById('up-basic').addEventListener('nv:change', (e) => {
+  document.getElementById('up-basic').addEventListener('ds:change', (e) => {
     document.getElementById('up-basic-log').textContent = `files = ${e.detail.files.length}`;
   });
 </script>
 
 <!-- @demo 按钮触发 | 容器里放一个按钮就不再生成拖拽区；拖拽文件到整个容器上仍然有效。不加 `data-multiple` 时是单选，新文件替换旧文件。 | col -->
 <div class="doc-mid">
-  <div class="nv-upload" data-accept=".pdf,.doc,.docx" data-max-size="5MB">
-    <button type="button" class="nv-btn" data-variant="outline"><span data-nv-icon="upload"></span>上传简历</button>
+  <div class="ds-upload" data-accept=".pdf,.doc,.docx" data-max-size="5MB">
+    <button type="button" class="ds-btn" data-variant="outline"><span data-ds-icon="upload"></span>上传简历</button>
     <div class="doc-hint">PDF / Word，不超过 5 MB</div>
   </div>
 </div>
 
 <!-- @demo 图片墙 | `data-list="picture"` 把列表变成缩略图网格，图片用本地预览（object URL，移除时释放）。 | col -->
 <div class="doc-mid">
-  <div class="nv-upload" data-multiple data-accept="image/*" data-max-count="6" data-list="picture"
+  <div class="ds-upload" data-multiple data-accept="image/*" data-max-count="6" data-list="picture"
        data-title="添加图片" data-hint="最多 6 张，支持粘贴截图"></div>
 </div>
 
-<!-- @demo 校验 | 只收图片、单张不超过 200 KB、最多 2 个。不符合的文件不会进列表，容器派发 `nv:reject { file, reason }`。 | col -->
+<!-- @demo 校验 | 只收图片、单张不超过 200 KB、最多 2 个。不符合的文件不会进列表，容器派发 `ds:reject { file, reason }`。 | col -->
 <div class="doc-mid">
-  <div class="nv-upload" id="up-valid" data-multiple data-accept="image/*" data-max-size="200KB" data-max-count="2"></div>
+  <div class="ds-upload" id="up-valid" data-multiple data-accept="image/*" data-max-size="200KB" data-max-count="2"></div>
   <div class="doc-log" id="up-valid-log">选几个文件试试</div>
 </div>
 <script>
   {
     const reasons = { type: '类型不符', size: '超过 200 KB', count: '超过数量上限' };
-    document.getElementById('up-valid').addEventListener('nv:reject', (e) => {
+    document.getElementById('up-valid').addEventListener('ds:reject', (e) => {
       document.getElementById('up-valid-log').textContent = `已拒绝 ${e.detail.file.name}：${reasons[e.detail.reason]}`;
     });
   }
 </script>
 
-<!-- @demo 上传进度 | 监听 `nv:change` 自己上传，用实例的 `setProgress(file, percent)` 和 `setStatus(file, status, message)` 更新列表。这里用定时器模拟，文件名含 fail 的会失败。 | col -->
+<!-- @demo 上传进度 | 监听 `ds:change` 自己上传，用实例的 `setProgress(file, percent)` 和 `setStatus(file, status, message)` 更新列表。这里用定时器模拟，文件名含 fail 的会失败。 | col -->
 <div class="doc-mid">
-  <div class="nv-upload" id="up-progress" data-multiple data-title="拖入文件开始模拟上传"></div>
+  <div class="ds-upload" id="up-progress" data-multiple data-title="拖入文件开始模拟上传"></div>
 </div>
 <script>
-  Nova.ready(() => {
+  DomSprig.ready(() => {
     const el = document.getElementById('up-progress');
-    const up = Nova.get(el, 'upload');
+    const up = DomSprig.get(el, 'upload');
     const started = new WeakSet();
-    el.addEventListener('nv:change', (e) => {
+    el.addEventListener('ds:change', (e) => {
       e.detail.files.filter((f) => !started.has(f)).forEach((file) => {
         started.add(file);
         let pct = 0;
@@ -77,14 +77,14 @@
 
 <!-- @demo 拖拽区加按钮、禁用 | 拖拽区内容可以自己写；`data-disabled` 禁用所有入口。 | col -->
 <div class="doc-stack doc-mid">
-  <div class="nv-upload" data-multiple>
-    <div class="nv-upload-dragger">
-      <div class="nv-upload-icon"><span data-nv-icon="folder" data-size="22"></span></div>
-      <div class="nv-upload-title">把项目文件夹里的文件拖进来</div>
-      <div class="nv-upload-hint">或者点击这块区域选择</div>
+  <div class="ds-upload" data-multiple>
+    <div class="ds-upload-dragger">
+      <div class="ds-upload-icon"><span data-ds-icon="folder" data-size="22"></span></div>
+      <div class="ds-upload-title">把项目文件夹里的文件拖进来</div>
+      <div class="ds-upload-hint">或者点击这块区域选择</div>
     </div>
   </div>
-  <div class="nv-upload" data-disabled data-title="已禁用"></div>
+  <div class="ds-upload" data-disabled data-title="已禁用"></div>
 </div>
 
 <!-- @api
@@ -102,20 +102,20 @@
 | `data-field` | 配合 `data-action` 的表单字段名 | `file` |
 | `data-disabled` | 禁用 | — |
 
-容器里有 `<button>`、`.nv-btn` 或 `[data-upload-trigger]` 时用它们触发选择；有 `.nv-upload-dragger` 时用它；都没有就自动生成拖拽区。
+容器里有 `<button>`、`.ds-btn` 或 `[data-upload-trigger]` 时用它们触发选择；有 `.ds-upload-dragger` 时用它；都没有就自动生成拖拽区。
 
 ### 事件
 | 事件 | 说明 |
 |---|---|
-| `nv:add` | 即将加入，`detail: { file }`，可 `preventDefault` 取消 |
-| `nv:remove` | 即将移除，`detail: { file }`，可取消 |
-| `nv:change` | 列表变化，`detail: { files }` |
-| `nv:reject` | 校验未通过，`detail: { file, reason }`，reason 为 `type` `size` `count` |
-| `nv:success` | 有 `data-action` 时上传成功，`detail: { file, response }` |
-| `nv:error` | 有 `data-action` 时上传失败，`detail: { file, status }` |
+| `ds:add` | 即将加入，`detail: { file }`，可 `preventDefault` 取消 |
+| `ds:remove` | 即将移除，`detail: { file }`，可取消 |
+| `ds:change` | 列表变化，`detail: { files }` |
+| `ds:reject` | 校验未通过，`detail: { file, reason }`，reason 为 `type` `size` `count` |
+| `ds:success` | 有 `data-action` 时上传成功，`detail: { file, response }` |
+| `ds:error` | 有 `data-action` 时上传失败，`detail: { file, status }` |
 
 ### 实例
-`Nova.get(el, 'upload')`：
+`DomSprig.get(el, 'upload')`：
 
 | 成员 | 说明 |
 |---|---|

@@ -20,7 +20,7 @@ export default async ({ page, assert, sleep }) => {
 
   // 角标位置：右上角，中心在宿主边角附近
   const pos = await page.evaluate(() => {
-    const el = [...document.querySelectorAll('.nv-indicator[data-count]')].find((x) => x.dataset.count && x.dataset.count !== '0' && !x.dataset.placement);
+    const el = [...document.querySelectorAll('.ds-indicator[data-count]')].find((x) => x.dataset.count && x.dataset.count !== '0' && !x.dataset.placement);
     const host = el.getBoundingClientRect();
     const s = getComputedStyle(el, '::after');
     return { top: parseFloat(s.top), right: parseFloat(s.right), w: parseFloat(s.width), hostW: host.width, pos: s.position };

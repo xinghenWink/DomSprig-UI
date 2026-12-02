@@ -1,14 +1,14 @@
 // Combobox：结构与 ARIA、输入过滤与高亮、键盘选择、鼠标选择、Esc/失焦关闭、清除、最少字符、datalist 动态更新
 export default async ({ page, assert, sleep }) => {
   const panel = () => page.evaluate(() => {
-    const p = document.querySelector('.nv-combobox-panel:not([data-state="closed"])');
+    const p = document.querySelector('.ds-combobox-panel:not([data-state="closed"])');
     if (!p) return null;
     const opts = [...p.querySelectorAll('[role="option"]')];
     return {
       values: opts.map((o) => o.dataset.value),
       active: opts.findIndex((o) => o.hasAttribute('data-active')),
-      empty: p.querySelector('.nv-combobox-empty:not([hidden])')?.textContent || '',
-      marks: [...p.querySelectorAll('.nv-combobox-mark')].map((m) => m.textContent),
+      empty: p.querySelector('.ds-combobox-empty:not([hidden])')?.textContent || '',
+      marks: [...p.querySelectorAll('.ds-combobox-mark')].map((m) => m.textContent),
     };
   });
   const type = async (sel, text) => { await page.focus(sel); await page.keyboard.type(text); await sleep(200); };
@@ -18,14 +18,14 @@ export default async ({ page, assert, sleep }) => {
   const init = await page.evaluate(() => {
     const el = document.getElementById('cb-basic');
     return {
-      wrapped: el.parentElement.classList.contains('nv-combobox-box'),
+      wrapped: el.parentElement.classList.contains('ds-combobox-box'),
       list: el.hasAttribute('list'),
       role: el.getAttribute('role'),
       expanded: el.getAttribute('aria-expanded'),
       auto: el.getAttribute('autocomplete'),
     };
   });
-  assert(init.wrapped, 'input 包进 .nv-combobox-box');
+  assert(init.wrapped, 'input 包进 .ds-combobox-box');
   assert(!init.list, '去掉 list，避免原生下拉');
   assert.equal(init.role, 'combobox', 'role=combobox');
   assert.equal(init.expanded, 'false', '初始收起');
@@ -35,7 +35,7 @@ export default async ({ page, assert, sleep }) => {
   await page.evaluate(() => {
     window.__ev = [];
     const el = document.getElementById('cb-basic');
-    ['input', 'change', 'nv:select'].forEach((t) => el.addEventListener(t, (e) => window.__ev.push(`${t}:${e.detail?.value ?? el.value}`)));
+    ['input', 'change', 'ds:select'].forEach((t) => el.addEventListener(t, (e) => window.__ev.push(`${t}:${e.detail?.value ?? el.value}`)));
   });
   await type('#cb-basic', '海');
   let p = await panel();
@@ -74,7 +74,7 @@ export default async ({ page, assert, sleep }) => {
   assert.equal(await page.$eval('#cb-basic', (el) => el.value), '广州', 'Enter 写回值');
   assert.equal(await panel(), null, '选中后收起');
   const ev = await page.evaluate(() => window.__ev.join('|'));
-  assert(ev.includes('input:广州') && ev.includes('change:广州') && ev.includes('nv:select:广州'), `派发 input/change/nv:select（${ev}）`);
+  assert(ev.includes('input:广州') && ev.includes('change:广州') && ev.includes('ds:select:广州'), `派发 input/change/ds:select（${ev}）`);
   assert.equal(await page.$eval('#cb-log', (el) => el.textContent), '选中：广州', '示例日志更新');
 
   // —— 再次 ↓ 打开时高亮当前值 —— //
@@ -92,7 +92,7 @@ export default async ({ page, assert, sleep }) => {
   await page.click('#cb-basic');
   await sleep(250);
   assert(await panel(), '点击输入框打开');
-  await page.click('.nv-combobox-panel [data-value="杭州"]');
+  await page.click('.ds-combobox-panel [data-value="杭州"]');
   await sleep(250);
   const afterClick = await page.evaluate(() => ({ v: document.getElementById('cb-basic').value, focus: document.activeElement.id }));
   assert.equal(afterClick.v, '杭州', '点击选项选中');
@@ -108,7 +108,7 @@ export default async ({ page, assert, sleep }) => {
   assert.equal(await panel(), null, '失焦后关闭');
 
   // —— 点外框（箭头）切换 —— //
-  const arrowBox = await page.$eval('#cb-basic', (el) => { const r = el.parentElement.querySelector('.nv-combobox-arrow').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  const arrowBox = await page.$eval('#cb-basic', (el) => { const r = el.parentElement.querySelector('.ds-combobox-arrow').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
   await page.mouse.click(arrowBox.x, arrowBox.y);
   await sleep(250);
   assert(await panel(), '点箭头打开');
@@ -122,8 +122,8 @@ export default async ({ page, assert, sleep }) => {
   await page.keyboard.press('ArrowDown');
   await sleep(250);
   const rich = await page.evaluate(() => {
-    const o = document.querySelector('.nv-combobox-panel [data-value="新建文件"]');
-    return { icon: !!o.querySelector('.nv-item-icon svg'), desc: o.querySelector('.nv-item-desc')?.textContent, noDesc: !document.querySelector('.nv-combobox-panel [data-value="用户"] .nv-item-desc') };
+    const o = document.querySelector('.ds-combobox-panel [data-value="新建文件"]');
+    return { icon: !!o.querySelector('.ds-item-icon svg'), desc: o.querySelector('.ds-item-desc')?.textContent, noDesc: !document.querySelector('.ds-combobox-panel [data-value="用户"] .ds-item-desc') };
   });
   assert(rich.icon, 'data-icon 显示图标');
   assert.equal(rich.desc, 'Ctrl N', 'option 文字作为说明');
@@ -136,9 +136,9 @@ export default async ({ page, assert, sleep }) => {
     const lg = document.querySelector('input[aria-label="大号城市"]');
     const sm = document.querySelector('input[aria-label="小号城市"]');
     return {
-      lgVisible: !lg.parentElement.querySelector('.nv-combobox-clear').hidden,
-      smHidden: sm.parentElement.querySelector('.nv-combobox-clear').hidden,
-      smDisplay: getComputedStyle(sm.parentElement.querySelector('.nv-combobox-clear')).display,
+      lgVisible: !lg.parentElement.querySelector('.ds-combobox-clear').hidden,
+      smHidden: sm.parentElement.querySelector('.ds-combobox-clear').hidden,
+      smDisplay: getComputedStyle(sm.parentElement.querySelector('.ds-combobox-clear')).display,
       size: lg.parentElement.dataset.size,
     };
   });
@@ -146,11 +146,11 @@ export default async ({ page, assert, sleep }) => {
   assert(clr.smHidden && clr.smDisplay === 'none', '无值时清除按钮隐藏');
   assert.equal(clr.size, 'lg', 'data-size 转到外框');
   await page.evaluate(() => { window.__clr = []; document.querySelector('input[aria-label="大号城市"]').addEventListener('change', (e) => window.__clr.push(e.target.value)); });
-  await page.click('input[aria-label="大号城市"] ~ .nv-combobox-clear');
+  await page.click('input[aria-label="大号城市"] ~ .ds-combobox-clear');
   await sleep(200);
   const cleared = await page.evaluate(() => {
     const lg = document.querySelector('input[aria-label="大号城市"]');
-    return { v: lg.value, ev: window.__clr.join(','), focus: document.activeElement === lg, hidden: lg.parentElement.querySelector('.nv-combobox-clear').hidden };
+    return { v: lg.value, ev: window.__clr.join(','), focus: document.activeElement === lg, hidden: lg.parentElement.querySelector('.ds-combobox-clear').hidden };
   });
   assert.equal(cleared.v, '', '清除后为空');
   assert.equal(cleared.ev, '', '清除派发 change');
@@ -180,12 +180,12 @@ export default async ({ page, assert, sleep }) => {
     dl.id = 'cb-remote';
     document.body.append(dl);
     const input = document.createElement('input');
-    input.className = 'nv-combobox';
+    input.className = 'ds-combobox';
     input.id = 'cb-remote-input';
     input.setAttribute('list', 'cb-remote');
     input.setAttribute('aria-label', '远程');
     document.querySelector('.doc-preview').append(input);
-    Nova.init(input.parentElement);
+    DomSprig.init(input.parentElement);
     input.addEventListener('input', () => {
       const q = input.value;
       setTimeout(() => { dl.replaceChildren(...['a', 'b', 'c'].map((x) => Object.assign(document.createElement('option'), { value: `${q}-${x}` }))); }, 50);
@@ -200,8 +200,8 @@ export default async ({ page, assert, sleep }) => {
   // —— destroy 还原 —— //
   const restored = await page.evaluate(() => {
     const el = document.getElementById('cb-remote-input');
-    Nova.get(el, 'combobox').destroy();
-    return { list: el.getAttribute('list'), wrapped: el.parentElement.classList.contains('nv-combobox-box'), panels: document.querySelectorAll('.nv-combobox-panel:not([data-state="closed"])').length };
+    DomSprig.get(el, 'combobox').destroy();
+    return { list: el.getAttribute('list'), wrapped: el.parentElement.classList.contains('ds-combobox-box'), panels: document.querySelectorAll('.ds-combobox-panel:not([data-state="closed"])').length };
   });
   assert.equal(restored.list, 'cb-remote', 'destroy 还原 list');
   assert(!restored.wrapped, 'destroy 去掉外框');

@@ -1,17 +1,17 @@
 /* DomSprig-UI · Marquee 无限滚动
- * <div class="nv-marquee">…任意子元素…</div>
- * JS 把内容包进 .nv-marquee-track > .nv-marquee-group，并按容器尺寸复制足够的副本（aria-hidden + inert）实现无缝循环。
- * data-reverse              反向            data-vertical          纵向（默认高 320px，--nv-marquee-height）
+ * <div class="ds-marquee">…任意子元素…</div>
+ * JS 把内容包进 .ds-marquee-track > .ds-marquee-group，并按容器尺寸复制足够的副本（aria-hidden + inert）实现无缝循环。
+ * data-reverse              反向            data-vertical          纵向（默认高 320px，--ds-marquee-height）
  * data-speed="50"           按像素/秒设定速度（覆盖时长，便于多行同速）
  * data-pause-on-hover="false"  悬停不暂停（默认悬停 / 键盘聚焦其中元素时暂停）
- * --nv-marquee-duration     滚动一组内容的时长（默认 40s）
- * --nv-marquee-gap          项目间距（默认 16px）      --nv-marquee-fade  两端渐隐长度（默认 48px，0 关闭）
+ * --ds-marquee-duration     滚动一组内容的时长（默认 40s）
+ * --ds-marquee-gap          项目间距（默认 16px）      --ds-marquee-fade  两端渐隐长度（默认 48px，0 关闭）
  * 只动画 transform；离开视口时暂停。减少动态：停止滚动、隐藏副本，容器可直接横向（纵向）滚动浏览。
  */
-.nv-marquee {
-  --_dur: var(--nv-marquee-duration, 40s);
-  --_gap: var(--nv-marquee-gap, 16px);
-  --_fade: var(--nv-marquee-fade, 48px);
+.ds-marquee {
+  --_dur: var(--ds-marquee-duration, 40s);
+  --_gap: var(--ds-marquee-gap, 16px);
+  --_fade: var(--ds-marquee-fade, 48px);
   display: flex;
   width: 100%;
   min-width: 0;
@@ -20,37 +20,37 @@
   -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--_fade), #000 calc(100% - var(--_fade)), transparent);
   mask-image: linear-gradient(to right, transparent, #000 var(--_fade), #000 calc(100% - var(--_fade)), transparent);
 }
-.nv-marquee-track {
+.ds-marquee-track {
   display: flex;
   flex: none;
   width: max-content;
-  animation: nv-marquee-x var(--_dur) linear infinite;
+  animation: ds-marquee-x var(--_dur) linear infinite;
 }
-.nv-marquee-group {
+.ds-marquee-group {
   display: flex;
   flex: none;
   align-items: center;
   gap: var(--_gap);
   padding-inline-end: var(--_gap);
 }
-.nv-marquee[data-reverse] .nv-marquee-track { animation-direction: reverse; }
-.nv-marquee:not([data-pause-on-hover="false"]):is(:hover, :focus-within) .nv-marquee-track,
-.nv-marquee[data-paused] .nv-marquee-track { animation-play-state: paused; }
+.ds-marquee[data-reverse] .ds-marquee-track { animation-direction: reverse; }
+.ds-marquee:not([data-pause-on-hover="false"]):is(:hover, :focus-within) .ds-marquee-track,
+.ds-marquee[data-paused] .ds-marquee-track { animation-play-state: paused; }
 
 /* —— 纵向 —— */
-.nv-marquee[data-vertical] {
+.ds-marquee[data-vertical] {
   flex-direction: column;
-  height: var(--nv-marquee-height, 320px);
+  height: var(--ds-marquee-height, 320px);
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--_fade), #000 calc(100% - var(--_fade)), transparent);
   mask-image: linear-gradient(to bottom, transparent, #000 var(--_fade), #000 calc(100% - var(--_fade)), transparent);
 }
-.nv-marquee[data-vertical] .nv-marquee-track {
+.ds-marquee[data-vertical] .ds-marquee-track {
   flex-direction: column;
   width: auto;
   height: max-content;
-  animation-name: nv-marquee-y;
+  animation-name: ds-marquee-y;
 }
-.nv-marquee[data-vertical] .nv-marquee-group {
+.ds-marquee[data-vertical] .ds-marquee-group {
   flex-direction: column;
   align-items: stretch;
   padding-inline-end: 0;
@@ -58,18 +58,18 @@
 }
 
 /* track 内有 --_copies 份相同内容，移动 1/copies 即一组的长度，首尾无缝衔接 */
-@keyframes nv-marquee-x { to { transform: translateX(calc(-100% / var(--_copies, 2))); } }
-@keyframes nv-marquee-y { to { transform: translateY(calc(-100% / var(--_copies, 2))); } }
+@keyframes ds-marquee-x { to { transform: translateX(calc(-100% / var(--_copies, 2))); } }
+@keyframes ds-marquee-y { to { transform: translateY(calc(-100% / var(--_copies, 2))); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .nv-marquee {
+  .ds-marquee {
     overflow: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: thin;
-    scrollbar-color: var(--nv-border-strong) transparent;
+    scrollbar-color: var(--ds-border-strong) transparent;
     -webkit-mask-image: none;
     mask-image: none;
   }
-  .nv-marquee-track { animation: none; }
-  .nv-marquee-group[aria-hidden="true"] { display: none; }
+  .ds-marquee-track { animation: none; }
+  .ds-marquee-group[aria-hidden="true"] { display: none; }
 }

@@ -4,8 +4,8 @@
 //
 // 测试文件写法：
 //   export default async ({ page, assert, sleep, errors }) => {
-//     await page.click('#sel-basic + .nv-select-trigger');
-//     assert(await page.$('.nv-select-panel'), '面板应打开');
+//     await page.click('#sel-basic + .ds-select-trigger');
+//     assert(await page.$('.ds-select-panel'), '面板应打开');
 //   };
 // 测试结束时若页面有 pageerror / console.error 也会判为失败。
 import { readdirSync, existsSync } from 'node:fs';

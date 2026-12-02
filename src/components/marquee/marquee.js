@@ -1,22 +1,22 @@
 /* DomSprig-UI · Marquee
- * - 首次初始化把子元素包进 .nv-marquee-track > .nv-marquee-group（也可以自己写好这两层）。
+ * - 首次初始化把子元素包进 .ds-marquee-track > .ds-marquee-group（也可以自己写好这两层）。
  * - ResizeObserver 在可见时测量：副本数 = ceil(容器 / 一组) + 1，至少 2 份；副本 aria-hidden + inert，并去掉 id。
  * - data-speed（px/s）按一组的长度换算动画时长。离开视口时暂停（data-paused）。
- * 实例：Nova.get(el, 'marquee').refresh() 内容变化后重建副本。
+ * 实例：DomSprig.get(el, 'marquee').refresh() 内容变化后重建副本。
  */
 (() => {
-  const { Nova } = window;
+  const { DomSprig } = window;
 
-  Nova.define('marquee', '.nv-marquee', (el) => {
-    let track = el.querySelector(':scope > .nv-marquee-track');
+  DomSprig.define('marquee', '.ds-marquee', (el) => {
+    let track = el.querySelector(':scope > .ds-marquee-track');
     if (!track) {
-      const group = Nova.h('div', { class: 'nv-marquee-group' });
+      const group = DomSprig.h('div', { class: 'ds-marquee-group' });
       group.append(...el.childNodes);
-      track = Nova.h('div', { class: 'nv-marquee-track' }, group);
+      track = DomSprig.h('div', { class: 'ds-marquee-track' }, group);
       el.append(track);
     }
-    const group = track.querySelector(':scope > .nv-marquee-group:not([aria-hidden])') || track.firstElementChild;
-    const clones = () => [...track.querySelectorAll(':scope > .nv-marquee-group[aria-hidden="true"]')];
+    const group = track.querySelector(':scope > .ds-marquee-group:not([aria-hidden])') || track.firstElementChild;
+    const clones = () => [...track.querySelectorAll(':scope > .ds-marquee-group[aria-hidden="true"]')];
 
     const makeClone = () => {
       const c = group.cloneNode(true);
@@ -45,7 +45,7 @@
     setCopies(Math.max(2, clones().length + 1)); // 测量前先保证至少一份副本
     const ro = 'ResizeObserver' in window ? new ResizeObserver(() => fill()) : null;
     if (ro) { ro.observe(el); ro.observe(group); }
-    const stopView = Nova.inView(el, (visible) => el.toggleAttribute('data-paused', !visible), { once: false, threshold: 0 });
+    const stopView = DomSprig.inView(el, (visible) => el.toggleAttribute('data-paused', !visible), { once: false, threshold: 0 });
 
     return {
       refresh() {
